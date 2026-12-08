@@ -19,6 +19,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #msg{color:#b00;font-weight:bold;min-height:1.4em}
 .card{background:#fff;border:2px solid #ccc;border-radius:10px;padding:10px;margin:8px 0}
 .card.on{border-color:#e0a800;background:#fff9e0}
+.card.work{border-color:#e0a800;background:#ffe14d}
 .card .top{display:flex;align-items:center;gap:10px}
 .card .top b{font-size:20px}
 .card .top input{width:28px;height:28px;padding:0}
@@ -31,10 +32,10 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #camwrap video{width:100%;height:80%;object-fit:cover}
 #report{display:none}
 @media print{@page{size:A4 landscape;margin:10mm}body>*:not(#report){display:none}body{background:#fff}#report{display:block;font-size:11px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px}}
-#deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}
+#deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-0730</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-0800</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -64,7 +65,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 </div></div></div>
 <div class="win" id="win-desk" hidden><div class="wbox"><div class="wbar"><b>📍 부착대 선택</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <div style="margin:4px 0">같은 터미널에서 여러 개 선택 가능 <span id="decksum"></span></div><div id="deskbox"></div><input id="desk" type="hidden"><input id="car" type="hidden">
-<div style="margin:8px 0"><button type="button" id="deskclr">선택 모두 해제</button></div><div class="wmsg"></div>
+<div style="margin:8px 0"><span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음)</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button></div><div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-out" hidden><div class="wbox"><div class="wbar"><b>🖨️ 출력</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <div id="outsum" style="margin:4px 0"></div>
@@ -115,16 +116,37 @@ function grouped(cell){
   const c={all:rows.length,wait:0,work:0,done:0};rows.forEach(r=>{const k=stOf(r);if(c[k]!==undefined)c[k]++});
   const nm={all:'전체',wait:'작업대기',work:'작업시작',done:'작업종료'};
   document.querySelectorAll('#fltbar [data-flt]').forEach(b=>{b.textContent=nm[b.dataset.flt]+' '+c[b.dataset.flt];b.classList.toggle('on',b.dataset.flt===flt)});
+  renderDesks();
   return rows.map((r,i)=>flt==='all'||stOf(r)===flt?cell(r,i):'').join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-flt]');if(!b)return;flt=b.dataset.flt;draw()});
 setInterval(()=>{const a=document.activeElement;if(flt==='wait'&&!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()},60000);
 const deskList=()=>$('desk').value.split(',').map(x=>x.trim()).filter(Boolean);
 function setDesks(a){$('desk').value=a.join(',');$('car').value=[...new Set(a.map(dnum))].join(',');renderDesks();save()}
+let driveBusy={};   // 드라이브 기록 기준 작업중 부착대 {부착대:'작업자 편명'}
+function busyMap(){
+  const m=Object.assign({},driveBusy);
+  rows.forEach(r=>{if(r.start&&!r.end)m[r.desk]=(r.worker||'')+' '+r.flight});   // 이 화면의 입력은 즉시 반영
+  rows.forEach(r=>{if(r.end&&m[r.desk]&&m[r.desk].endsWith(' '+r.flight)&&!rows.some(x=>x.desk===r.desk&&x.start&&!x.end))delete m[r.desk]});
+  return m;
+}
+async function refreshBusy(){
+  const url=$('gurl').value.trim(),tok=$('gtok').value.trim(),t=$('term').value;
+  if(!url||!tok||!t)return;
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'busy',term:t,date:$('date').value})});
+    const j=JSON.parse(await res.text());
+    if(!j.ok||!(j.ver>=2)||!j.busy){if($('busylist'))$('busylist').textContent='작업중 현황: Apps Script 새 버전(Code.gs) 배포가 필요합니다';return}
+    driveBusy={};j.busy.forEach(b=>{driveBusy[b.desk]=(b.worker||'')+' '+b.flight});
+    renderDesks();
+  }catch(e){}
+}
+setInterval(()=>{if($('win-desk')&&!$('win-desk').hidden)refreshBusy()},30000);
 function renderDesks(){
-  const t=$('term').value,sel=new Set(deskList());
+  const t=$('term').value,sel=new Set(deskList()),bz=busyMap();
   $('decksum').textContent=sel.size?'— 선택: '+[...sel].join(', '):'';sumUpdate();
-  $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}" data-dk="${esc(x)}">${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
+  if($('busylist')){const ks=Object.keys(bz);$('busylist').textContent=ks.length?'작업중: '+ks.map(k=>k+' ('+bz[k].trim()+')').join(' / '):'작업중인 부착대 없음'}
+  $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}" data-dk="${esc(x)}"${bz[x]?` title="작업중: ${esc(bz[x])}"`:''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
 }
 $('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);setDesks(a)});
 $('term').addEventListener('change',()=>{setDesks([])});
@@ -141,6 +163,7 @@ function sumUpdate(){
   s.textContent=(t?t:'터미널 미선택')+' · '+($('team').value||'팀 미선택')+' · '+($('worker').value.trim()||'근무자 미입력')+' · 부착대 '+(dk.length?dk.join(', '):'미선택')+' · '+($('shift').value==='day'?'주간 09:00-20:00':'야간 16:00-익일09:00');
 }
 function openWin(id){
+  if(id==='win-desk'){renderDesks();refreshBusy()}
   const n=rows.filter(r=>r.sel).length;
   if(id==='win-out')$('outsum').textContent='체크한 편: '+n+'건';
   if(id==='win-save'){$('savesum').textContent='체크한 편: '+n+'건';}
@@ -151,6 +174,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-win]');if(
   const w=e.target.closest('.win');if(w&&(e.target===w||e.target.closest('[data-close]')))w.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.win').forEach(w=>w.hidden=true)});
 $('deskclr').onclick=()=>setDesks([]);
+$('busyref').onclick=()=>{refreshBusy();$('busylist').textContent='불러오는 중...'};
 ['term','team','worker','shift'].forEach(id=>{$(id).addEventListener('input',sumUpdate);$(id).addEventListener('change',sumUpdate)});
 $('load').onclick=async()=>{try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}};
 // ---- PC: 자료 폴더를 연결해 두면 파일이 바뀔 때마다 최신 내용을 다시 읽음 ----
@@ -316,7 +340,31 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('[data-now]');if
   r[k]=v;draw();save();
   msg((k==='start'?'작업시작 ':'작업종료 ')+v);
   if(k==='start'&&!r.seal&&seal(i))seal(i).focus();
+  autoSave(+i,k==='start'?'작업시작':'작업종료');
 });
+// 작업시작·작업종료 단추를 누르면 그 편을 드라이브에 바로 저장/업데이트
+let verOK=false,autoWarned=false;
+async function autoSave(i,what){
+  const r=rows[i];if(!r)return;
+  const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
+  if(!url||!tok){if(!autoWarned){autoWarned=true;msg('드라이브 연동 미설정 → 자동 저장되지 않았습니다(⚙️설정에서 입력)')}return}
+  try{
+    const inp=seal(i);if(inp&&inp.value.trim())commitSeal(i,inp.value);
+    if(!verOK){
+      const pr=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'ping'})});
+      let pj;try{pj=JSON.parse(await pr.text())}catch(e){pj=null}
+      if(!pj||!pj.ok||!(pj.ver>=2)){msg('자동 저장 안 됨: Apps Script가 예전 버전이거나 인증 실패입니다(새 Code.gs 배포 확인)');return}
+      verOK=true;
+    }
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,head:HEAD,rows:[line(r).map(v=>String(v??''))]})});
+    const raw=await res.text();let j;try{j=JSON.parse(raw)}catch(e){msg('자동 저장 실패: 응답 이상');return}
+    if(!j.ok||!j.files){msg('자동 저장 실패: '+(j.error||'Apps Script 버전 확인'));return}
+    r.drv=true;save();
+    const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw();
+    msg(`드라이브 자동 저장 ${hmNow()} — ${r.flight} ${r.desk} ${what}`);
+    refreshBusy();
+  }catch(e){msg('자동 저장 실패: '+e.message)}
+}
 // 스캐너는 번호 뒤에 Enter를 보냄
 $('body').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.dataset.k!=='seal')return;
   e.preventDefault();const i=+e.target.dataset.i;
@@ -414,7 +462,7 @@ renderDesks();
 function draw(){
   $('body').innerHTML=grouped((r,i)=>{const dis=(r.sel||r.drv)?'':'disabled';
     const t=(k,l)=>`<div class="row"><input data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${l=='시작'?'작업시작':'작업종료'} 시:분" ${dis}><button data-i="${i}" data-now="${k}" ${dis}>${l}</button></div>`;
-    return `<div class="card ${r.sel?'on':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span></div>
+    return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span></div>
 <div class="times">도착 ${fmt(r.sch)} / 변경 ${fmt(r.est)} / 착륙 ${fmt(r.land)||'-'}<br>수하물투입 시작 ${fmt(r.bagFirst)||'-'} / <b>종료 ${fmt(r.bagLast)||'-'}</b></div>
 <div>${chips(i)}</div><div class="row3"><input class="seal" data-i="${i}" data-k="seal" value="${esc(pend[i]||'')}" placeholder="씰번호 직접 입력" ${dis}><button data-addseal="${i}" ${dis}>추가</button><button data-scan="${i}" ${dis}>📷 스캔</button></div>
 <div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자" ${dis}>${r.drv?`<button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
