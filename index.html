@@ -68,7 +68,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 <div style="margin:4px 0;font-weight:bold">부착대 선택 (한 개)</div><div id="sealdesks" class="sdk"></div>
 <hr>
 <label>구분 <select id="sealtype"><option>Y-seal</option><option>R-seal</option><option>G-seal</option><option>O-seal</option><option>YS-seal</option><option>RS-seal</option><option>GS-seal</option><option>BS-seal</option></select></label>
-<label>시작번호 <input id="sealfrom" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="mobonly" data-scanto="sealfrom">📷</button></label>
+<label>시작번호 <input id="sealfrom" placeholder="예: Y-0001" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="mobonly" data-scanto="sealfrom">📷</button></label>
 <label>끝번호 <input id="sealto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="한 개면 비움"><button type="button" class="mobonly" data-scanto="sealto">📷</button></label>
 <div class="btns"><button type="button" id="sealadd">재고 등록</button><button type="button" id="sealreset">재고 리셋(출고분 정리)</button></div>
 <div id="sealsum" style="margin:8px 0;font-size:13px"></div><div id="seallist"></div>
@@ -319,6 +319,9 @@ const chips=i=>sealsOf(rows[i]).map((v,j)=>{const t=typeOf(rows[i].desk,v),c=t?(
 function setSeal(i,v){
   v=(v||'').trim();
   if(!v){draw();seal(i)&&seal(i).focus();return true}
+  const nv=normSeal(v);
+  if(!nv){msg('입력 불가: '+v+' — '+SEAL_HELP);draw();seal(i)&&seal(i).focus();return false}
+  v=nv;
   if(rows.some(r=>sealsOf(r).includes(v))){msg('이미 입력된 씰번호: '+v);draw();seal(i)&&seal(i).focus();return false}
   rows[i].seal=[...sealsOf(rows[i]),v].join(', ');
   draw();save();msg(`씰번호 추가: ${v} (이 편 ${sealsOf(rows[i]).length}개)`+((sealDB[rows[i].desk]&&sealDB[rows[i].desk].stock.length&&!typeOf(rows[i].desk,v))?' ⚠ 재고에 없는 번호':''));seal(i)&&seal(i).focus();return true;
@@ -387,12 +390,12 @@ function commitSeal(i,text){
   delete pend[i];
   const parts=String(text||'').split(/[,\s;]+/).filter(Boolean);
   if(!parts.length){setSeal(i,'');return}
-  let n=0,dup=[];for(const v of parts){const b=sealsOf(rows[i]).length;setSeal(i,v);if(sealsOf(rows[i]).length>b)n++;else dup.push(v)}
-  {const sd=sealDB[rows[i].desk],nf=(sd&&sd.stock.length)?parts.filter(v=>!typeOf(rows[i].desk,v)):[];msg(`씰번호 ${n}개 추가 (이 편 ${sealsOf(rows[i]).length}개)`+(dup.length?`, 중복 제외: ${dup.join(', ')}`:'')+(nf.length?` ⚠ 재고에 없는 번호: ${nf.join(', ')}`:''))}
+  let n=0,dup=[],bad=parts.filter(v=>!normSeal(v));for(const v of parts){if(!normSeal(v))continue;const b=sealsOf(rows[i]).length;setSeal(i,v);if(sealsOf(rows[i]).length>b)n++;else dup.push(v)}
+  {const sd=sealDB[rows[i].desk],nf=(sd&&sd.stock.length)?parts.filter(v=>normSeal(v)&&!typeOf(rows[i].desk,v)):[];if(bad.length){msg(`입력 불가: ${bad.join(', ')} — ${SEAL_HELP}`+(n?` (${n}개는 추가됨)`:''));return}msg(`씰번호 ${n}개 추가 (이 편 ${sealsOf(rows[i]).length}개)`+(dup.length?`, 중복 제외: ${dup.join(', ')}`:'')+(nf.length?` ⚠ 재고에 없는 번호: ${nf.join(', ')}`:''))}
 }
 $('body').addEventListener('change',e=>{const d=e.target.dataset;if(d.k!=='seal'||!e.target.value.trim()||goingElsewhere)return;
   const i=+d.i,vals=e.target.value.split(/[,\s;]+/).filter(Boolean);
-  if(vals.every(v=>sealsOf(rows[i]).includes(v)))return;commitSeal(i,e.target.value)});
+  if(vals.every(v=>{const n=normSeal(v);return n&&sealsOf(rows[i]).includes(n)}))return;commitSeal(i,e.target.value)});
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-addseal]');if(!b)return;const i=+b.dataset.addseal,inp=seal(i);commitSeal(i,inp?inp.value:'')});
 // 출력(근무일지/CSV)은 화면과 달리 캐로셀·부착대번호를 그대로 포함
 const HEAD=['근무일자','근무조','팀','터미널코드','편명','도착시간','변경시간','착륙시간','수하물투입시작','수하물투입종료','씰번호','캐로셀','부착대번호','작업시작','작업종료','작업자'];
@@ -471,17 +474,21 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('[data-gdel]');i
 const SEAL_TYPES=['Y-seal','R-seal','G-seal','O-seal','YS-seal','RS-seal','GS-seal','BS-seal'];
 const SEAL_COL={Y:'#fde047',R:'#fca5a5',G:'#86efac',O:'#fdba74',B:'#bfdbfe'};
 let sealDB={},sealDesk='',verOK2=false;
-const parseSeal=s=>{const m=/^([A-Za-z]*)[\s\-_]*(\d{1,15})$/.exec(String(s||'').trim());if(!m)return null;const raw=String(s).trim();return {p:m[1].toUpperCase(),n:Number(m[2]),w:m[2].length,pre:raw.slice(0,raw.length-m[2].length)}};
+const SEAL_PFX=['Y','R','G','O','YS','RS','GS','BS'];
+const parseSeal=s=>{const m=/^([A-Za-z]{1,2})[\s\-_]*(\d{1,15})$/.exec(String(s||'').trim());if(!m)return null;const p=m[1].toUpperCase();if(!SEAL_PFX.includes(p))return null;return {p,n:Number(m[2]),w:m[2].length,pre:p+'-'}};
+const normSeal=s=>{const q=parseSeal(s);return q?q.pre+String(s).trim().match(/\d+$/)[0]:null};
+const SEAL_HELP='접두문자(Y, R, G, O, YS, RS, GS, BS) + 번호 형식만 가능합니다 (예: Y-0087)';
+const pm=(a,b)=>a===b;
 const fmtSeal=(q,n)=>q.pre+String(n).padStart(q.w,'0');
 const sealTxt=(a,b)=>a===b?a:a+'~'+b;
 function recOf(row){   // 드라이브 재고 줄 → 구간
   const ix=n=>HEAD.indexOf(n),from=String(row[ix('변경시간')]||'').trim(),txt=String(row[ix('씰번호')]||'').trim(),to=txt.includes('~')?txt.split('~')[1].trim():from;
   const f=parseSeal(from),t=parseSeal(to);if(!f||!t||f.p!==t.p)return null;
-  return {type:row[ix('편명')],from,to,fp:f.p,fn:f.n,tn:t.n,w:f.w,pre:f.pre,date:row[ix('근무일자')],worker:row[ix('작업자')]||''};
+  return {type:row[ix('편명')],from,to,fp:f.p,fn:f.n,tn:t.n,w:f.w,pre:f.pre,re:String(row[ix('도착시간')]||'')==='재입고',date:row[ix('근무일자')],worker:row[ix('작업자')]||''};
 }
 function typeOf(desk,v){
   const sd=sealDB[desk];if(!sd)return '';const q=parseSeal(v);if(!q)return '';
-  const r=sd.stock.find(r=>r.fp===q.p&&q.n>=r.fn&&q.n<=r.tn);return r?r.type:'';
+  const r=sd.stock.find(r=>pm(r.fp,q.p)&&q.n>=r.fn&&q.n<=r.tn);return r?r.type:'';
 }
 async function dpost(o){
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
@@ -498,7 +505,7 @@ async function loadSeals(desks){
   for(const dk of desks){const o=(j.desks||{})[dk]||{stock:[],used:[]};sealDB[dk]={stock:o.stock.map(recOf).filter(Boolean),used:o.used||[]}}
 }
 function sealUsedList(desk){const sd=sealDB[desk],d=$('date').value,mine=rows.filter(r=>r.desk===desk&&!r.drv).flatMap(r=>sealsOf(r).map(v=>({v,d:r.date||d})));const base=(sd?sd.used:[]).map(u=>typeof u==='string'?{v:u,d:''}:u);const seen=new Set(base.map(u=>u.v+'|'+u.d));return base.concat(mine.filter(u=>!seen.has(u.v+'|'+u.d)))}
-const usedIn=(r,list)=>{const o=new Set();list.forEach(u=>{const q=parseSeal(u.v);if(q&&q.p===r.fp&&q.n>=r.fn&&q.n<=r.tn&&(!u.d||!r.date||u.d>=r.date))o.add(q.n)});return o};
+const usedIn=(r,list)=>{const o=new Set();list.forEach(u=>{const q=parseSeal(u.v);if(q&&pm(q.p,r.fp)&&q.n>=r.fn&&q.n<=r.tn&&(!r.re||!u.d||!r.date||u.d>=r.date))o.add(q.n)});return o};
 function renderSeal(){
   const t=$('term').value,box=$('sealdesks');
   if(!t||!DESKS[t]){box.innerHTML='<span>⚙️설정에서 터미널을 먼저 선택하세요</span>';$('seallist').innerHTML='';$('sealsum').textContent='';return}
@@ -532,7 +539,7 @@ document.addEventListener('click',async e=>{
     }catch(err){msg('삭제 실패: '+err.message)}
   }
 });
-function recRow(r,date){const row=HEAD.map(()=>'');const set=(n,v)=>row[HEAD.indexOf(n)]=v;set('근무일자',date||r.date);set('근무조','재고');set('터미널코드',$('term').value);set('편명',r.type);set('변경시간',r.from);set('씰번호',sealTxt(r.from,r.to));set('캐로셀',String(dnum(sealDesk)));set('부착대번호',sealDesk);set('팀',$('team').value);set('작업자',$('worker').value.trim());return row}
+function recRow(r,date){const row=HEAD.map(()=>'');const set=(n,v)=>row[HEAD.indexOf(n)]=v;if(r.re)set('도착시간','재입고');set('근무일자',date||r.date);set('근무조','재고');set('터미널코드',$('term').value);set('편명',r.type);set('변경시간',r.from);set('씰번호',sealTxt(r.from,r.to));set('캐로셀',String(dnum(sealDesk)));set('부착대번호',sealDesk);set('팀',$('team').value);set('작업자',$('worker').value.trim());return row}
 $('sealreset').onclick=async()=>{
   try{
     const t=$('term').value;if(!t)throw new Error('⚙️설정에서 터미널을 선택하세요');if(!sealDesk)throw new Error('부착대를 선택하세요');
@@ -546,7 +553,7 @@ $('sealreset').onclick=async()=>{
     if(!verOK2){await dpost({action:'ping'});verOK2=true}
     const n=new Date(),today=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
     await dpost({action:'delete',head:HEAD,rows:plan.map(p=>recRow(p.r))});
-    const add=[];plan.forEach(p=>p.keep.forEach(([a,b])=>{const f={type:p.r.type,from:fmtSeal(p.r,a),to:fmtSeal(p.r,b)};add.push(recRow(f,p.r.date))}));
+    const add=[];plan.forEach(p=>p.keep.forEach(([a,b])=>{const f={type:p.r.type,re:p.r.re,from:fmtSeal(p.r,a),to:fmtSeal(p.r,b)};add.push(recRow(f,p.r.date))}));
     if(add.length)await dpost({head:HEAD,rows:add});
     await loadSeals([sealDesk]);renderSeal();draw();msg(`재고 리셋 완료: 출고 ${usedN}개 정리, 남은 재고 ${left}개 (정리한 번호는 다시 재고 등록 가능)`);
   }catch(err){msg('재고 리셋 실패: '+err.message)}
@@ -555,9 +562,12 @@ $('sealadd').onclick=async()=>{
   try{
     const t=$('term').value;if(!t)throw new Error('⚙️설정에서 터미널을 선택하세요');
     if(!sealDesk)throw new Error('부착대를 선택하세요');
-    const type=$('sealtype').value,from=$('sealfrom').value.trim(),to=($('sealto').value.trim()||from);
+    const type=$('sealtype').value,from0=$('sealfrom').value.trim(),to0=($('sealto').value.trim()||from0),from=normSeal(from0),to=normSeal(to0);
+    if(!from)throw new Error('시작번호 입력 불가 — '+SEAL_HELP);
+    if(!to)throw new Error('끝번호 입력 불가 — '+SEAL_HELP);
+    if(parseSeal(from).p+'-seal'!==type)throw new Error(`구분(${type})과 번호 접두문자(${parseSeal(from).p})가 맞지 않습니다`);
     const f=parseSeal(from),q=parseSeal(to),Q=q;
-    if(!f)throw new Error('시작번호를 확인하세요(영문 접두 + 숫자 형식)');
+    if(!f)throw new Error('시작번호를 확인하세요');
     if(!q||q.p!==f.p)throw new Error('끝번호가 시작번호와 형식(영문 접두)이 다릅니다');
     if(q.n<f.n)throw new Error('끝번호가 시작번호보다 작습니다');
     await loadSeals([sealDesk]);
@@ -567,13 +577,14 @@ $('sealadd').onclick=async()=>{
     const n=new Date(),today=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
     const row=HEAD.map(()=>'');const set=(k,v)=>row[HEAD.indexOf(k)]=v;
     const ov=sealUsedList(sealDesk).some(u=>{const q=parseSeal(u.v);return q&&q.p===f.p&&q.n>=f.n&&q.n<=Q.n}),fd=$('date').value,sd0=(!ov&&fd&&fd<today)?fd:today;
-    set('근무일자',sd0);set('근무조','재고');set('팀',$('team').value);set('터미널코드',t);set('편명',type);set('변경시간',from);set('씰번호',sealTxt(from,to));set('캐로셀',String(dnum(sealDesk)));set('부착대번호',sealDesk);set('작업자',$('worker').value.trim());
+    set('근무일자',sd0);if(ov)set('도착시간','재입고');set('근무조','재고');set('팀',$('team').value);set('터미널코드',t);set('편명',type);set('변경시간',from);set('씰번호',sealTxt(from,to));set('캐로셀',String(dnum(sealDesk)));set('부착대번호',sealDesk);set('작업자',$('worker').value.trim());
     await dpost({head:HEAD,rows:[row]});
     $('sealfrom').value='';$('sealto').value='';
     await loadSeals([sealDesk]);renderSeal();draw();
     msg(`재고 등록: 부착대 ${sealDesk} ${type} ${sealTxt(from,to)} (${q.n-f.n+1}개) — 번호가 연속되지 않으면 구간별로 여러 번 등록하세요`);
   }catch(err){msg('재고 등록 실패: '+err.message)}
 };
+$('sealfrom').addEventListener('input',()=>{const q=parseSeal($('sealfrom').value);if(q)$('sealtype').value=q.p+'-seal'});
 ['sealfrom','sealto'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();if(id==='sealfrom')$('sealto').focus();else $('sealadd').click()}));
 $('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저장하지 않은 내용은 복구할 수 없습니다.')){rows=[];for(const k in pend)delete pend[k];draw();save()}};
 ['worker','term','team','date','shift'].forEach(id=>$(id).addEventListener('input',save));
@@ -649,8 +660,8 @@ $('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('바코
     if(photoCb){const cb=photoCb;photoCb=null;if(!vals.length){msg('바코드를 읽지 못했습니다. 다시 찍거나 직접 입력하세요.');return}cb(vals[0]);msg('인식: '+vals[0]);return}
     if(!vals.length){msg('바코드를 읽지 못했습니다(초점이 안 맞았을 수 있음). 화면에서 바코드를 눌러 초점을 맞춘 뒤 다시 찍거나, 아래 칸에 직접 입력하세요.');const e=seal(photoI);e&&e.focus();return}
     navigator.vibrate&&navigator.vibrate(100);
-    let added=0,dup=[];for(const v of vals){const before=sealsOf(rows[photoI]).length;setSeal(photoI,v);if(sealsOf(rows[photoI]).length>before)added++;else dup.push(v)}
-    msg(`사진에서 ${vals.length}개 인식: ${added}개 추가`+(dup.length?`, 중복 ${dup.length}개 제외(${dup.join(', ')})`:''));
+    let added=0,dup=[],bad=vals.filter(v=>!normSeal(v));for(const v of vals.filter(normSeal)){const before=sealsOf(rows[photoI]).length;setSeal(photoI,v);if(sealsOf(rows[photoI]).length>before)added++;else dup.push(v)}
+    msg(`사진에서 ${vals.length}개 인식: ${added}개 추가`+(bad.length?`, 입력 불가 ${bad.join(', ')} (${SEAL_HELP})`:'')+(dup.length?`, 중복 ${dup.length}개 제외(${dup.join(', ')})`:''));
   }catch(err){msg('바코드를 읽지 못했습니다. 다시 찍거나 아래 칸에 직접 입력하세요.');const e=seal(photoI);e&&e.focus()}
 };
 function stopScan(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camwrap').style.display='none'}
