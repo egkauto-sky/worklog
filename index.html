@@ -12,7 +12,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #load{background:#2563eb;color:#fff;border:0}
 .r1{display:flex;align-items:flex-end;gap:5px}.r1 label{display:block;flex:1 1 0;min-width:0;font-size:12px}.r1 label:first-child{flex:2 1 0}.r1 input,.r1 select{padding:9px 4px;font-size:15px;margin:2px 0 0}.r1 button{flex:0 0 auto;width:auto;padding:10px 10px;margin:0;font-size:15px}
 .tb{display:flex;gap:8px;margin:6px 0}.ib{flex:1;display:flex;flex-direction:column;align-items:center;font-size:24px;line-height:1.2;padding:6px 4px;margin:0;width:auto;background:#e8eefc;color:#000;border:1px solid #999;border-radius:8px;cursor:pointer}.ib small{font-size:12px;font-weight:bold}.win{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:10px}.win[hidden]{display:none}.wbox{background:#fff;border-radius:10px;width:100%;max-width:620px;margin-top:16px;color:#000}.wbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#2563eb;color:#fff;border-radius:10px 10px 0 0}.wbar button{width:auto;margin:0;padding:4px 10px;background:#fff;color:#000}.wbody{padding:10px;line-height:1.6}.wbody label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;font-weight:bold;line-height:1.4}.wbody label select,.wbody label input:not([type=checkbox]):not([type=file]){flex:1;width:auto;min-width:0;margin:0;padding:8px}.wbody>select,.wbody>input:not([type=checkbox]):not([type=file]){display:block;width:100%;padding:8px}.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1 1 auto;width:auto}.wmsg{color:#b00;font-weight:bold;min-height:1.2em}
-.sdk{display:flex;flex-wrap:wrap;gap:6px}.sdk .dk{width:auto;min-width:54px;margin:0;padding:8px 10px}.sdk .dk.on{background:#2563eb;color:#fff}.mobonly{width:auto;margin:0;padding:8px 12px}#seallist th{text-align:left;font-size:12px}#seallist td{padding:3px 4px}
+.wpg{display:flex;flex-wrap:wrap;gap:6px}.wpg button{width:auto!important;flex:1 1 28%;margin:0!important;padding:8px 6px!important;text-align:center;line-height:1.25}.wpg small{display:block!important;font-size:11px;color:#444;font-weight:normal}.sdk{display:flex;flex-wrap:wrap;gap:6px}.sdk .dk{width:auto;min-width:54px;margin:0;padding:8px 10px}.sdk .dk.on{background:#2563eb;color:#fff}.mobonly{width:auto;margin:0;padding:8px 12px}#seallist th{text-align:left;font-size:12px}#seallist td{padding:3px 4px}
 .flt{display:flex;gap:6px;margin:6px 0}.flt button{flex:1 1 0;width:auto;margin:0;padding:7px 2px;font-size:13px}.flt button.on{background:#2563eb;color:#fff}
 .r2{display:flex;gap:8px;align-items:flex-end}.r2>*{flex:1;min-width:0}
 
@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1230</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1330</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -53,7 +53,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 <div class="win" id="win-set" hidden><div class="wbox"><div class="wbar"><b>⚙️ 설정</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <label>터미널 <select id="term"><option value="">선택</option><option value="P01">제1여객터미널(P01)</option><option value="P02">탑승동(P02)</option><option value="P03">제2여객터미널(P03)</option></select></label>
 <label>팀 <select id="team"><option value="">선택</option><option>1팀</option><option>2팀</option><option>3팀</option><option>4팀</option></select></label>
-<label>근무자 <input id="worker" size="10"></label>
+<label>근무자 <input id="worker" size="10"><button type="button" id="wpset" style="width:auto;margin:0 0 0 4px;padding:6px 10px">👤 명단</button></label>
 <hr>
 <label>API 인증키 (기본 입력됨)</label><input type="password" id="apikey" autocomplete="off" readonly><button type="button" id="keyedit">인증키 변경</button><label>CSV 파일로 조회(선택사항, 비우면 API로 가져옴)</label><input type="file" id="files" accept=".csv,text/csv,text/plain" multiple>
 <details style="margin:6px 0"><summary>드라이브 설정 (처음 한 번)</summary>
@@ -78,6 +78,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 <div style="margin:4px 0">같은 터미널에서 여러 개 선택 가능 <span id="decksum"></span></div><div id="deskbox"></div><input id="desk" type="hidden"><input id="car" type="hidden">
 <div style="margin:8px 0"><span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음)</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button></div><div class="wmsg"></div>
 </div></div></div>
+<div class="win" id="win-worker" hidden><div class="wbox"><div class="wbar"><b>👤 근무자 선택</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div id="wphead" style="font-size:13px;color:#555"></div><div id="wplist"></div></div></div></div>
 <div class="win" id="win-out" hidden><div class="wbox"><div class="wbar"><b>🖨️ 출력</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <div id="outsum" style="margin:4px 0"></div>
 <div class="btns"><button type="button" id="make">근무일지 인쇄/PDF</button></div>
@@ -320,6 +321,7 @@ let sealWhy='',pendingFail='';
 function sealReject(i,why,quiet){sealWhy=why;if(!quiet){msg(why);draw();seal(i)&&seal(i).focus()}return false}
 function setSeal(i,v,quiet){
   v=(v||'').trim();
+  if(!rows[i]||!rows[i].sel)return sealReject(i,'먼저 편을 선택(체크)하세요',quiet);
   if(!v){draw();seal(i)&&seal(i).focus();return true}
   const nv=normSeal(v);
   if(!nv)return sealReject(i,'입력 불가: '+v+' — '+SEAL_HELP,quiet);
@@ -334,7 +336,7 @@ function setSeal(i,v,quiet){
   draw();save();if(!quiet)msg(`씰번호 추가: ${v} (이 편 ${sealsOf(rows[i]).length}개)`);seal(i)&&seal(i).focus();return true;
 }
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
-  const i=+b.dataset.del,l=sealsOf(rows[i]);if(!confirm('씰번호 '+l[+b.dataset.j]+' 을(를) 삭제할까요?'))return;
+  const i=+b.dataset.del,l=sealsOf(rows[i]);if(!rows[i].sel){msg('먼저 편을 선택(체크)하세요');return}if(!confirm('씰번호 '+l[+b.dataset.j]+' 을(를) 삭제할까요?'))return;
   l.splice(+b.dataset.j,1);rows[i].seal=l.join(', ');draw();save();autoSave(i,'씰 삭제')});
 $('body').addEventListener('change',e=>{
   const el=e.target,i=el.dataset.i;if(el.dataset.k!=='sel')return;
@@ -351,6 +353,7 @@ $('body').addEventListener('pointerdown',e=>{goingElsewhere=!!e.target.closest('
 document.addEventListener('pointerup',()=>setTimeout(()=>goingElsewhere=false,600),true);
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-now]');if(!b)return;
   const i=b.dataset.i,k=b.dataset.now,r=rows[i];let v;
+  if(!r||!r.sel){msg('먼저 편을 선택(체크)하세요');return}
   if(k==='start'){
     const base=r.est||r.sch;   // 작업시작 = 변경시간 -10분 (변경시간이 없으면 도착시간)
     if(!base){msg('변경시간 자료가 없습니다. 직접 입력하세요.');return}
@@ -371,6 +374,7 @@ let saveChain=Promise.resolve();
 function autoSave(i,what){saveChain=saveChain.then(()=>autoSave0(i,what)).catch(()=>{});return saveChain}
 async function autoSave0(i,what){
   const r=rows[i];if(!r)return;
+  if(!r.sel){msg('먼저 편을 선택(체크)하세요 — 선택한 편만 저장됩니다');return}
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok){if(!autoWarned){autoWarned=true;msg('드라이브 연동 미설정 → 자동 저장되지 않았습니다(⚙️설정에서 입력)')}return}
   try{
@@ -485,7 +489,7 @@ async function gdelete(i){
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-gdel]');if(b)gdelete(+b.dataset.gdel)});
 // ---- 씰관리: 재고는 부착대 파일에 기록(편명=씰구분, 변경시간=시작번호, 씰번호=시작~끝). 부착는 근무일지의 씰번호 입력에서 자동 계산 ----
 const SEAL_TYPES=['Y-seal','R-seal','G-seal','O-seal','YS-seal','RS-seal','GS-seal','BS-seal'];
-const SEAL_COL={'Y-seal':'#fde047','YS-seal':'#fef9c3','R-seal':'#fca5a5','RS-seal':'#fee2e2','G-seal':'#86efac','GS-seal':'#dcfce7','O-seal':'#fdba74','BS-seal':'#bfdbfe'};
+const SEAL_COL={'Y-seal':'#facc15','YS-seal':'#facc15','R-seal':'#f87171','RS-seal':'#f87171','G-seal':'#4ade80','GS-seal':'#4ade80','O-seal':'#fb923c','BS-seal':'#60a5fa'};   // Y 노랑, R 빨강, G 초록, O 주황, B 파랑 (YS·RS·GS·BS=스티커는 점선)
 let sealDB={},sealDesk='',verOK2=false;
 const SEAL_PFX=['Y','R','G','O','YS','RS','GS','BS'];
 const parseSeal=s=>{const m=/^([A-Za-z]{1,2})[\s\-_]*(\d{1,15})$/.exec(String(s||'').trim());if(!m)return null;const p=m[1].toUpperCase();if(!SEAL_PFX.includes(p))return null;return {p,n:Number(m[2]),w:m[2].length,pre:p+'-'}};
@@ -602,18 +606,64 @@ $('sealadd').onclick=async()=>{
 };
 $('sealfrom').addEventListener('input',()=>{const q=parseSeal($('sealfrom').value);if(q)$('sealtype').value=q.p+'-seal'});
 ['sealfrom','sealto'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();if(id==='sealfrom')$('sealto').focus();else $('sealadd').click()}));
+// ---- 근무자 선택: 드라이브의 근무자현황_일자별_YYYYMM.csv 에서 일자·근무조 기준 명단 조회 ----
+const TERM_CODE={P01:'T1',P02:'C',P03:'T2'};
+let rosterDB={},wpTarget=null;
+function deskSet(spec){
+  const out=new Set();let num='';
+  String(spec||'').replace(/\([^)]*\)/g,'').split('/').forEach(t=>{t=t.trim().toUpperCase();if(!t)return;const m=/^(\d+)([A-Z]?)$/.exec(t);if(m){num=m[1];out.add(m[1]+(m[2]||''))}else if(/^[A-Z]$/.test(t)&&num)out.add(num+t)});
+  return out;
+}
+async function loadRoster(date){
+  if(rosterDB[date])return rosterDB[date];
+  const j=await dpost({action:'roster',date});
+  rosterDB[date]=j.rows.map(a=>({shift:a[0],term:a[1],team:a[2],rank:a[3],name:a[4],desk:a[5],form:a[6]}));
+  return rosterDB[date];
+}
+function wpList(i){
+  const t=TERM_CODE[$('term').value],st=$('shift').value==='day'?'주':'야',team=$('team').value;
+  const list=(rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name);
+  const dk=i!=null&&rows[i]?deskSet(rows[i].desk):new Set();
+  const mine=[],same=[],other=[];
+  list.forEach(r=>{const hit=[...deskSet(r.desk)].some(x=>dk.has(x));(hit?mine:(r.team===team?same:other)).push(r)});
+  return {mine,same,other,t,st,team,total:list.length};
+}
+function renderWorkerPick(){
+  const i=wpTarget&&wpTarget.row!=null?wpTarget.row:null,L=wpList(i),box=$('wplist');
+  $('wphead').textContent=`${$('date').value} ${L.st==='주'?'주간':'야간'} · ${$('term').value||'터미널 미선택'}${L.team?' · 설정팀 '+L.team:''} · 근무자 ${L.total}명`+(i!=null?` · 부착대 ${rows[i].desk}`:'');
+  const grp=(title,a)=>a.length?`<div style="margin:8px 0 4px;font-weight:bold">${title}</div><div class="wpg">`+a.map(r=>`<button type="button" data-wpn="${esc(r.name)}" ${r.form==='야간당번'?'style="background:#fdba74"':''}>${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small>${esc(r.team)} ${esc(r.desk||'')}${r.form==='야간당번'?' 당번':''}</small></button>`).join('')+'</div>':'';
+  box.innerHTML=(i!=null?grp('이 부착대 담당 근무자',L.mine):'')+grp(L.team?`${L.team} 근무자`:'같은 팀 근무자',L.same)+grp(i!=null||L.team?'다른 팀 근무자':'근무자',L.other)||'<div>해당 일자·근무조에 이 터미널 근무자가 없습니다 (근무일 확인)</div>';
+}
+async function openWorkerPick(target){
+  wpTarget=target;$('wplist').innerHTML='불러오는 중...';$('wphead').textContent='';
+  openWin('win-worker');
+  try{await loadRoster($('date').value);renderWorkerPick()}
+  catch(e){$('wplist').innerHTML='<div style="color:#b00;font-weight:bold">근무자 명단 조회 실패: '+esc(e.message)+'</div>'}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-wpick]');
+  if(b){const i=+b.dataset.wpick;if(!rows[i]||!rows[i].sel){msg('먼저 편을 선택(체크)하세요');return}openWorkerPick({row:i});return}
+  if(e.target.closest('#wpset')){openWorkerPick({setting:true});return}
+  const n=e.target.closest('[data-wpn]');
+  if(n&&wpTarget){
+    const nm=n.dataset.wpn;
+    if(wpTarget.setting){$('worker').value=nm;save();msg('근무자 선택: '+nm)}
+    else{const r=rows[wpTarget.row];if(r){r.worker=nm;draw();save();msg(`작업자 선택: ${nm} (${r.flight} ${r.desk})`)}}
+    $('win-worker').hidden=true;
+  }
+});
 $('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저장하지 않은 내용은 복구할 수 없습니다.')){rows=[];for(const k in pend)delete pend[k];draw();save()}};
 ['worker','term','team','date','shift'].forEach(id=>$(id).addEventListener('input',save));
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){rows=s.rows||[];['desk','car','worker','term','team','date','shift'].forEach(k=>$(k).value=s[k]||$(k).value);draw()}}catch(e){}
 renderDesks();
 
 function draw(){
-  $('body').innerHTML=grouped((r,i)=>{const dis=(r.sel||r.drv)?'':'disabled';
+  $('body').innerHTML=grouped((r,i)=>{const dis=r.sel?'':'disabled';
     const t=(k,l)=>`<div class="row"><input data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${l=='시작'?'작업시작':'작업종료'} 시:분" ${dis}><button data-i="${i}" data-now="${k}" ${dis}>${l}</button></div>`;
     return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span></div>
 <div class="times">도착 ${fmt(r.sch)} / 변경 ${fmt(r.est)} / 착륙 ${fmt(r.land)||'-'}<br>수하물투입 시작 ${fmt(r.bagFirst)||'-'} / <b>종료 ${fmt(r.bagLast)||'-'}</b></div>
 <div>${chips(i)}</div><div class="row3"><input class="seal" data-i="${i}" data-k="seal" value="${esc(pend[i]||'')}" placeholder="씰번호 직접 입력" ${dis}><button data-addseal="${i}" ${dis}>추가</button><button data-scan="${i}" ${dis}>📷 스캔</button></div>
-<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자" ${dis}>${r.drv?`<button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
+<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자" ${dis}><button type="button" data-wpick="${i}" ${dis}>👤 선택</button>${r.drv?`<button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
 }
 // 카메라 바코드 스캔 (BarcodeDetector 지원 브라우저: 안드로이드 크롬 등)
 let stream=null,timer=null,photoI=null,photoCb=null;
