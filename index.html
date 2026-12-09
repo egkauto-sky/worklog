@@ -12,7 +12,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #load{background:#2563eb;color:#fff;border:0}
 .r1{display:flex;align-items:flex-end;gap:5px}.r1 label{display:block;flex:1 1 0;min-width:0;font-size:12px}.r1 label:first-child{flex:2 1 0}.r1 input,.r1 select{padding:9px 4px;font-size:15px;margin:2px 0 0}.r1 button{flex:0 0 auto;width:auto;padding:10px 10px;margin:0;font-size:15px}
 .tb{display:flex;gap:8px;margin:6px 0}.ib{flex:1;display:flex;flex-direction:column;align-items:center;font-size:24px;line-height:1.2;padding:6px 4px;margin:0;width:auto;background:#e8eefc;color:#000;border:1px solid #999;border-radius:8px;cursor:pointer}.ib small{font-size:12px;font-weight:bold}.win{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:10px}.win[hidden]{display:none}.wbox{background:#fff;border-radius:10px;width:100%;max-width:620px;margin-top:16px;color:#000}.wbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#2563eb;color:#fff;border-radius:10px 10px 0 0}.wbar button{width:auto;margin:0;padding:4px 10px;background:#fff;color:#000}.wbody{padding:10px;line-height:1.6}.wbody label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;font-weight:bold;line-height:1.4}.wbody label select,.wbody label input:not([type=checkbox]):not([type=file]){flex:1;width:auto;min-width:0;margin:0;padding:8px}.wbody>select,.wbody>input:not([type=checkbox]):not([type=file]){display:block;width:100%;padding:8px}.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1 1 auto;width:auto}.wmsg{color:#b00;font-weight:bold;min-height:1.2em}
-.wpg{display:flex;flex-wrap:wrap;gap:6px}.wpg button{width:auto!important;flex:1 1 28%;margin:0!important;padding:8px 6px!important;text-align:center;line-height:1.25}.wpg small{display:block!important;font-size:11px;color:#444;font-weight:normal}.sdk{display:flex;flex-wrap:wrap;gap:6px}.sdk .dk{width:auto;min-width:54px;margin:0;padding:8px 10px}.sdk .dk.on{background:#2563eb;color:#fff}.mobonly{width:auto;margin:0;padding:8px 12px}#seallist th{text-align:left;font-size:12px}#seallist td{padding:3px 4px}
+.wpg{display:flex;flex-wrap:wrap;gap:6px}.wpg button{width:auto!important;flex:1 1 28%;margin:0!important;padding:8px 6px!important;text-align:center;line-height:1.25}.wpg small{display:block!important;font-size:11px;color:#444;font-weight:normal}.sdk{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.sdk .dk{width:100%;min-width:0;margin:0;padding:8px 2px}#win-seal label{display:grid;grid-template-columns:4.6em 1fr auto;align-items:center;gap:6px;margin:8px 0}#win-seal label select{grid-column:2/4;width:100%;min-width:0}#win-seal label input{grid-column:2;width:100%;min-width:0}#win-seal label .mobonly{grid-column:3}#win-seal .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}#win-seal .btns button{width:100%;margin:0;font-size:13px;padding:10px 2px;white-space:nowrap}.sdk .dk.on{background:#2563eb;color:#fff}.mobonly{width:auto;margin:0;padding:8px 12px}#seallist th{text-align:left;font-size:12px}#seallist td{padding:3px 4px}
 .flt{display:flex;gap:6px;margin:6px 0}.flt button{flex:1 1 0;width:auto;margin:0;padding:7px 2px;font-size:13px}.flt button.on{background:#2563eb;color:#fff}
 .r2{display:flex;gap:8px;align-items:flex-end}.r2>*{flex:1;min-width:0}
 
@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1620</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-2310</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -76,7 +76,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 </div></div></div>
 <div class="win" id="win-desk" hidden><div class="wbox"><div class="wbar"><b>📍 부착대 선택</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <div style="margin:4px 0">같은 터미널에서 여러 개 선택 가능 <span id="decksum"></span></div><div id="deskbox"></div><input id="desk" type="hidden"><input id="car" type="hidden">
-<div style="margin:8px 0"><span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음)</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button></div><div class="wmsg"></div>
+<div style="margin:8px 0"><span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음) · 본인 작업(설정의 근무자와 같음)은 선택 가능, 다른 사람 작업은 선택 불가</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button></div><div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-worker" hidden><div class="wbox"><div class="wbar"><b>👤 근무자 선택</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div id="wphead" style="font-size:13px;color:#555"></div><div id="wplist"></div></div></div></div>
 <div class="win" id="win-out" hidden><div class="wbox"><div class="wbar"><b>🖨️ 출력</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
@@ -135,12 +135,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-flt]');if(
 setInterval(()=>{const a=document.activeElement;if(flt==='wait'&&!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()},60000);
 const deskList=()=>$('desk').value.split(',').map(x=>x.trim()).filter(Boolean);
 function setDesks(a){$('desk').value=a.join(',');$('car').value=[...new Set(a.map(dnum))].join(',');renderDesks();save()}
-let driveBusy={};   // 드라이브 기록 기준 작업중 부착대 {부착대:'작업자 편명'}
+let driveBusy={},driveBusyW={};   // 드라이브 기록 기준 작업중 부착대 {부착대:'작업자 편명'}
 function busyMap(){
   const m=Object.assign({},driveBusy);
   rows.forEach(r=>{if(r.start&&!r.end)m[r.desk]=(r.worker||'')+' '+r.flight});   // 이 화면의 입력은 즉시 반영
   rows.forEach(r=>{if(r.end&&m[r.desk]&&m[r.desk].endsWith(' '+r.flight)&&!rows.some(x=>x.desk===r.desk&&x.start&&!x.end))delete m[r.desk]});
   return m;
+}
+function busyOwn(d){
+  const me=($('worker').value||'').trim();if(!me)return false;
+  const w=(driveBusyW[d]||[]).concat(rows.filter(r=>r.desk===d&&r.start&&!r.end).map(r=>(r.worker||'').trim()));
+  return w.length>0&&w.every(x=>(x||'').trim()===me);
 }
 async function refreshBusy(){
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim(),t=$('term').value;
@@ -149,7 +154,7 @@ async function refreshBusy(){
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'busy',term:t,date:$('date').value})});
     const j=JSON.parse(await res.text());
     if(!j.ok||!(j.ver>=2)||!j.busy){if($('busylist'))$('busylist').textContent='작업중 현황: Apps Script 새 버전(Code.gs) 배포가 필요합니다';return}
-    driveBusy={};j.busy.forEach(b=>{driveBusy[b.desk]=(b.worker||'')+' '+b.flight});
+    driveBusy={};driveBusyW={};j.busy.forEach(b=>{driveBusy[b.desk]=(b.worker||'')+' '+b.flight;(driveBusyW[b.desk]=driveBusyW[b.desk]||[]).push((b.worker||'').trim())});
     renderDesks();
   }catch(e){}
 }
@@ -157,10 +162,10 @@ setInterval(()=>{if($('win-desk')&&!$('win-desk').hidden)refreshBusy()},30000);
 function renderDesks(){
   const t=$('term').value,sel=new Set(deskList()),bz=busyMap();
   $('decksum').textContent=sel.size?'— 선택: '+[...sel].join(', '):'';sumUpdate();
-  if($('busylist')){const ks=Object.keys(bz);$('busylist').textContent=ks.length?'작업중: '+ks.map(k=>k+' ('+bz[k].trim()+')').join(' / '):'작업중인 부착대 없음'}
-  $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}" data-dk="${esc(x)}"${bz[x]?` title="작업중: ${esc(bz[x])}"`:''}${bz[x]&&!sel.has(x)?' aria-disabled="true" style="opacity:.55;cursor:not-allowed"':''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
+  if($('busylist')){const ks=Object.keys(bz);$('busylist').textContent=ks.length?'작업중: '+ks.map(k=>k+' ('+bz[k].trim()+(busyOwn(k)?' · 본인':'')+')').join(' / '):'작업중인 부착대 없음'}
+  $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}" data-dk="${esc(x)}"${bz[x]?` title="작업중: ${esc(bz[x])}"`:''}${bz[x]&&!sel.has(x)&&!busyOwn(x)?' aria-disabled="true" style="opacity:.55;cursor:not-allowed"':''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
 }
-$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v)}setDesks(a)});
+$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v)}setDesks(a)});
 $('term').addEventListener('change',()=>{setDesks([])});
 function window_(){
   const ds=$('date').value.replace(/-/g,''),y=+ds.slice(0,4),m=+ds.slice(4,6)-1,d=+ds.slice(6,8);
