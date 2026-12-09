@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1330</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1345</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -316,7 +316,9 @@ setInterval(()=>{if($('auto').checked&&rows.length)refresh(true)},60000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
 // 한 편에 씰번호 여러 개: 스캔할 때마다 추가됨(쉼표로 연결되어 저장)
 const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
-const chips=i=>sealsOf(rows[i]).map((v,j)=>{const t=typeOf(rows[i].desk,v),c=t?(SEAL_COL[t]||'#e5e7eb'):'';return `<span class="chip"${c?` style="background:${c};border:1px ${/^[A-Z]S-/.test(t)?'dashed':'solid'} #666"`:' style="border:2px solid #d00"'} title="${esc(t)}">${esc(v)} <b data-del="${i}" data-j="${j}">×</b></span>`}).join('');
+const PFX_COL={Y:'#facc15',R:'#f87171',G:'#4ade80',O:'#fb923c',B:'#60a5fa'};   // 접두 첫 글자: Y 노랑, R 빨강, G 초록, O 주황, B 파랑
+const sealCol=v=>{const q=parseSeal(v);return q?PFX_COL[q.p[0]]||'':''};
+const chips=i=>sealsOf(rows[i]).map((v,j)=>{const q=parseSeal(v),c=sealCol(v);return `<span class="chip" style="background:${c||'#fff'};color:#000;font-weight:bold;border:1px ${q&&q.p.length>1?'dashed':'solid'} #444" title="${esc(typeOf(rows[i].desk,v))}">${esc(v)} <b data-del="${i}" data-j="${j}">×</b></span>`}).join('');
 let sealWhy='',pendingFail='';
 function sealReject(i,why,quiet){sealWhy=why;if(!quiet){msg(why);draw();seal(i)&&seal(i).focus()}return false}
 function setSeal(i,v,quiet){
@@ -535,7 +537,7 @@ function renderSeal(){
   $('sealsum').innerHTML='<b>부착대 '+esc(sealDesk)+'</b> 재고 현황: '+(Object.keys(by).length?SEAL_TYPES.filter(k=>by[k]).map(k=>`${esc(k)} 잔량 <b>${by[k].qty-by[k].u}</b>/${by[k].qty}`).join(' · '):'등록된 재고 없음');
   const trs=[];info.forEach(x=>{const r=x.r,us=new Set(x.us),items=[];let a=r.fn,st=us.has(a);for(let n=r.fn+1;n<=r.tn+1;n++){const cur=n<=r.tn?us.has(n):null;if(cur!==st){items.push({a,b:n-1,used:st});a=n;st=cur}}
     items.forEach((it,k)=>{const q=it.b-it.a+1,txt=it.a===it.b?fmtSeal(r,it.a):fmtSeal(r,it.a)+'~'+fmtSeal(r,it.b);
-      trs.push(`<tr style="${k===0?'border-top:2px solid #888':'border-top:1px solid #ddd'};${it.used?'background:#f3f4f6;color:#777':''}"><td>${k===0?esc(r.type):''}</td><td>${esc(txt)}</td><td>${it.used?'부착':'<b>재고</b>'}</td><td>${q}</td><td style="font-size:11px">${k===0?esc(r.date):''}</td><td>${k===0?`<button type="button" data-sdel="${x.i}" style="width:auto;margin:0;padding:2px 8px;color:#b00">전체삭제</button>`:''}</td></tr>`)})});
+      trs.push(`<tr style="${k===0?'border-top:2px solid #888':'border-top:1px solid #ddd'};${it.used?'background:#f3f4f6;color:#777':''}"><td style="${k===0?`background:${PFX_COL[r.type[0]]||'#fff'};font-weight:bold;color:#000`:''}">${k===0?esc(r.type):''}</td><td>${esc(txt)}</td><td>${it.used?'부착':'<b>재고</b>'}</td><td>${q}</td><td style="font-size:11px">${k===0?esc(r.date):''}</td><td>${k===0?`<button type="button" data-sdel="${x.i}" style="width:auto;margin:0;padding:2px 8px;color:#b00">전체삭제</button>`:''}</td></tr>`)})});
   $('seallist').innerHTML=info.length?'<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>구분</th><th>번호(시작~끝)</th><th>상태</th><th>수량</th><th>설정일</th><th></th></tr>'+trs.join('')+'</table>':'';
 }
 async function openSeal(){
