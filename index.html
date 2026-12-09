@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1150</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1230</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -70,7 +70,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 <label>구분 <select id="sealtype"><option>Y-seal</option><option>R-seal</option><option>G-seal</option><option>O-seal</option><option>YS-seal</option><option>RS-seal</option><option>GS-seal</option><option>BS-seal</option></select></label>
 <label>시작번호 <input id="sealfrom" placeholder="예: Y-0001" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="mobonly" data-scanto="sealfrom">📷</button></label>
 <label>끝번호 <input id="sealto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="한 개면 비움"><button type="button" class="mobonly" data-scanto="sealto">📷</button></label>
-<div class="btns"><button type="button" id="sealadd">재고 등록</button><button type="button" id="sealreset">재고 리셋(출고분 정리)</button></div>
+<div class="btns"><button type="button" id="sealadd">재고 등록</button><button type="button" id="sealreset">재고 리셋(부착분 정리)</button></div>
 <div id="sealsum" style="margin:8px 0;font-size:13px"></div><div id="seallist"></div>
 <div class="wmsg"></div>
 </div></div></div>
@@ -157,9 +157,9 @@ function renderDesks(){
   const t=$('term').value,sel=new Set(deskList()),bz=busyMap();
   $('decksum').textContent=sel.size?'— 선택: '+[...sel].join(', '):'';sumUpdate();
   if($('busylist')){const ks=Object.keys(bz);$('busylist').textContent=ks.length?'작업중: '+ks.map(k=>k+' ('+bz[k].trim()+')').join(' / '):'작업중인 부착대 없음'}
-  $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}" data-dk="${esc(x)}"${bz[x]?` title="작업중: ${esc(bz[x])}"`:''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
+  $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}" data-dk="${esc(x)}"${bz[x]?` title="작업중: ${esc(bz[x])}"`:''}${bz[x]&&!sel.has(x)?' aria-disabled="true" style="opacity:.55;cursor:not-allowed"':''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
 }
-$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);setDesks(a)});
+$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v)}setDesks(a)});
 $('term').addEventListener('change',()=>{setDesks([])});
 function window_(){
   const ds=$('date').value.replace(/-/g,''),y=+ds.slice(0,4),m=+ds.slice(4,6)-1,d=+ds.slice(6,8);
@@ -315,7 +315,7 @@ setInterval(()=>{if($('auto').checked&&rows.length)refresh(true)},60000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
 // 한 편에 씰번호 여러 개: 스캔할 때마다 추가됨(쉼표로 연결되어 저장)
 const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
-const chips=i=>sealsOf(rows[i]).map((v,j)=>{const t=typeOf(rows[i].desk,v),c=t?(SEAL_COL[t]||'#e5e7eb'):'';return `<span class="chip"${c?` style="background:${c};border:1px ${/^[A-Z]S-/.test(t)?'dashed':'solid'} #666"`:' style="border:2px solid #d00"'} title="${esc(t)}">${t?`<small>${esc(t.replace('-seal',''))}</small> `:''}${esc(v)} <b data-del="${i}" data-j="${j}">×</b></span>`}).join('');
+const chips=i=>sealsOf(rows[i]).map((v,j)=>{const t=typeOf(rows[i].desk,v),c=t?(SEAL_COL[t]||'#e5e7eb'):'';return `<span class="chip"${c?` style="background:${c};border:1px ${/^[A-Z]S-/.test(t)?'dashed':'solid'} #666"`:' style="border:2px solid #d00"'} title="${esc(t)}">${esc(v)} <b data-del="${i}" data-j="${j}">×</b></span>`}).join('');
 let sealWhy='',pendingFail='';
 function sealReject(i,why,quiet){sealWhy=why;if(!quiet){msg(why);draw();seal(i)&&seal(i).focus()}return false}
 function setSeal(i,v,quiet){
@@ -329,7 +329,7 @@ function setSeal(i,v,quiet){
   if(!sd){loadSeals([dk]).then(()=>draw()).catch(()=>{});return sealReject(i,'입력 불가: '+v+' — 부착대 '+dk+' 재고를 불러오지 못했습니다(드라이브 연동 확인 후 다시 입력)',quiet)}
   const rec=sd.stock.find(r=>pm(r.fp,parseSeal(v).p)&&parseSeal(v).n>=r.fn&&parseSeal(v).n<=r.tn);
   if(!rec)return sealReject(i,`입력 불가: ${v} — 부착대 ${dk} 재고에 없는 번호입니다(⚙ 씰관리에서 재고 등록)`,quiet);
-  if(usedIn(rec,sealUsedList(dk)).has(parseSeal(v).n))return sealReject(i,`입력 불가: ${v} — 이미 출고된 번호입니다`,quiet);
+  if(usedIn(rec,sealUsedList(dk)).has(parseSeal(v).n))return sealReject(i,`입력 불가: ${v} — 이미 부착된 번호입니다`,quiet);
   rows[i].seal=[...sealsOf(rows[i]),v].join(', ');
   draw();save();if(!quiet)msg(`씰번호 추가: ${v} (이 편 ${sealsOf(rows[i]).length}개)`);seal(i)&&seal(i).focus();return true;
 }
@@ -483,7 +483,7 @@ async function gdelete(i){
   }catch(e){alert('드라이브 연결 실패: '+e.message)}
 }
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-gdel]');if(b)gdelete(+b.dataset.gdel)});
-// ---- 씰관리: 재고는 부착대 파일에 기록(편명=씰구분, 변경시간=시작번호, 씰번호=시작~끝). 출고는 근무일지의 씰번호 입력에서 자동 계산 ----
+// ---- 씰관리: 재고는 부착대 파일에 기록(편명=씰구분, 변경시간=시작번호, 씰번호=시작~끝). 부착는 근무일지의 씰번호 입력에서 자동 계산 ----
 const SEAL_TYPES=['Y-seal','R-seal','G-seal','O-seal','YS-seal','RS-seal','GS-seal','BS-seal'];
 const SEAL_COL={'Y-seal':'#fde047','YS-seal':'#fef9c3','R-seal':'#fca5a5','RS-seal':'#fee2e2','G-seal':'#86efac','GS-seal':'#dcfce7','O-seal':'#fdba74','BS-seal':'#bfdbfe'};
 let sealDB={},sealDesk='',verOK2=false;
@@ -531,7 +531,7 @@ function renderSeal(){
   $('sealsum').innerHTML='<b>부착대 '+esc(sealDesk)+'</b> 재고 현황: '+(Object.keys(by).length?SEAL_TYPES.filter(k=>by[k]).map(k=>`${esc(k)} 잔량 <b>${by[k].qty-by[k].u}</b>/${by[k].qty}`).join(' · '):'등록된 재고 없음');
   const trs=[];info.forEach(x=>{const r=x.r,us=new Set(x.us),items=[];let a=r.fn,st=us.has(a);for(let n=r.fn+1;n<=r.tn+1;n++){const cur=n<=r.tn?us.has(n):null;if(cur!==st){items.push({a,b:n-1,used:st});a=n;st=cur}}
     items.forEach((it,k)=>{const q=it.b-it.a+1,txt=it.a===it.b?fmtSeal(r,it.a):fmtSeal(r,it.a)+'~'+fmtSeal(r,it.b);
-      trs.push(`<tr style="${k===0?'border-top:2px solid #888':'border-top:1px solid #ddd'};${it.used?'background:#f3f4f6;color:#777':''}"><td>${k===0?esc(r.type):''}</td><td>${esc(txt)}</td><td>${it.used?'출고':'<b>재고</b>'}</td><td>${q}</td><td style="font-size:11px">${k===0?esc(r.date):''}</td><td>${k===0?`<button type="button" data-sdel="${x.i}" style="width:auto;margin:0;padding:2px 8px;color:#b00">전체삭제</button>`:''}</td></tr>`)})});
+      trs.push(`<tr style="${k===0?'border-top:2px solid #888':'border-top:1px solid #ddd'};${it.used?'background:#f3f4f6;color:#777':''}"><td>${k===0?esc(r.type):''}</td><td>${esc(txt)}</td><td>${it.used?'부착':'<b>재고</b>'}</td><td>${q}</td><td style="font-size:11px">${k===0?esc(r.date):''}</td><td>${k===0?`<button type="button" data-sdel="${x.i}" style="width:auto;margin:0;padding:2px 8px;color:#b00">전체삭제</button>`:''}</td></tr>`)})});
   $('seallist').innerHTML=info.length?'<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>구분</th><th>번호(시작~끝)</th><th>상태</th><th>수량</th><th>설정일</th><th></th></tr>'+trs.join('')+'</table>':'';
 }
 async function openSeal(){
@@ -545,7 +545,7 @@ document.addEventListener('click',async e=>{
   const del=e.target.closest('[data-sdel]');
   if(del){
     const r=(sealDB[sealDesk]||{stock:[]}).stock[+del.dataset.sdel];if(!r)return;
-    if(!confirm(`재고 기록을 삭제할까요?\n${sealDesk} / ${r.type} / ${sealTxt(r.from,r.to)}\n(이미 출고된 번호의 근무일지 기록은 그대로입니다)`))return;
+    if(!confirm(`재고 기록을 삭제할까요?\n${sealDesk} / ${r.type} / ${sealTxt(r.from,r.to)}\n(이미 부착된 번호의 근무일지 기록은 그대로입니다)`))return;
     try{
       if(!verOK2){await dpost({action:'ping'});verOK2=true}
       const row=HEAD.map(()=>'');const set=(n,v)=>row[HEAD.indexOf(n)]=v;
@@ -563,15 +563,15 @@ $('sealreset').onclick=async()=>{
     if(!sd.stock.length)throw new Error('등록된 재고가 없습니다');
     const plan=[];let usedN=0;
     sd.stock.forEach(r=>{const u=usedIn(r,ul);usedN+=u.size;const keep=[];let a=null;for(let n=r.fn;n<=r.tn+1;n++){const free=n<=r.tn&&!u.has(n);if(free&&a===null)a=n;if(!free&&a!==null){keep.push([a,n-1]);a=null}}plan.push({r,keep})});
-    if(!usedN)throw new Error('출고된 씰이 없어 정리할 것이 없습니다');
+    if(!usedN)throw new Error('부착된 씰이 없어 정리할 것이 없습니다');
     const left=plan.reduce((x,p)=>x+p.keep.reduce((y,k)=>y+k[1]-k[0]+1,0),0);
-    if(!confirm(`부착대 ${sealDesk} 재고 리셋\n출고된 ${usedN}개를 재고에서 정리하고 남은 ${left}개만 새 재고로 다시 등록합니다.\n(근무일지 기록은 그대로입니다. 정리된 번호는 다시 재입고 등록할 수 있습니다)`))return;
+    if(!confirm(`부착대 ${sealDesk} 재고 리셋\n부착된 ${usedN}개를 재고에서 정리하고 남은 ${left}개만 새 재고로 다시 등록합니다.\n(근무일지 기록은 그대로입니다. 정리된 번호는 다시 재입고 등록할 수 있습니다)`))return;
     if(!verOK2){await dpost({action:'ping'});verOK2=true}
     const n=new Date(),today=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
     await dpost({action:'delete',head:HEAD,rows:plan.map(p=>recRow(p.r))});
     const add=[];plan.forEach(p=>p.keep.forEach(([a,b])=>{const f={type:p.r.type,re:p.r.re,from:fmtSeal(p.r,a),to:fmtSeal(p.r,b)};add.push(recRow(f,p.r.date))}));
     if(add.length)await dpost({head:HEAD,rows:add});
-    await loadSeals([sealDesk]);renderSeal();draw();msg(`재고 리셋 완료: 출고 ${usedN}개 정리, 남은 재고 ${left}개 (정리한 번호는 다시 재고 등록 가능)`);
+    await loadSeals([sealDesk]);renderSeal();draw();msg(`재고 리셋 완료: 부착 ${usedN}개 정리, 남은 재고 ${left}개 (정리한 번호는 다시 재고 등록 가능)`);
   }catch(err){msg('재고 리셋 실패: '+err.message)}
 };
 $('sealadd').onclick=async()=>{
