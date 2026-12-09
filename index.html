@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1345</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1209-1620</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -619,12 +619,18 @@ function deskSet(spec){
 async function loadRoster(date){
   if(rosterDB[date])return rosterDB[date];
   const j=await dpost({action:'roster',date});
-  rosterDB[date]=j.rows.map(a=>({shift:a[0],term:a[1],team:a[2],rank:a[3],name:a[4],desk:a[5],form:a[6]}));
+  rosterDB[date]=j.rows.map(a=>({shift:a[0],term:a[1],team:a[2],rank:a[3],name:a[4],desk:a[5],form:a[6],why:a[7]||'',half:a[8]||''}));
   return rosterDB[date];
+}
+const WP_PART=['반차','조퇴','전반차','후반차'],WP_ABS=['연차','병가','경조','무단','대휴','휴직','공가','결근','기타'];
+function wpState(r){
+  if(r.half||WP_PART.includes(r.why)||WP_PART.includes(r.form))return 'part';
+  if(r.why||WP_ABS.includes(r.form))return 'abs';
+  return '';
 }
 function wpList(i){
   const t=TERM_CODE[$('term').value],st=$('shift').value==='day'?'주':'야',team=$('team').value;
-  const list=(rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name);
+  const list=(rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name&&wpState(r)!=='part');
   const dk=i!=null&&rows[i]?deskSet(rows[i].desk):new Set();
   const mine=[],same=[],other=[];
   list.forEach(r=>{const hit=[...deskSet(r.desk)].some(x=>dk.has(x));(hit?mine:(r.team===team?same:other)).push(r)});
@@ -633,7 +639,7 @@ function wpList(i){
 function renderWorkerPick(){
   const i=wpTarget&&wpTarget.row!=null?wpTarget.row:null,L=wpList(i),box=$('wplist');
   $('wphead').textContent=`${$('date').value} ${L.st==='주'?'주간':'야간'} · ${$('term').value||'터미널 미선택'}${L.team?' · 설정팀 '+L.team:''} · 근무자 ${L.total}명`+(i!=null?` · 부착대 ${rows[i].desk}`:'');
-  const grp=(title,a)=>a.length?`<div style="margin:8px 0 4px;font-weight:bold">${title}</div><div class="wpg">`+a.map(r=>`<button type="button" data-wpn="${esc(r.name)}" ${r.form==='야간당번'?'style="background:#fdba74"':''}>${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small>${esc(r.team)} ${esc(r.desk||'')}${r.form==='야간당번'?' 당번':''}</small></button>`).join('')+'</div>':'';
+  const grp=(title,a)=>a.length?`<div style="margin:8px 0 4px;font-weight:bold">${title}</div><div class="wpg">`+a.map(r=>wpState(r)==='abs'?`<button type="button" disabled style="background:#e5e7eb;color:#888;text-decoration:line-through;cursor:not-allowed">${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small style="text-decoration:none">${esc(r.why||r.form)} · 선택불가</small></button>`:`<button type="button" data-wpn="${esc(r.name)}" ${r.form==='야간당번'?'style="background:#fdba74"':''}>${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small>${esc(r.team)} ${esc(r.desk||'')}${r.form==='야간당번'?' 당번':''}</small></button>`).join('')+'</div>':'';
   box.innerHTML=(i!=null?grp('이 부착대 담당 근무자',L.mine):'')+grp(L.team?`${L.team} 근무자`:'같은 팀 근무자',L.same)+grp(i!=null||L.team?'다른 팀 근무자':'근무자',L.other)||'<div>해당 일자·근무조에 이 터미널 근무자가 없습니다 (근무일 확인)</div>';
 }
 async function openWorkerPick(target){
@@ -782,4 +788,4 @@ window.apiFetch=async()=>{
   return out;
 };
 draw();
-</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
+</script><script>if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!window.__hadSW)return;rl=true;location.reload()});window.__hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});}</script></body></html>
