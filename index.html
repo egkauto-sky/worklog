@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1000</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1130</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -86,6 +86,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 <details id="autoset"><summary><b>설정</b></summary>
 <label style="display:block;margin:6px 0"><input type="checkbox" id="autorun" style="width:20px;height:20px;display:inline;vertical-align:middle"> 이 기기에서 자동 실행 (정기 재배정 + 변경·호기이동 감지, 앱이 켜져 있을 때)</label>
 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px">첫 실행: 출근 <input id="auto_pre" type="number" min="0" style="width:60px"> 분 전 · 간격 <input id="auto_int" type="number" min="10" style="width:60px"> 분 · 편당 기본 작업시간 <input id="auto_dur" type="number" min="10" style="width:60px"> 분 · 편 사이 여유 <input id="auto_gap" type="number" min="0" style="width:50px"> 분 · <label><input type="checkbox" id="auto_cap" style="width:18px;height:18px;display:inline;vertical-align:middle"> 총근무시간 한도 적용</label></div></details>
+<details><summary><b>편명별 작업시간 (수하물 투입+20분, 이동평균 · 드라이브 공유)</b></summary><div style="font-size:12px;color:#555;margin:4px 0">줄마다 <b>편명,분,건수</b> (FiDS 집계값 붙여넣기). 이후 근무일지 작업이 끝난 편마다 이동평균으로 자동 갱신됩니다.</div><textarea id="durtxt" rows="4" style="width:100%" placeholder="KE123,52,40"></textarea><div style="display:flex;gap:6px;margin:4px 0"><button type="button" id="durimp">저장</button><button type="button" id="durexp">현재값 보기</button></div></details>
 <details><summary><b>호기이동 기록</b></summary><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select id="automv"></select><input id="automvd" placeholder="새 근무부착대 예: 14A/B" style="flex:1;min-width:140px"><button type="button" id="automvgo">적용 후 재배정</button></div></details>
 <div class="wmsg"></div></div></div></div>
 <div class="win" id="win-att" hidden><div class="wbox"><div class="wbar"><b>🗓️ 근태</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div id="attbody"></div><div class="wmsg"></div></div></div></div>
@@ -787,10 +788,39 @@ function deskDist(a,b){const x=deskNum(a),y=deskNum(b);if(!x||!y)return 999;retu
 const planKeyOf=(r,term,shift)=>[$('date').value,term,shift,...(()=>{const p=String(r.key).split('|');return [p[0],p[1],p[2]]})()].join('|');
 const autoShiftName=()=>$('shift').value==='day'?'주':'야';
 // ---- 배정 계산(순수 함수): 입력만으로 결과를 만든다 ----
+// ---- 편명별 작업시간 (수하물 투입시간 +20분 기준, 이동평균) ----
+const DUR_ADD=20;
+const durGet=()=>{try{return JSON.parse(localStorage.getItem('worklog.dur')||'{}')}catch(e){return {}}};
+const durSet=o=>{try{localStorage.setItem('worklog.dur',JSON.stringify(o))}catch(e){}};
+// 관측값: 변경시간(없으면 예정시간)부터 마지막 수하물 투입시간+20분까지의 분
+const durObs=f=>f.bagLast?absMin(f.bagLast)+DUR_ADD-absMin(f.est||f.sch):null;
+// 드라이브(시트 '작업시간')와 동기화: 서버값을 받아 로컬에 합치고, 로컬에만 있거나 더 많이 쌓인 값은 올림
+async function durSync(){
+  if(!$('gurl').value||!$('gtok').value)return;
+  const j=await dpost({action:'dur_get'}),L=durGet(),S={};
+  (j.rows||[]).forEach(a=>{if(+a[1]>0)S[a[0]]={m:+a[1],n:Math.max(1,+a[2]||1)}});
+  const up=[];
+  Object.keys(L).forEach(k=>{if(!S[k]||L[k].n>S[k].n){S[k]=L[k];up.push([k,L[k].m,L[k].n])}});
+  durSet(S);
+  if(up.length)await dpost({action:'dur_put',rows:up});
+}
+let durDirty=false;
+function durLearn(flights){   // 작업이 끝났거나 수하물이 다 들어온 편으로 이동평균 갱신(날짜·편당 1회)
+  const D=durGet(),k='worklog.durSeen.'+$('date').value;let seen={};try{seen=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
+  let n=0;
+  flights.forEach(f=>{
+    if(!(f.started||f.actual)||seen[f.key])return;const o=durObs(f);if(o==null||o<10||o>240)return;
+    const r=D[f.flight]||{m:o,n:0},c=Math.min(r.n,29);D[f.flight]={m:Math.round((r.m*c+o)/(c+1)*10)/10,n:r.n+1};seen[f.key]=1;n++;
+  });
+  if(n){durSet(D);durDirty=true;try{localStorage.setItem(k,JSON.stringify(seen))}catch(e){}}
+  return n;
+}
 function autoPlan(inp){
   const {flights,workers,cfg,mode,nowMin,dirtyWorkers=new Set(),dirtyDesks=new Set()}=inp;
   const byName=new Map(workers.map(w=>[w.name,{...w,load:0,busy:[]}]));
-  const ivl=f=>{const s=(absMin(f.est||f.sch))-10;let e=f.bagLast?absMin(f.bagLast)+10:s+cfg.dur;if(e<=s)e=s+cfg.dur;return [s,e]};
+  const DD=durGet();
+  // 작업구간: 변경시간(없으면 예정시간)-10분 ~ (수하물 마지막 투입+20분, 없으면 편명별 이동평균, 그것도 없으면 기본값)
+  const ivl=f=>{const s=(absMin(f.est||f.sch))-10;let e=f.bagLast?absMin(f.bagLast)+DUR_ADD:(DD[f.flight]?s+10+DD[f.flight].m:s+cfg.dur);if(e<=s)e=s+cfg.dur;return [s,e]};
   const out=[],todo=[];
   flights.forEach(f=>{
     const [s,e]=ivl(f),fw=f.actual||'';
@@ -815,10 +845,10 @@ function autoPlan(inp){
     if(!cands.length){out.push({f,worker:'',reason:'배정 가능 인원 없음(출근·시간·총량 확인)'});return}
     const fd=String(f.desk).replace(/\([^)]*\)/g,'').toUpperCase(),home=w=>[...w.desks].some(d=>d.toUpperCase()===fd);
     const adj=w=>Math.min(...[...w.desks].map(d=>deskDist(d,f.desk)),999);
-    cands.sort((a,b)=>(home(a)?0:1)-(home(b)?0:1)||a.load-b.load||adj(a)-adj(b)||a.name.localeCompare(b.name,'ko'));
+    cands.sort((a,b)=>(home(a)?0:1)-(home(b)?0:1)||adj(a)-adj(b)||a.load-b.load||a.name.localeCompare(b.name,'ko'));   // 본인 부착대(복수호기 포함) > 인접호기 > 작업시간 총량
     const w=cands[0],h=home(w);
     w.load+=t.e-t.s;w.busy.push([t.s,t.e]);
-    out.push({f,worker:w.name,reason:h?'부착대 배정자':`작업량 ${((w.load-(t.e-t.s))/60).toFixed(1)}h·인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}`});
+    out.push({f,worker:w.name,reason:h?'부착대 배정자':`인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}·작업량 ${((w.load-(t.e-t.s))/60).toFixed(1)}h`});
   });
   out.sort((a,b)=>absMin(a.f.est||a.f.sch)-absMin(b.f.est||b.f.sch));
   return {items:out,load:[...byName.values()].map(w=>({name:w.name,load:w.load,cap:w.cap,present:w.present}))};
@@ -862,6 +892,8 @@ async function autoRun(mode,apply,why){
   if(autoBusy)return null;autoBusy=true;
   try{
     const {workers,flights}=await loadAutoCtx();
+    await durSync().catch(()=>{});durLearn(flights);
+    if(durDirty){durDirty=false;await durSync().catch(()=>{})}
     const dirty=autoDirty(workers),def=SHIFT_DEF();
     const d=new Date(),isToday=$('date').value===d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
     const nowMin=isToday?Math.round((Date.now()-dayStart())/60000):(def.in-30);
@@ -968,6 +1000,11 @@ document.addEventListener('click',async e=>{
   try{
     if(id==='autopre'){autoMsgTxt='계산 중...';autoRender();const r=await autoRun('full',false,{});autoNote(r,'미리보기 계산')}
     else if(id==='autook'){if(!autoPreview){autoMsgTxt='먼저 "지금 배정"으로 계산하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(autoPreview.res,{});autoPreview=null;autoMsgTxt='배정 저장 완료 '+hmNow();autoRender()}
+    else if(id==='durimp'){   // 편명별 작업시간 가져오기: 줄마다 "편명,분[,건수]" (FiDS 2026.1.1~5.15 집계값)
+      const D=durGet();let n=0;$('durtxt').value.split(/\n/).forEach(l=>{const a=l.split(/[,\t]/).map(x=>x.trim());if(a[0]&&!isNaN(+a[1])&&+a[1]>0){D[a[0].toUpperCase()]={m:+a[1],n:Math.max(1,+a[2]||1)};n++}});
+      durSet(D);const all=Object.entries(D).map(([k,v])=>[k,v.m,v.n]);for(let i=0;i<all.length;i+=400)await dpost({action:'dur_put',rows:all.slice(i,i+400)});
+      autoMsgTxt=`편명별 작업시간 ${n}건 저장 — 드라이브에 올림 (총 ${Object.keys(D).length}편명)`;autoRender()}
+    else if(id==='durexp'){$('durtxt').value=Object.entries(durGet()).map(([k,v])=>k+','+v.m+','+v.n).join('\n');autoMsgTxt='현재 저장된 편명별 작업시간을 아래에 표시했습니다'; autoRender()}
     else if(id==='autoload'){await loadPlan();autoPreview=null;autoWorkers=await autoWorkersNow();autoRender()}
     else if(id==='automvgo'){const n=$('automv').value,spec=$('automvd').value.trim();if(!n||!spec){autoMsgTxt='근무자와 새 부착대를 입력하세요';autoRender();return}
       const t=$('term').value,sh=autoShiftName(),date=$('date').value;
