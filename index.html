@@ -33,10 +33,10 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #camwrap video{width:100%;height:80%;object-fit:cover}
 #report{display:none}
 @media print{@page{size:A4 landscape;margin:10mm}body>*:not(#report){display:none}body{background:#fff}#report{display:block;font-size:11px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px}}
-#deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
+#deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{margin-left:auto;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1211-1700</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1211-1900</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -393,6 +393,18 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('[data-now]');if
 let verOK=false,autoWarned=false;
 let saveChain=Promise.resolve();
 function autoSave(i,what){saveChain=saveChain.then(()=>autoSave0(i,what)).catch(()=>{});return saveChain}
+function redrawKeep(){
+  const a=document.activeElement,inB=a&&a.tagName==='INPUT'&&$('body').contains(a);
+  if(!inB){draw();return}
+  const k=a.dataset.k,i=a.dataset.i,v=a.value,s=a.selectionStart,e=a.selectionEnd;
+  const gw=goingElsewhere;goingElsewhere=true;   // 다시 그리는 동안 '칸을 벗어날 때 자동 추가'가 동작하지 않게
+  try{a.blur()}catch(_){}
+  draw();
+  goingElsewhere=gw;
+  if(!k||i==null)return;
+  const n=$('body').querySelector(`input[data-i="${i}"][data-k="${k}"]`);
+  if(n){if(k==='seal'&&v&&n.value!==v){n.value=v;pend[i]=v}n.focus();try{n.setSelectionRange(s,e)}catch(_){}}
+}
 async function autoSave0(i,what){
   const r=rows[i];if(!r)return;
   if(!r.sel){msg('먼저 편을 선택(체크)하세요 — 선택한 편만 저장됩니다');return}
@@ -412,7 +424,7 @@ async function autoSave0(i,what){
     r.drv=true;save();
     try{await loadSeals([r.desk])}catch(e){}
     try{if(!$('win-seal').hidden)renderSeal()}catch(e){}
-    const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw();
+    redrawKeep();   // 입력 칸에 커서가 있어도 다시 그려 '드라이브' 표시가 바로 붙게(커서·입력 중인 내용 유지)
     msg(`드라이브 자동 저장 ${hmNow()} — ${r.flight} ${r.desk} ${what}`+(pendingFail?' / '+pendingFail:''));pendingFail='';
     refreshBusy();
   }catch(e){msg('자동 저장 실패: '+e.message)}
@@ -887,13 +899,16 @@ $('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){rows=s.rows||[];['desk','car','worker','term','team','date','shift'].forEach(k=>$(k).value=s[k]||$(k).value);draw()}}catch(e){}
 renderDesks();
 
+const openCards=new Set();
+$('body').addEventListener('click',e=>{const g=e.target.closest('[data-tog]');if(!g)return;const r=rows[+g.dataset.tog];if(!r)return;const c=g.closest('.card'),cb=c.querySelector('.cb'),o=cb.hidden;cb.hidden=!o;g.textContent=o?'▲ 접기':'▼ 펼치기';if(o)openCards.add(r.key);else openCards.delete(r.key)});
 function draw(){
-  $('body').innerHTML=grouped((r,i)=>{const dis=r.sel?'':'disabled';
+  $('body').innerHTML=grouped((r,i)=>{const dis=r.sel?'':'disabled',open=r.sel||openCards.has(r.key);
     const t=(k,l)=>`<div class="row"><input data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${l=='시작'?'작업시작':'작업종료'} 시:분" ${dis}><button data-i="${i}" data-now="${k}" ${dis}>${l}</button></div>`;
-    return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span></div>
-<div class="times">도착 ${fmt(r.sch)} / 변경 ${fmt(r.est)} / 착륙 ${fmt(r.land)||'-'}<br>수하물투입 시작 ${fmt(r.bagFirst)||'-'} / <b>종료 ${fmt(r.bagLast)||'-'}</b></div>
+    return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span><button type="button" class="tg" data-tog="${i}">${open?'▲ 접기':'▼ 펼치기'}</button></div>
+<div class="sum">변경 ${fmt(r.est)||'-'} · 시작 ${esc(r.start)||'-'} · 종료 ${esc(r.end)||'-'}${r.worker?' · '+esc(r.worker):''}${r.seal?' · 씰 '+r.seal.split(/[,\s]+/).filter(Boolean).length+'개':''}</div>
+<div class="cb" ${open?'':'hidden'}><div class="times">도착 ${fmt(r.sch)} / 변경 ${fmt(r.est)} / 착륙 ${fmt(r.land)||'-'}<br>수하물투입 시작 ${fmt(r.bagFirst)||'-'} / <b>종료 ${fmt(r.bagLast)||'-'}</b></div>
 <div>${chips(i)}</div><div class="row3"><input class="seal" data-i="${i}" data-k="seal" value="${esc(pend[i]||'')}" placeholder="씰번호 직접 입력" ${dis}><button data-addseal="${i}" ${dis}>추가</button><button data-scan="${i}" ${dis}>📷 스캔</button></div>
-<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자" ${dis}><button type="button" data-wpick="${i}" ${dis}>👤 선택</button>${r.drv?`<button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
+<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자" ${dis}><button type="button" data-wpick="${i}" ${dis}>👤 선택</button>${r.drv?`<button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div></div>`);
 }
 // 카메라 바코드 스캔 (BarcodeDetector 지원 브라우저: 안드로이드 크롬 등)
 let stream=null,timer=null,photoI=null,photoCb=null;
@@ -961,16 +976,17 @@ $('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('바코
     msg(`사진에서 ${vals.length}개 인식: ${added}개 추가`+(bad.length?`, 입력 불가 ${bad.join(', ')} (${SEAL_HELP})`:'')+(dup.length?`, ${dup.length}개 제외(${dup.join(' / ')})`:''));
   }catch(err){msg('바코드를 읽지 못했습니다. 다시 찍거나 아래 칸에 직접 입력하세요.');const e=seal(photoI);e&&e.focus()}
 };
+let scanBad=[];
 function stopScan(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camwrap').style.display='none'}
-$('camx').onclick=stopScan;
+$('camx').onclick=()=>{stopScan();if(scanBad.length){msg('⚠ 입력되지 않은 바코드 — '+scanBad.join(' / '));scanBad=[]}};
 $('body').addEventListener('click',async e=>{const b=e.target.closest('[data-scan]');if(!b)return;const i=+b.dataset.scan;photoCb=null;
   if(!(window.isSecureContext&&'BarcodeDetector' in window)){photoI=i;$('photo').value='';$('photo').click();return}   // 실시간 스캔 불가 시: 사진 촬영 후 인식
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(err){photoI=i;$('photo').value='';$('photo').click();return}   // 카메라 권한/보안 문제 시 사진 촬영 방식으로
   const v=$('cam');v.srcObject=stream;await v.play();$('camwrap').style.display='block';
   const det=new BarcodeDetector();
-  const seen=new Set();$('camcount').textContent='바코드를 차례로 비추세요 (0개)';
+  const seen=new Set();scanBad=[];$('camcount').textContent='바코드를 차례로 비추세요 (0개)';
   timer=setInterval(async()=>{try{const c=await det.detect(v);
-    for(const x of c){const val=(x.rawValue||'').trim();if(!val||seen.has(val))continue;seen.add(val);navigator.vibrate&&navigator.vibrate(100);if(setSeal(i,val,true))autoSave(i,'씰 추가');else msg(sealWhy);$('camcount').textContent=`바코드를 차례로 비추세요 (${seen.size}개 인식) — 끝나면 닫기`}
+    for(const x of c){const val=(x.rawValue||'').trim();if(!val||seen.has(val))continue;seen.add(val);navigator.vibrate&&navigator.vibrate(100);if(setSeal(i,val,true)){autoSave(i,'씰 추가')}else{scanBad.push(sealWhy);msg(sealWhy);$('camcount').textContent='⚠ '+sealWhy+' — 닫고 다시 시도하세요';continue}$('camcount').textContent=`바코드를 차례로 비추세요 (${seen.size}개 인식) — 끝나면 닫기`}
   }catch(x){}},300)});
 async function scanOnce(cb){
   if(!(window.isSecureContext&&'BarcodeDetector' in window)){photoCb=cb;$('photo').value='';$('photo').click();return}
