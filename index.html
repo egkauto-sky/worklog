@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1211-1130</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1211-1145</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -76,7 +76,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 </div></div></div>
 <div class="win" id="win-desk" hidden><div class="wbox"><div class="wbar"><b>📍 부착대 선택</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <div style="margin:4px 0">같은 터미널에서 여러 개 선택 가능 <span id="decksum"></span></div><div id="deskbox"></div><input id="desk" type="hidden"><input id="car" type="hidden">
-<div style="margin:8px 0"><span class="dk off" style="display:inline-block;padding:2px 8px;border:1px solid #b91c1c;border-radius:6px;width:auto">빨간색</span> = 연차 등 결근자의 호기(명단 기준) · <span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음) · 본인 작업(설정의 근무자와 같음)은 선택 가능, 다른 사람 작업은 선택 불가</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button><button type="button" id="deskq">🔍 선택 부착대 조회</button></div><div class="wmsg"></div>
+<div style="margin:8px 0"><span class="dk off" style="display:inline-block;padding:2px 8px;border:1px solid #b91c1c;border-radius:6px;width:auto">빨간색</span> = 연차 등 결근자의 호기(명단 기준) · <span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음) · 본인 작업(설정의 근무자와 같음)은 선택 가능, 다른 사람 작업은 선택 불가</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button><button type="button" id="deskq">🔍 선택 부착대 조회</button></div><label style="display:block;margin:6px 0"><input type="checkbox" id="autoq" checked> 부착대를 선택하면 조회 창을 자동으로 열기</label><div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-dq" hidden><div class="wbox"><div class="wbar"><b>🔍 부착대 조회</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span id="dqhead" style="font-size:13px;color:#555;flex:1"></span><button type="button" id="dqref">새로고침</button></div><div id="dqbody"></div></div></div></div>
 <div class="win" id="win-att" hidden><div class="wbox"><div class="wbar"><b>🗓️ 근태</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div id="attbody"></div><div class="wmsg"></div></div></div></div>
@@ -175,7 +175,7 @@ function renderDesks(){
   if($('busylist')){const ks=Object.keys(bz);$('busylist').textContent=ks.length?'작업중: '+ks.map(k=>k+' ('+bz[k].trim()+(busyOwn(k)?' · 본인':'')+')').join(' / '):'작업중인 부착대 없음'}
   $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}${off[x]?' off':''}" data-dk="${esc(x)}"${bz[x]||off[x]?` title="${bz[x]?'작업중: '+esc(bz[x]):''}${bz[x]&&off[x]?' / ':''}${off[x]?'결근: '+esc(off[x]):''}"`:''}${bz[x]&&!sel.has(x)&&!busyOwn(x)?' aria-disabled="true" style="opacity:.55;cursor:not-allowed"':''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
 }
-$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v)}setDesks(a)});
+$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;let added=false;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v);added=true}setDesks(a);if(added&&$('autoq')&&$('autoq').checked)openWin('win-dq')});
 $('term').addEventListener('change',()=>{setDesks([])});
 function window_(){
   const ds=$('date').value.replace(/-/g,''),y=+ds.slice(0,4),m=+ds.slice(4,6)-1,d=+ds.slice(6,8);
@@ -203,6 +203,7 @@ function openWin(id){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-win]');if(b){openWin(b.dataset.win);return}
   const w=e.target.closest('.win');if(w&&(e.target===w||e.target.closest('[data-close]')))w.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.win').forEach(w=>w.hidden=true)});
+try{$('autoq').checked=localStorage.getItem('worklog.autoq')!=='0'}catch(e){}$('autoq').addEventListener('change',()=>{try{localStorage.setItem('worklog.autoq',$('autoq').checked?'1':'0')}catch(e){}});
 $('deskclr').onclick=()=>setDesks([]);
 $('busyref').onclick=()=>{refreshBusy();$('busylist').textContent='불러오는 중...'};
 ['term','team','worker','shift'].forEach(id=>{$(id).addEventListener('input',sumUpdate);$(id).addEventListener('change',sumUpdate)});
