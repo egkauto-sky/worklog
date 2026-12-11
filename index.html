@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1211-1235</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1211-1300</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -242,8 +242,8 @@ async function readSources(){
   if(window.apiFetch)return {srcs:[await window.apiFetch()],label:'API'};
   return {srcs:[],label:''};
 }
-async function collect(){
-  const term=$('term').value,desks=deskList();
+async function collect(desksArg){
+  const term=$('term').value,desks=desksArg||deskList();
   if(!term||!$('team').value||!$('worker').value.trim()||!$('date').value)throw new Error('터미널, 팀, 근무자, 근무일자를 입력하세요.');
   if(!desks.length)throw new Error('부착대를 선택하세요.');
   const rs=await readSources();
@@ -679,7 +679,7 @@ async function openWorkerPick(target){
   try{await loadRoster($('date').value);renderWorkerPick()}
   catch(e){$('wplist').innerHTML='<div style="color:#b00;font-weight:bold">근무자 명단 조회 실패: '+esc(e.message)+'</div>'}
 }
-let dqJ=null,dqOnly=null,dqSig='';
+let dqJ=null,dqOnly=null,dqSig='',dqAir=null,dqAirErr='';
 const dqDesks=()=>dqOnly&&deskList().includes(dqOnly)?[dqOnly]:deskList();
 function dqRender(){
   const box=$('dqbody'),dks=dqDesks(),off=offDesks(),tm=v=>String(v||''),sh=$('shift').value==='day'?'주간':'야간';
@@ -688,7 +688,9 @@ function dqRender(){
     const o=((dqJ&&dqJ.desks)||[]).find(x=>x.desk===dk)||{desk:dk,rows:[]};
     let rs=o.rows.filter(r=>!r[6]||r[6]===sh).map(r=>r.slice(0,6));   // 해당 근무조(주간/야간) 기록만
     const have=new Set(rs.map(r=>r[0]+'|'+r[1]));
-    rows.forEach(x=>{if(x.desk===dk&&!have.has(x.flight+'|'+fmt(x.sch)))rs.push([x.flight,fmt(x.sch),fmt(x.est),x.start||'',x.end||'',wk(x),'local'])});   // 이 화면 목록에는 있지만 아직 저장 안 된 편
+    const addLocal=(fl,sch,est,st,en,wkr)=>{const k=fl+'|'+fmt(sch);if(have.has(k))return;have.add(k);rs.push([fl,fmt(sch),fmt(est),st||'',en||'',wkr||'','local'])};
+    rows.forEach(x=>{if(x.desk===dk)addLocal(x.flight,x.sch,x.est,x.start,x.end,x.start||x.end?x.worker:'')});   // 화면 목록의 편 (예상 작업자 이름은 표시 안 함)
+    if(dqAir)for(const d of dqAir.values())if(d._desk===dk&&!/결항|CNL/.test(d.remark||''))addLocal(d.flightId,d.scheduleDatetime,d.estimatedDatetime,'','','');   // 항공자료의 해당 캐로셀 편 전부
     rs.sort((a,b)=>(a[2]||a[1]).localeCompare(b[2]||b[1]));
     return `<div class="dqh"${off[dk]?' style="color:#b91c1c"':''}>부착대 ${esc(dk)} <span style="font-weight:normal">(${rs.length}편)</span>${off[dk]?` <span style="background:#ef4444;color:#fff;padding:1px 6px;border-radius:6px;font-size:12px">연차자 호기 · ${esc(off[dk])}</span>`:''}</div>`+(rs.length?`<table><tr><th>편명</th><th>도착시간</th><th>변경시간</th><th>작업시작</th><th>작업종료</th><th>작업자</th></tr>${rs.map(r=>`<tr${r[3]&&!r[4]?' style="background:#fff3b0"':''}${r[6]==='local'?' style="color:#2563eb;font-style:italic"':''}>${r.slice(0,6).map(v=>`<td>${esc(tm(v))}</td>`).join('')}</tr>`).join('')}</table>`:'<div style="color:#777;margin:4px 0">이 일자의 기록이 없습니다</div>');
   }).join('')+'<div style="font-size:12px;color:#555">해당 근무조(주간/야간) 기록 · 노란 줄 = 작업중 · 파란 기울임 = 화면 목록에는 있지만 아직 드라이브에 저장 안 된 편</div>';
@@ -703,7 +705,10 @@ async function openDQ(){
   try{
     try{await loadRoster($('date').value)}catch(e){}
     dqJ=await dpost({action:'deskrows',term:$('term').value,date:$('date').value,desks:dks});
-    dqRender();
+    dqAir=null;dqAirErr='';dqRender();   // 먼저 드라이브 기록을 보여주고
+    box.insertAdjacentHTML('afterbegin','<div id="dqwait" style="color:#555;font-size:12px">항공자료에서 이 부착대의 근무시간 편을 찾는 중...</div>');
+    try{dqAir=(await collect(dks)).found}catch(e){dqAirErr=e.message}   // 휴대폰·PC 모두 항공자료에서 직접 조회
+    dqRender();if(dqAirErr)box.insertAdjacentHTML('afterbegin','<div style="color:#b45309;font-size:12px">항공자료 조회 안 됨: '+esc(dqAirErr)+'</div>');
   }catch(e){box.innerHTML='<div style="color:#b00;font-weight:bold">조회 실패: '+esc(e.message)+(/예전|버전/.test(e.message)?'':' (새 Code.gs 배포 필요할 수 있음)')+'</div>'}
 }
 setInterval(()=>{if(dqJ&&$('win-dq')&&!$('win-dq').hidden&&dqSig!==dqSigNow())dqRender()},700);   // 화면 목록이 갱신되면 조회 창도 함께 갱신
