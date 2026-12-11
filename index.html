@@ -36,8 +36,8 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1211-1920</small></h1>
-<div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-0900</small></h1>
+<div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
 <label>근무 <select id="shift" title="주간 09:00-20:00 / 야간 16:00-익일09:00"><option value="day">주간</option><option value="night">야간</option></select></label>
@@ -79,6 +79,15 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 <div style="margin:8px 0"><span class="dk off" style="display:inline-block;padding:2px 8px;border:1px solid #b91c1c;border-radius:6px;width:auto">빨간색</span> = 연차 등 결근자의 호기(명단 기준) · <span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음) · 본인 작업(설정의 근무자와 같음)은 선택 가능, 다른 사람 작업은 선택 불가</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button><button type="button" id="deskq">🔍 선택 부착대 조회</button></div><label style="display:block;margin:6px 0"><input type="checkbox" id="autoq" checked> 부착대를 선택하면 조회 창을 자동으로 열기</label><div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-dq" hidden><div class="wbox"><div class="wbar"><b>🔍 부착대 조회</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span id="dqhead" style="font-size:13px;color:#555;flex:1"></span><button type="button" id="dqref">새로고침</button></div><div id="dqbody"></div></div></div></div>
+<div class="win" id="win-auto" hidden><div class="wbox"><div class="wbar"><b>🤖 작업자 자동배정</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
+<div id="autosum" style="font-size:13px;color:#333;margin-bottom:6px"></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button type="button" id="autopre">지금 배정(미리보기)</button><button type="button" id="autook">확정 적용</button><button type="button" id="autoload">배정 불러오기</button></div>
+<div id="autotbl"></div><div id="autowk" style="margin:8px 0"></div>
+<details id="autoset"><summary><b>설정</b></summary>
+<label style="display:block;margin:6px 0"><input type="checkbox" id="autorun" style="width:20px;height:20px;display:inline;vertical-align:middle"> 이 기기에서 자동 실행 (정기 재배정 + 변경·호기이동 감지, 앱이 켜져 있을 때)</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px">첫 실행: 출근 <input id="auto_pre" type="number" min="0" style="width:60px"> 분 전 · 간격 <input id="auto_int" type="number" min="10" style="width:60px"> 분 · 편당 기본 작업시간 <input id="auto_dur" type="number" min="10" style="width:60px"> 분 · 편 사이 여유 <input id="auto_gap" type="number" min="0" style="width:50px"> 분 · <label><input type="checkbox" id="auto_cap" style="width:18px;height:18px;display:inline;vertical-align:middle"> 총근무시간 한도 적용</label></div></details>
+<details><summary><b>호기이동 기록</b></summary><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select id="automv"></select><input id="automvd" placeholder="새 근무부착대 예: 14A/B" style="flex:1;min-width:140px"><button type="button" id="automvgo">적용 후 재배정</button></div></details>
+<div class="wmsg"></div></div></div></div>
 <div class="win" id="win-att" hidden><div class="wbox"><div class="wbar"><b>🗓️ 근태</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div id="attbody"></div><div class="wmsg"></div></div></div></div>
 <div class="win" id="win-worker" hidden><div class="wbox"><div class="wbar"><b>👤 근무자 선택</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div id="wphead" style="font-size:13px;color:#555"></div><div id="wplist"></div></div></div></div>
 <div class="win" id="win-out" hidden><div class="wbox"><div class="wbar"><b>🖨️ 출력</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
@@ -193,6 +202,7 @@ function openWin(id){
   if(id==='win-desk'){renderDesks();refreshBusy();try{loadRoster($('date').value).then(renderDesks).catch(()=>{})}catch(e){}}
   if(id==='win-dq')openDQ();
   if(id==='win-att')openAtt();
+  if(id==='win-auto')openAuto();
   if(id==='win-seal')openSeal();
   const n=rows.filter(r=>r.sel).length;
   if(id==='win-out')$('outsum').textContent='체크한 편: '+n+'건';
@@ -312,7 +322,9 @@ async function doLoad(){
 }
 // ---- 항공정보 변경 자동 갱신: 이미 입력한 시각·씰번호는 건드리지 않고 항공정보만 바꿈 ----
 const CHG={est:'변경시간',land:'착륙',bagFirst:'수하물시작',bagLast:'수하물종료',car:'캐로셀',term:'터미널'};
-const badge=r=>(r.drv?'<span class="badge" style="background:#16a34a">드라이브</span>':'')+(r.chgAt&&Date.now()-r.chgAt<30*60000?`<span class="badge">갱신 ${r.chgHM} ${esc(r.chgTxt)}</span>`:'');
+const planDB=new Map();
+const planBadge=r=>{const p=planDB.get(r.key);if(!p||!p.worker)return '';const me=p.worker===($('worker').value||'').trim();return `<span class="badge" style="background:${me?'#6d28d9':'#9ca3af'}">${me?'내 배정':'배정 '+esc(p.worker)}${p.lock?' 🔒':''}</span>`};
+const badge=r=>planBadge(r)+(r.drv?'<span class="badge" style="background:#16a34a">드라이브</span>':'')+(r.chgAt&&Date.now()-r.chgAt<30*60000?`<span class="badge">갱신 ${r.chgHM} ${esc(r.chgTxt)}</span>`:'');
 async function refresh(auto){
   const act=document.activeElement;
   if(auto&&act&&act.tagName==='INPUT'&&act.type!=='checkbox'&&$('body').contains(act)&&act.value)return;   // 입력 중이면 다음 주기로
@@ -730,7 +742,7 @@ function deskSet(spec){
 async function loadRoster(date){
   if(rosterDB[date])return rosterDB[date];
   const j=await dpost({action:'roster',date});
-  rosterDB[date]=j.rows.map(a=>({shift:a[0],term:a[1],team:a[2],rank:a[3],name:a[4],desk:a[5],form:a[6],why:a[7]||'',half:a[8]||''}));
+  rosterDB[date]=j.rows.map(a=>({shift:a[0],term:a[1],team:a[2],rank:a[3],name:a[4],desk:a[5],form:a[6],why:a[7]||'',half:a[8]||'',inT:a[9]||'',outT:a[10]||'',totalH:a[11]||''}));
   return rosterDB[date];
 }
 const WP_PART=['반차','조퇴','전반차','후반차'],WP_ABS=['연차','병가','경조','무단','대휴','휴직','공가','결근','기타'];
@@ -759,6 +771,194 @@ async function openWorkerPick(target){
   try{await loadRoster($('date').value);renderWorkerPick()}
   catch(e){$('wplist').innerHTML='<div style="color:#b00;font-weight:bold">근무자 명단 조회 실패: '+esc(e.message)+'</div>'}
 }
+// ======== 작업자 자동배정 ========
+// 우선순위: ① 부착대 배정자 → ② 당일 총 작업량이 적은 사람 → ③ 인접 호기. 사용자가 직접 고른 배정(고정)은 자동배정이 바꾸지 않음.
+const AUTO_DEF={on:false,pre:30,int:60,dur:40,gap:5,cap:true};
+let autoCfg={...AUTO_DEF};try{autoCfg={...AUTO_DEF,...JSON.parse(localStorage.getItem('worklog.auto')||'{}')}}catch(e){}
+const autoSaveCfg=()=>{try{localStorage.setItem('worklog.auto',JSON.stringify(autoCfg))}catch(e){}};
+let autoView=[],autoPreview=null,autoBusy=false,autoLastHash='',autoWorkers=[],autoMsgTxt='';
+const SHIFT_DEF=()=>$('shift').value==='day'?{in:540,out:1200}:{in:960,out:1980};   // 주간 09:00-20:00 / 야간 16:00-익일 09:00 (자정 이후는 +1440)
+const hmToMin=(s,base)=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||'').trim());if(!m)return null;let v=+m[1]*60+(+m[2]);if(base!=null&&v<base-720)v+=1440;return v};
+const minToHM=v=>{v=Math.round(v);const d=v>=1440;v%=1440;return pad(Math.floor(v/60))+':'+pad(v%60)+(d?'+1':'')};
+function dayStart(){const d=$('date').value.split('-');return new Date(+d[0],+d[1]-1,+d[2]).getTime()}
+const absMin=s=>s?Math.round((toDate(s).getTime()-dayStart())/60000):null;
+const deskNum=x=>{const m=/^(\d+)([A-Za-z]?)/.exec(String(x||''));return m?{n:+m[1],l:m[2].toUpperCase()}:null};
+function deskDist(a,b){const x=deskNum(a),y=deskNum(b);if(!x||!y)return 999;return Math.abs(x.n-y.n)*2+(x.l===y.l?0:1)}
+const planKeyOf=(r,term,shift)=>[$('date').value,term,shift,...(()=>{const p=String(r.key).split('|');return [p[0],p[1],p[2]]})()].join('|');
+const autoShiftName=()=>$('shift').value==='day'?'주':'야';
+// ---- 배정 계산(순수 함수): 입력만으로 결과를 만든다 ----
+function autoPlan(inp){
+  const {flights,workers,cfg,mode,nowMin,dirtyWorkers=new Set(),dirtyDesks=new Set()}=inp;
+  const byName=new Map(workers.map(w=>[w.name,{...w,load:0,busy:[]}]));
+  const ivl=f=>{const s=(absMin(f.est||f.sch))-10;let e=f.bagLast?absMin(f.bagLast)+10:s+cfg.dur;if(e<=s)e=s+cfg.dur;return [s,e]};
+  const out=[],todo=[];
+  flights.forEach(f=>{
+    const [s,e]=ivl(f),fw=f.actual||'';
+    const locked=f.lock&&f.plan;
+    if(f.started||fw){const w=byName.get(fw||f.plan);if(w){w.load+=e-s;w.busy.push([s,e])}return}   // 이미 시작했거나 작업자가 기록된 편: 작업량으로만 계산(배정 대상 아님)
+    if(locked){const w=byName.get(f.plan);if(w){w.load+=e-s;w.busy.push([s,e])}out.push({f,worker:f.plan,reason:'고정(수동)',lock:true,keep:true});return}
+    if(s+10<nowMin){if(f.plan&&byName.has(f.plan)){const w=byName.get(f.plan);w.load+=e-s;w.busy.push([s,e])}return}   // 이미 도착시각이 지난 편은 건드리지 않음
+    todo.push({f,s,e});
+  });
+  todo.sort((a,b)=>a.s-b.s);
+  const free=(w,s,e)=>!w.busy.some(([x,y])=>s<y+cfg.gap&&x<e+cfg.gap);
+  const valid=(w,s,e)=>w&&w.present&&w.inMin<=s&&e<=w.outMin&&free(w,s,e)&&(!cfg.cap||w.cap==null||w.load+(e-s)<=w.cap);
+  const rest=[];
+  todo.forEach(t=>{   // 'dirty' 모드: 기존 배정이 여전히 유효하면 유지
+    const f=t.f,p=f.plan?byName.get(f.plan):null;
+    if(mode==='dirty'&&p&&f.planEst===(f.est||f.sch)&&!dirtyWorkers.has(p.name)&&!dirtyDesks.has(f.desk)&&valid(p,t.s,t.e)){p.load+=t.e-t.s;p.busy.push([t.s,t.e]);out.push({f,worker:p.name,reason:f.planWhy||'유지',keep:true});return}
+    rest.push(t);
+  });
+  rest.forEach(t=>{
+    const f=t.f,cands=[...byName.values()].filter(w=>valid(w,t.s,t.e));
+    if(!cands.length){out.push({f,worker:'',reason:'배정 가능 인원 없음(출근·시간·총량 확인)'});return}
+    const fd=String(f.desk).replace(/\([^)]*\)/g,'').toUpperCase(),home=w=>[...w.desks].some(d=>d.toUpperCase()===fd);
+    const adj=w=>Math.min(...[...w.desks].map(d=>deskDist(d,f.desk)),999);
+    cands.sort((a,b)=>(home(a)?0:1)-(home(b)?0:1)||a.load-b.load||adj(a)-adj(b)||a.name.localeCompare(b.name,'ko'));
+    const w=cands[0],h=home(w);
+    w.load+=t.e-t.s;w.busy.push([t.s,t.e]);
+    out.push({f,worker:w.name,reason:h?'부착대 배정자':`작업량 ${((w.load-(t.e-t.s))/60).toFixed(1)}h·인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}`});
+  });
+  out.sort((a,b)=>absMin(a.f.est||a.f.sch)-absMin(b.f.est||b.f.sch));
+  return {items:out,load:[...byName.values()].map(w=>({name:w.name,load:w.load,cap:w.cap,present:w.present}))};
+}
+// ---- 자료 모으기 ----
+const autoTermCode=()=>TERM_CODE[$('term').value];
+async function autoWorkersNow(){
+  await loadRoster($('date').value);
+  const t=autoTermCode(),st=autoShiftName(),def=SHIFT_DEF(),mv=new Map();
+  planDB.forEach(p=>{if(String(p.flight||'').startsWith('@MOVE:')){const n=p.flight.slice(6),o=mv.get(n);if(!o||(p.at||'')>=(o.at||''))mv.set(n,p)}});
+  return (rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name).map(r=>{
+    const st2=wpState(r),inM=hmToMin(r.inT,def.in)??def.in;let outM=hmToMin(r.outT,inM);if(outM==null)outM=def.out;if(outM<=inM)outM+=1440;
+    const spec=mv.has(r.name)?mv.get(r.name).desk:r.desk;
+    return {name:r.name,team:r.team,present:st2==='',state:st2,desks:deskSet(spec),spec,moved:mv.has(r.name),inMin:inM,outMin:outM,cap:r.totalH!==''&&!isNaN(+r.totalH)?+r.totalH*60:null}
+  });
+}
+async function autoFlights(){
+  const term=$('term').value,desks=DESKS[term]||[];
+  const c=await collect(desks);
+  const dr=await dpost({action:'deskrows',term,date:$('date').value,desks});   // 이미 기록된 작업시작·작업자
+  const rec=new Map();(dr.desks||[]).forEach(o=>o.rows.forEach(a=>rec.set(o.desk+'|'+a[0]+'|'+a[1],{start:a[3],end:a[4],worker:a[5]})));
+  const out=[];
+  for(const [key,d] of c.found){
+    if(/결항|CNL/.test(d.remark||''))continue;
+    const sch=d.scheduleDatetime,rc=rec.get(d._desk+'|'+d.flightId+'|'+fmt(sch))||{},p=planDB.get(key);
+    out.push({key,flight:d.flightId,desk:d._desk,sch,est:d.estimatedDatetime||'',bagLast:d.bagLastTime||'',started:!!rc.start,actual:rc.worker||'',plan:p&&p.worker||'',planEst:p&&p.est||'',planWhy:p&&p.why||'',lock:!!(p&&p.lock)});
+  }
+  return out;
+}
+const loadAutoCtx=async()=>{await loadPlan();const [workers,flights]=await Promise.all([autoWorkersNow(),autoFlights()]);return {workers,flights}};
+// ---- 호기이동·변경 감지 ----
+function autoDirty(workers){
+  const k='worklog.deskSnap.'+$('date').value+'.'+$('term').value+'.'+autoShiftName();let snap={};try{snap=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
+  const dw=new Set(),dd=new Set(),now={};
+  workers.forEach(w=>{const s=[...w.desks].sort().join('/');now[w.name]=s+'|'+(w.present?1:0);if(k&&snap[w.name]!==undefined&&snap[w.name]!==now[w.name]){dw.add(w.name);(snap[w.name].split('|')[0]||'').split('/').forEach(x=>x&&dd.add(x));w.desks.forEach(x=>dd.add(x))}});
+  return {dw,dd,commit:()=>{try{localStorage.setItem(k,JSON.stringify(now))}catch(e){}}};
+}
+// ---- 실행 ----
+async function autoRun(mode,apply,why){
+  if(autoBusy)return null;autoBusy=true;
+  try{
+    const {workers,flights}=await loadAutoCtx();
+    const dirty=autoDirty(workers),def=SHIFT_DEF();
+    const d=new Date(),isToday=$('date').value===d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    const nowMin=isToday?Math.round((Date.now()-dayStart())/60000):(def.in-30);
+    const res=autoPlan({flights,workers,cfg:autoCfg,mode,nowMin,dirtyWorkers:dirty.dw,dirtyDesks:dirty.dd});
+    autoWorkers=workers;autoPreview={res,mode,why,nowMin,dirty};
+    if(apply){await autoApply(res,why);dirty.commit()}
+    return autoPreview;
+  }finally{autoBusy=false}
+}
+async function autoApply(res,why){
+  const t=$('term').value,sh=autoShiftName(),date=$('date').value,at=hmNow(),rows=[],drop=[];
+  res.items.forEach(it=>{
+    if(it.keep&&it.f.plan===it.worker&&it.f.planEst===(it.f.est||it.f.sch))return;   // 바뀐 것만 저장
+    const p=String(it.f.key).split('|'),k=[date,t,sh,p[0],p[1],p[2]].join('|');
+    if(!it.worker){if(planDB.has(it.f.key))drop.push(k);return}
+    rows.push([date,t,sh,p[0],p[1],it.f.est||it.f.sch,p[2],it.worker,it.reason,it.lock?'Y':'N',it.lock?'수동':'자동',at]);
+  });
+  if(why&&why.slot){rows.push([date,t,sh,'@RUN',why.slot,'','','',why.label||'정기','N','자동',at])}
+  if(rows.length||drop.length)await dpost({action:'plan_put',rows,drop});
+  await loadPlan();
+}
+async function loadPlan(){
+  const t=$('term').value;if(!t||!$('gurl').value||!$('gtok').value)return;
+  const j=await dpost({action:'plan_get',date:$('date').value,term:t,shift:autoShiftName()});
+  planDB.clear();
+  j.rows.forEach(a=>{const flight=a[3];let key;if(flight.startsWith('@'))key=a.slice(0,6).join('|');else key=flight+'|'+a[4]+'|'+a[6];
+    planDB.set(key,{flight,sch:a[4],est:a[5],desk:a[6],worker:a[7],why:a[8],lock:a[9]==='Y',by:a[10],at:a[11]})});
+  planRedraw();
+}
+function planRedraw(){try{const a=document.activeElement;if(a&&a.tagName==='INPUT'&&$('body').contains(a))return;draw()}catch(e){}}
+// ---- 정기 실행: 출근 30분 전부터 간격마다 + 변경·호기이동 감지 ----
+function autoSlots(){const def=SHIFT_DEF(),a=def.in-autoCfg.pre,out=[];for(let m=a;m<=def.out;m+=Math.max(10,autoCfg.int))out.push(m);return out}
+async function autoTick(){
+  if(!autoCfg.on||autoBusy||!$('term').value||!$('gurl').value||!$('gtok').value||!$('team').value||!$('worker').value.trim())return;
+  const d=new Date(),today=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if($('date').value!==today)return;
+  try{
+    const nowMin=Math.round((Date.now()-dayStart())/60000),slots=autoSlots().filter(m=>m<=nowMin),cur=slots.length?slots[slots.length-1]:null;
+    await loadPlan();
+    let slotDue=false,slotId='';
+    if(cur!=null){slotId=minToHM(cur).replace('+1','');const k=[today,$('term').value,autoShiftName(),'@RUN',slotId,''].join('|');slotDue=![...planDB.keys()].some(x=>x.startsWith(k.slice(0,k.length-1)))}
+    if(slotDue){const r=await autoRun('full',true,{slot:slotId,label:'정기'});autoNote(r,'정기 재배정 '+slotId);return}
+    const [workers,flights]=await Promise.all([autoWorkersNow(),autoFlights()]);
+    const h=flights.map(f=>f.key+f.est).join(',')+'#'+workers.map(w=>w.name+[...w.desks].sort().join('/')+w.present).join(',');
+    if(h===autoLastHash)return;
+    const first=autoLastHash==='';autoLastHash=h;if(first)return;   // 처음 본 상태는 기준만 저장
+    const r=await autoRun('dirty',true,{});autoNote(r,'변경 감지 재배정');
+  }catch(e){autoMsgTxt='자동배정 오류: '+e.message;autoRender()}
+}
+function autoNote(r,label){if(!r)return;const n=r.res.items.filter(x=>x.worker).length,u=r.res.items.filter(x=>!x.worker).length;autoMsgTxt=`${label} ${hmNow()} — 배정 ${n}편${u?`, 미배정 ${u}편`:''}`;try{msg('🤖 '+autoMsgTxt)}catch(e){}autoRender()}
+setInterval(autoTick,60000);
+// ---- 화면 ----
+async function openAuto(){autoRender();try{await loadPlan();autoWorkers=await autoWorkersNow();autoRender()}catch(e){$('autosum').textContent='불러오기 실패: '+e.message}}
+function autoRender(){
+  const el=$('autoset');if(!el)return;
+  $('autosum').innerHTML=`${esc($('date').value)} ${$('shift').value==='day'?'주간':'야간'} · ${esc($('term').value||'터미널 미선택')} · 근무자 ${autoWorkers.filter(w=>w.present).length}명(출근 가능) / 전체 ${autoWorkers.length}명`+(autoMsgTxt?`<br><b>${esc(autoMsgTxt)}</b>`:'');
+  const mine=($('worker').value||'').trim();
+  const pv=autoPreview&&autoPreview.res,items=pv?pv.items:[...planDB.entries()].filter(([k,p])=>!String(p.flight).startsWith('@')).map(([k,p])=>({f:{key:k,flight:p.flight,desk:p.desk,est:p.est,sch:p.sch,lock:p.lock,plan:p.worker},worker:p.worker,reason:p.why,lock:p.lock})).sort((a,b)=>String(a.f.est||a.f.sch).localeCompare(String(b.f.est||b.f.sch)));
+  const opts=w=>autoWorkers.filter(x=>x.present).map(x=>`<option ${x.name===w?'selected':''}>${esc(x.name)}</option>`).join('');
+  $('autotbl').innerHTML=(pv?`<div style="background:#fef3c7;padding:6px;border-radius:6px;margin-bottom:6px"><b>미리보기</b> — 아래 배정안은 아직 저장되지 않았습니다. "확정 적용"을 누르면 저장됩니다.</div>`:'')+
+   (items.length?`<table style="width:100%;font-size:13px"><tr><th>편명</th><th>호기</th><th>변경</th><th>작업자</th><th>사유</th><th>고정</th></tr>`+items.map((it,i)=>{const f=it.f,sel=it.worker;const tm=fmt(f.est||f.sch)||(f.est||f.sch||'');
+     return `<tr style="${sel===mine&&mine?'background:#ede9fe':!sel?'background:#fee2e2':''}"><td>${esc(f.flight)}</td><td>${esc(f.desk)}</td><td>${esc(String(tm).slice(-5))}</td><td><select data-ap="${i}"><option value="">(미배정)</option>${opts(sel)}</select></td><td style="font-size:12px">${esc(it.reason||'')}</td><td><input type="checkbox" data-al="${i}" ${it.lock?'checked':''}></td></tr>`}).join('')+`</table>`:'<div style="color:#666">배정된 편이 없습니다. "지금 배정"을 눌러 계산하세요.</div>');
+  window.__autoItems=items;
+  const ld=pv?pv.load:[];
+  $('autowk').innerHTML=ld.length?'<b>근무자별 배정 작업량</b><br>'+ld.map(w=>`<span class="chip" style="${w.present?'':'background:#e5e7eb;text-decoration:line-through'}">${esc(w.name)} ${(w.load/60).toFixed(1)}h${w.cap!=null?'/'+(w.cap/60)+'h':''}</span>`).join(''):'';
+  $('automv').innerHTML=`<option value="">근무자 선택</option>`+autoWorkers.map(w=>`<option>${esc(w.name)}</option>`).join('');
+}
+async function autoManual(i,worker,lock){
+  const it=(window.__autoItems||[])[i];if(!it)return;
+  const t=$('term').value,sh=autoShiftName(),date=$('date').value,p=String(it.f.key).split('|'),at=hmNow();
+  if(!worker){await dpost({action:'plan_put',rows:[],drop:[[date,t,sh,p[0],p[1],p[2]].join('|')]})}
+  else await dpost({action:'plan_put',rows:[[date,t,sh,p[0],p[1],it.f.est||it.f.sch||'',p[2],worker,'수동 지정',lock?'Y':'N',lock?'수동':'자동',at]]});
+  autoPreview=null;await loadPlan();autoRender();
+}
+document.addEventListener('change',async e=>{
+  const s=e.target.closest&&e.target.closest('[data-ap]'),c=e.target.closest&&e.target.closest('[data-al]');
+  try{
+    if(s){const i=+s.dataset.ap;await autoManual(i,s.value,true);autoMsgTxt='수동 지정 저장(고정): '+s.value;autoRender()}
+    else if(c){const i=+c.dataset.al,it=(window.__autoItems||[])[i];if(it)await autoManual(i,it.worker,c.checked)}
+    else if(e.target.id&&e.target.id.startsWith('auto_')){const k=e.target.id.slice(5);autoCfg[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;autoSaveCfg()}
+    else if(e.target.id==='autorun'){autoCfg.on=e.target.checked;autoSaveCfg();autoLastHash='';autoMsgTxt=autoCfg.on?'이 기기에서 자동 실행 켜짐 (1분마다 확인)':'자동 실행 꺼짐';autoRender()}
+  }catch(err){autoMsgTxt='저장 실패: '+err.message;autoRender()}
+});
+document.addEventListener('click',async e=>{
+  const id=e.target.id;
+  try{
+    if(id==='autopre'){autoMsgTxt='계산 중...';autoRender();const r=await autoRun('full',false,{});autoNote(r,'미리보기 계산')}
+    else if(id==='autook'){if(!autoPreview){autoMsgTxt='먼저 "지금 배정"으로 계산하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(autoPreview.res,{});autoPreview=null;autoMsgTxt='배정 저장 완료 '+hmNow();autoRender()}
+    else if(id==='autoload'){await loadPlan();autoPreview=null;autoWorkers=await autoWorkersNow();autoRender()}
+    else if(id==='automvgo'){const n=$('automv').value,spec=$('automvd').value.trim();if(!n||!spec){autoMsgTxt='근무자와 새 부착대를 입력하세요';autoRender();return}
+      const t=$('term').value,sh=autoShiftName(),date=$('date').value;
+      await dpost({action:'plan_put',rows:[[date,t,sh,'@MOVE:'+n,'','',spec,'','호기이동','N','수동',hmNow()]]});
+      await loadPlan();autoWorkers=await autoWorkersNow();const r=await autoRun('dirty',true,{});autoNote(r,`호기이동(${n} → ${spec}) 재배정`)}
+  }catch(err){autoMsgTxt='오류: '+err.message;autoRender()}
+});
+
+// 설정값을 화면에 채움
+['pre','int','dur','gap'].forEach(k=>{const e=$('auto_'+k);if(e)e.value=autoCfg[k]});
+if($('auto_cap'))$('auto_cap').checked=!!autoCfg.cap;if($('autorun'))$('autorun').checked=!!autoCfg.on;
+
 let dqJ=null,dqOnly=null,dqSig='',dqAir=null,dqAirErr='';
 const dqDesks=()=>dqOnly&&deskList().includes(dqOnly)?[dqOnly]:deskList();
 function dqRender(){
