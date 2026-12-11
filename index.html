@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-0900</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1000</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -795,6 +795,7 @@ function autoPlan(inp){
   flights.forEach(f=>{
     const [s,e]=ivl(f),fw=f.actual||'';
     const locked=f.lock&&f.plan;
+    if(f.lock&&!f.plan&&!f.started&&!fw){out.push({f,worker:'',reason:'고정(미배정)',lock:true,keep:true});return}
     if(f.started||fw){const w=byName.get(fw||f.plan);if(w){w.load+=e-s;w.busy.push([s,e])}return}   // 이미 시작했거나 작업자가 기록된 편: 작업량으로만 계산(배정 대상 아님)
     if(locked){const w=byName.get(f.plan);if(w){w.load+=e-s;w.busy.push([s,e])}out.push({f,worker:f.plan,reason:'고정(수동)',lock:true,keep:true});return}
     if(s+10<nowMin){if(f.plan&&byName.has(f.plan)){const w=byName.get(f.plan);w.load+=e-s;w.busy.push([s,e])}return}   // 이미 도착시각이 지난 편은 건드리지 않음
@@ -838,12 +839,13 @@ async function autoFlights(){
   const term=$('term').value,desks=DESKS[term]||[];
   const c=await collect(desks);
   const dr=await dpost({action:'deskrows',term,date:$('date').value,desks});   // 이미 기록된 작업시작·작업자
-  const rec=new Map();(dr.desks||[]).forEach(o=>o.rows.forEach(a=>rec.set(o.desk+'|'+a[0]+'|'+a[1],{start:a[3],end:a[4],worker:a[5]})));
+  const rec=new Map();(dr.desks||[]).forEach(o=>o.rows.forEach(a=>rec.set(o.desk+'|'+a[0]+'|'+a[1],{est:a[2],start:a[3],end:a[4],worker:a[5],seal:a[7]||''})));
   const out=[];
   for(const [key,d] of c.found){
     if(/결항|CNL/.test(d.remark||''))continue;
     const sch=d.scheduleDatetime,rc=rec.get(d._desk+'|'+d.flightId+'|'+fmt(sch))||{},p=planDB.get(key);
-    out.push({key,flight:d.flightId,desk:d._desk,sch,est:d.estimatedDatetime||'',bagLast:d.bagLastTime||'',started:!!rc.start,actual:rc.worker||'',plan:p&&p.worker||'',planEst:p&&p.est||'',planWhy:p&&p.why||'',lock:!!(p&&p.lock)});
+    const ex=rec.has(d._desk+'|'+d.flightId+'|'+fmt(sch)),expOnly=ex&&!rc.start&&!rc.end&&!rc.seal;
+    out.push({key,flight:d.flightId,desk:d._desk,term:d.terminalId||term,land:d.landingDatetime||'',bagFirst:d.bagFirstTime||'',car:d.bagCarouselId||'',exists:ex,expOnly,rcWorker:rc.worker||'',rcEst:rc.est||'',sch,est:d.estimatedDatetime||'',bagLast:d.bagLastTime||'',started:!!rc.start,actual:expOnly?'':(rc.worker||''),plan:p&&p.worker||'',planEst:p&&p.est||'',planWhy:p&&p.why||'',lock:!!(p&&p.lock)});
   }
   return out;
 }
@@ -874,12 +876,31 @@ async function autoApply(res,why){
   res.items.forEach(it=>{
     if(it.keep&&it.f.plan===it.worker&&it.f.planEst===(it.f.est||it.f.sch))return;   // 바뀐 것만 저장
     const p=String(it.f.key).split('|'),k=[date,t,sh,p[0],p[1],p[2]].join('|');
-    if(!it.worker){if(planDB.has(it.f.key))drop.push(k);return}
+    if(!it.worker){if(it.lock){rows.push([date,t,sh,p[0],p[1],it.f.est||it.f.sch,p[2],'','고정(미배정)','Y','수동',at])}else if(planDB.has(it.f.key))drop.push(k);return}
     rows.push([date,t,sh,p[0],p[1],it.f.est||it.f.sch,p[2],it.worker,it.reason,it.lock?'Y':'N',it.lock?'수동':'자동',at]);
   });
   if(why&&why.slot){rows.push([date,t,sh,'@RUN',why.slot,'','','',why.label||'정기','N','자동',at])}
   if(rows.length||drop.length)await dpost({action:'plan_put',rows,drop});
+  await autoDriveWrite(res.items);
   await loadPlan();
+}
+// 배정된 편은 드라이브 근무일지에 줄을 미리 만들어 '예상 작업자'를 기록 (작업시작·종료·씰이 없는 예상 줄만 만들고 바꿈 — 실제 작업 기록이 있는 줄은 건드리지 않음)
+const autoDriveRow=(f,worker,estStr)=>{const w=autoWorkers.find(x=>x.name===worker);return [$('date').value,$('shift').value==='day'?'주간':'야간',(w&&w.team)||$('team').value,f.term,f.flight,fmt(f.sch),estStr,fmt(f.land),fmt(f.bagFirst),fmt(f.bagLast),'',f.car,f.desk,'','',worker]};
+async function autoDriveWrite(items){
+  const put=[],del=[];
+  items.forEach(it=>{
+    const f=it.f;if(!f.term||f.started)return;
+    if(f.exists&&!f.expOnly)return;   // 실제 기록이 있는 줄
+    const cur=fmt(f.est||f.sch);
+    if(it.worker){
+      if(f.exists&&f.rcWorker===it.worker&&f.rcEst===cur)return;
+      if(f.exists&&f.rcEst&&f.rcEst!==cur)del.push(autoDriveRow(f,f.rcWorker,f.rcEst));   // 변경시간이 바뀌면 예전 예상 줄 삭제
+      put.push(autoDriveRow(f,it.worker,cur));
+    }else if(f.exists&&f.expOnly){del.push(autoDriveRow(f,f.rcWorker,f.rcEst))}
+  });
+  if(!put.length&&!del.length)return;
+  await dpost({head:HEAD,rows:put,del});
+  autoMsgTxt=(autoMsgTxt?autoMsgTxt+' · ':'')+`근무일지 예상 작업자 기록 ${put.length}편${del.length?` (정리 ${del.length})`:''}`;
 }
 async function loadPlan(){
   const t=$('term').value;if(!t||!$('gurl').value||!$('gtok').value)return;
@@ -929,14 +950,14 @@ function autoRender(){
 async function autoManual(i,worker,lock){
   const it=(window.__autoItems||[])[i];if(!it)return;
   const t=$('term').value,sh=autoShiftName(),date=$('date').value,p=String(it.f.key).split('|'),at=hmNow();
-  if(!worker){await dpost({action:'plan_put',rows:[],drop:[[date,t,sh,p[0],p[1],p[2]].join('|')]})}
-  else await dpost({action:'plan_put',rows:[[date,t,sh,p[0],p[1],it.f.est||it.f.sch||'',p[2],worker,'수동 지정',lock?'Y':'N',lock?'수동':'자동',at]]});
-  autoPreview=null;await loadPlan();autoRender();
+  await dpost({action:'plan_put',rows:[[date,t,sh,p[0],p[1],it.f.est||it.f.sch||'',p[2],worker,worker?'수동 지정':'고정(미배정)',lock||!worker?'Y':'N',lock||!worker?'수동':'자동',at]]});
+  autoPreview=null;await loadPlan();
+  const r=await autoRun('dirty',true,{});autoNote(r,'수동 지정 반영');   // 근무일지 예상 줄도 함께 갱신
 }
 document.addEventListener('change',async e=>{
   const s=e.target.closest&&e.target.closest('[data-ap]'),c=e.target.closest&&e.target.closest('[data-al]');
   try{
-    if(s){const i=+s.dataset.ap;await autoManual(i,s.value,true);autoMsgTxt='수동 지정 저장(고정): '+s.value;autoRender()}
+    if(s){const i=+s.dataset.ap;await autoManual(i,s.value,true)}
     else if(c){const i=+c.dataset.al,it=(window.__autoItems||[])[i];if(it)await autoManual(i,it.worker,c.checked)}
     else if(e.target.id&&e.target.id.startsWith('auto_')){const k=e.target.id.slice(5);autoCfg[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;autoSaveCfg()}
     else if(e.target.id==='autorun'){autoCfg.on=e.target.checked;autoSaveCfg();autoLastHash='';autoMsgTxt=autoCfg.on?'이 기기에서 자동 실행 켜짐 (1분마다 확인)':'자동 실행 꺼짐';autoRender()}
