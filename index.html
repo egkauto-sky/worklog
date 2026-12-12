@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0650</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0815</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -61,12 +61,21 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 <details style="margin:6px 0"><summary>드라이브 설정 (처음 한 번)</summary>
 <label>드라이브 연동 주소 <input id="gurl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec"></label>
 <label>연동 비밀번호 <input id="gtok" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc"></label></details>
+<details id="almbox" style="margin:6px 0"><summary><b>🔔 알람</b> <span id="almstate" style="font-size:12px;color:#555"></span></summary>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="alm_on" style="width:22px;height:22px;flex:0 0 auto"> <b>알람 사용</b> <small style="color:#666">(화면이 열려 있는 동안 소리·진동·배너)</small></label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="alm_car" style="width:22px;height:22px;flex:0 0 auto"> 부착대(캐로셀) 변동</label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="alm_est" style="width:22px;height:22px;flex:0 0 auto"> 변경시간 변동</label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="alm_st" style="width:22px;height:22px;flex:0 0 auto"> 작업시각 지연 — 착륙 후 <input id="alm_stmin" type="number" min="1" max="120" style="width:64px;flex:0 0 auto"> 분 내 작업시작 없음</label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="alm_en" style="width:22px;height:22px;flex:0 0 auto"> 작업종료 지연 — 수하물투입종료 후 <input id="alm_enmin" type="number" min="1" max="240" style="width:64px;flex:0 0 auto"> 분 내 작업종료 없음</label>
+<button id="alm_test" type="button">알람 테스트 (소리·진동 허용 확인)</button>
+<p style="font-size:12px;color:#555;margin:4px 0">앱·브라우저를 닫거나 화면이 꺼져 있으면 울리지 않습니다. 같은 알람은 한 번만 울립니다.</p></details>
 <button id="refresh" type="button">지금 갱신</button>
 <label><input type="checkbox" id="auto" checked style="width:22px;height:22px;display:inline;vertical-align:middle"> 항공정보 변경 자동 갱신 (1분)</label>
 <p style="font-size:12px;color:#555">① ⚙️설정(터미널·팀·근무자) → ② 📍부착대 선택 → ③ 근무일자·근무조 확인 후 조회 → ④ 작업한 편을 체크하고 씰번호·시작·종료 입력 → ⑤ 🖨️출력 또는 💾저장(드라이브)</p>
 <div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-seal" hidden><div class="wbox"><div class="wbar"><b>🏷️ 씰관리</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
+<label style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="stkchk" style="width:22px;height:22px;flex:0 0 auto"> <span><b>씰 재고 체크</b> — 씰번호 입력 시 재고·사용 여부 확인 <small style="color:#666">(끄면 번호 형식·중복만 확인)</small></span></label>
 <div style="margin:4px 0;font-weight:bold">부착대 선택 (한 개)</div><div id="sealdesks" class="sdk"></div>
 <hr>
 <div style="margin:6px 0">구분 <b id="sealtypev" style="padding:2px 8px;border-radius:6px;background:#e5e7eb">자동 구분</b> <span style="font-size:12px;color:#555">번호의 접두문자(Y·R·G·O·YS·RS·GS·OS·BS)로 자동 구분합니다</span></div>
@@ -395,17 +404,62 @@ async function refresh(auto){
   if(auto&&act&&act.tagName==='INPUT'&&act.type!=='checkbox'&&$('body').contains(act)&&act.value)return;   // 입력 중이면 다음 주기로
   const hm=hmNow();let c;
   try{c=await collect()}catch(e){msg((auto?'자동 갱신 실패 ':'갱신 오류 ')+hm+': '+e.message);return}
-  const idx=new Map(rows.map(r=>[r.key,r]));let chg=0,add=0;
+  const idx=new Map(rows.map(r=>[r.key,r]));let chg=0,add=0;const aChg=[],aAdd=[];
   for(const [key,d] of c.found){
     if(/결항|CNL/.test(d.remark||''))continue;
     const nv={est:d.estimatedDatetime,land:d.landingDatetime,bagFirst:d.bagFirstTime,bagLast:d.bagLastTime,car:d.bagCarouselId,term:d.terminalId},r=idx.get(key);
-    if(!r){rows.push({key,flight:d.flightId,sch:d.scheduleDatetime,...nv,desk:d._desk,sel:false,worker:'',start:'',end:'',seal:''});add++;continue}
+    if(!r){const nr={key,flight:d.flightId,sch:d.scheduleDatetime,...nv,desk:d._desk,sel:false,worker:'',start:'',end:'',seal:''};rows.push(nr);aAdd.push(nr);add++;continue}
     const diff=Object.keys(nv).filter(k=>nv[k]&&nv[k]!==(r[k]||''));
-    if(diff.length){diff.forEach(k=>r[k]=nv[k]);r.chgAt=Date.now();r.chgHM=hm;r.chgTxt=diff.map(k=>CHG[k]).join('·');chg++}
+    if(diff.length){const old={...r};aChg.push({r,diff,old});diff.forEach(k=>r[k]=nv[k]);r.chgAt=Date.now();r.chgHM=hm;r.chgTxt=diff.map(k=>CHG[k]).join('·');chg++}
   }
   if(chg||add){rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));draw();save()}
+  try{const van=c.found.size?rows.filter(r=>!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
   msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`+(chg?' (변경된 편은 "갱신" 표시)':''));
 }
+
+// ---- 알람(선택): 부착대 변동·변경시간 변동·작업시각 지연·작업종료 지연 — 화면이 열려 있는 동안 소리+진동+배너 ----
+const ALM_DEF={on:false,car:true,est:true,st:true,en:true,stMin:5,enMin:20};
+const almCfg=()=>{try{return {...ALM_DEF,...JSON.parse(localStorage.getItem('worklog.alm')||'{}')}}catch(e){return {...ALM_DEF}}};
+const almSave=c=>{try{localStorage.setItem('worklog.alm',JSON.stringify(c))}catch(e){}};
+let almCtx=null;
+function almBeep(){try{almCtx=almCtx||new (window.AudioContext||window.webkitAudioContext)();if(almCtx.state==='suspended')almCtx.resume();
+  [0,0.28,0.56].forEach(t=>{const o=almCtx.createOscillator(),g=almCtx.createGain();o.type='square';o.frequency.value=t===0.28?660:880;g.gain.value=0.25;o.connect(g);g.connect(almCtx.destination);o.start(almCtx.currentTime+t);o.stop(almCtx.currentTime+t+0.2)})}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}}
+document.addEventListener('pointerdown',()=>{try{if(almCtx&&almCtx.state==='suspended')almCtx.resume()}catch(e){}},true);
+const almBar=document.createElement('div');almBar.id='almbar';almBar.hidden=true;
+almBar.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:8px 10px;font-size:14px;line-height:1.45;box-shadow:0 2px 8px #0006;max-height:40vh;overflow:auto';
+almBar.innerHTML='<div id="almlist"></div><button type="button" id="almok" style="width:auto;margin:6px 0 0;padding:6px 18px;background:#fff;color:#b91c1c;font-weight:bold;border:0;border-radius:6px">확인</button>';
+document.body.appendChild(almBar);
+let almMsgs=[];
+$('almok').onclick=()=>{almMsgs=[];almBar.hidden=true};
+function almFire(list){if(!list.length)return;
+  list.forEach(m=>almMsgs.push(hmNow()+' '+m));almMsgs=almMsgs.slice(-12);
+  $('almlist').innerHTML=almMsgs.map(m=>'🔔 '+esc(m)).join('<br>');almBar.hidden=false;almBeep()}
+const almSeen=new Set();
+const almOnce=k=>{if(almSeen.has(k))return false;almSeen.add(k);return true};
+function almStateTxt(){const c=almCfg();$('almstate').textContent=c.on?'· 켜짐':'· 꺼짐'}
+{const c=almCfg();
+  [['on','alm_on'],['car','alm_car'],['est','alm_est'],['st','alm_st'],['en','alm_en']].forEach(([k,id])=>{const e=$(id);e.checked=!!c[k];e.onchange=()=>{const x=almCfg();x[k]=e.checked;almSave(x);almStateTxt();if(k==='on'&&e.checked)almBeep()}});
+  [['stMin','alm_stmin'],['enMin','alm_enmin']].forEach(([k,id])=>{const e=$(id);e.value=c[k];e.onchange=()=>{const x=almCfg(),v=Math.max(1,Math.min(240,parseInt(e.value)||ALM_DEF[k]));e.value=v;x[k]=v;almSave(x)}});
+  $('alm_test').onclick=()=>{almFire(['알람 테스트 — 이 소리와 진동이 나오면 정상입니다'])};almStateTxt()}
+// 항공정보 변동(자동 갱신에서 호출): 부착대·변경시간
+function almChanges(chgList,vanished,added){const c=almCfg();if(!c.on)return;const out=[];
+  if(c.est)chgList.filter(x=>x.diff.includes('est')).forEach(x=>{const k='est|'+x.r.key+'|'+x.r.est;if(almOnce(k))out.push(`${x.r.flight} 변경시간 ${fmt(x.old.est)||'-'} → ${fmt(x.r.est)}`)});
+  if(c.car){
+    chgList.filter(x=>x.diff.includes('car')).forEach(x=>{const k='car|'+x.r.key+'|'+x.r.car;if(almOnce(k))out.push(`${x.r.flight} 캐로셀 ${x.old.car||'-'} → ${x.r.car}`)});
+    vanished.forEach(r=>{const a=added.find(n=>n.flight===r.flight&&n.sch===r.sch),k='car|'+r.key+'|'+(a?a.desk:'gone');
+      if(almOnce(k))out.push(a?`${r.flight} 부착대 변경 ${r.desk} → ${a.desk}`:`${r.flight} 현재 부착대 자료에서 빠짐 (캐로셀 변경·결항 확인)`)})}
+  almFire(out)}
+// 지연 점검(1분마다)
+function almDelays(){const c=almCfg();if(!c.on||!rows.length)return;const now=Date.now(),out=[];
+  for(const r of rows){
+    if(!r||r.end||/결항|CNL/.test(r.remark||''))continue;
+    if(c.st&&!r.start&&r.land&&/^\d{12}/.test(r.land)){const t=toDate(r.land).getTime();
+      if(now-t>=c.stMin*60000&&now-t<=4*3600000&&almOnce('st|'+r.key))out.push(`${r.flight}(${r.desk||''}) 작업시작 지연 — 착륙 ${fmt(r.land).slice(6)} 후 ${Math.floor((now-t)/60000)}분`)}
+    if(c.en&&r.bagLast&&/^\d{12}/.test(r.bagLast)){const t=toDate(r.bagLast).getTime();
+      if(now-t>=c.enMin*60000&&now-t<=6*3600000&&almOnce('en|'+r.key))out.push(`${r.flight}(${r.desk||''}) 작업종료 지연 — 수하물투입종료 ${fmt(r.bagLast).slice(6)} 후 ${Math.floor((now-t)/60000)}분`)}}
+  almFire(out)}
+setInterval(almDelays,60000);
 $('refresh').onclick=()=>refresh(false);
 setInterval(()=>{if($('auto').checked&&rows.length)refresh(true)},60000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
@@ -414,6 +468,7 @@ const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
 const PFX_COL={Y:'#facc15',R:'#f87171',G:'#4ade80',O:'#fb923c',B:'#60a5fa'};   // 접두 첫 글자: Y 노랑, R 빨강, G 초록, O 주황, B 파랑
 const sealCol=v=>{const q=parseSeal(v);return q?PFX_COL[q.p[0]]||'':''};
 const chips=i=>sealsOf(rows[i]).map((v,j)=>{const q=parseSeal(v),c=sealCol(v);return `<span class="chip" style="background:${c||'#fff'};color:#000;font-weight:bold;border:1px ${q&&q.p.length>1?'dashed':'solid'} #444" title="${esc(typeOf(rows[i].desk,v))}">${esc(v)} <b data-del="${i}" data-j="${j}">×</b></span>`}).join('');
+const stkOn=()=>{try{return localStorage.getItem('worklog.stkchk')!=='0'}catch(e){return true}};
 let sealWhy='',pendingFail='';
 function sealReject(i,why,quiet){sealWhy=why;if(!quiet){msg(why);draw();seal(i)&&seal(i).focus()}return false}
 function setSeal(i,v,quiet){
@@ -424,6 +479,7 @@ function setSeal(i,v,quiet){
   if(!nv)return sealReject(i,'입력 불가: '+v+' — '+SEAL_HELP,quiet);
   v=nv;
   if(rows.some(r=>sealsOf(r).includes(v)))return sealReject(i,'이미 입력된 씰번호: '+v,quiet);
+  if(!stkOn()){rows[i].seal=[...sealsOf(rows[i]),v].join(', ');draw();save();if(!quiet)msg(`씰번호 추가: ${v} (재고 확인 안 함 · 이 편 ${sealsOf(rows[i]).length}개)`);seal(i)&&seal(i).focus();return true}
   const dk=rows[i].desk,sd=sealDB[dk];
   if(!sd){loadSeals([dk]).then(()=>draw()).catch(()=>{});return sealReject(i,'입력 불가: '+v+' — 부착대 '+dk+' 재고를 불러오지 못했습니다(드라이브 연동 확인 후 다시 입력)',quiet)}
   const fs=findStock(dk,v);
@@ -740,6 +796,7 @@ async function stockOut(r){   // 재고OUT: 입고할 부착대번호(일반 부
   }catch(err){msg('재고OUT 실패: '+err.message)}
 }
 function recRow(r,date,desk){desk=desk||sealDesk;const row=HEAD.map(()=>'');const set=(n,v)=>row[HEAD.indexOf(n)]=v;if(r.re)set('도착시간','재입고');set('근무일자',date||r.date);set('근무조','재고');set('터미널코드',sealTerm(desk));set('편명',r.type);set('변경시간',r.from);set('씰번호',sealTxt(r.from,r.to));set('캐로셀',String(dnum(desk)));set('부착대번호',desk);set('팀',$('team').value);set('작업자',$('worker').value.trim());return row}
+{const c=$('stkchk');c.checked=stkOn();c.onchange=()=>{try{localStorage.setItem('worklog.stkchk',c.checked?'1':'0')}catch(e){}msg(c.checked?'씰 재고 체크: 켬':'씰 재고 체크: 끔 (번호 형식·중복만 확인)')}}
 $('sealreset').onclick=async()=>{
   try{
     const t=sealTerm(sealDesk);if(!t)throw new Error('⚙️설정에서 터미널을 선택하세요');if(!sealDesk)throw new Error('부착대를 선택하세요');
