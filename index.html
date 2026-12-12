@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1130</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1200</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -820,15 +820,17 @@ function autoPlan(inp){
   const byName=new Map(workers.map(w=>[w.name,{...w,load:0,busy:[]}]));
   const DD=durGet();
   // 작업구간: 변경시간(없으면 예정시간)-10분 ~ (수하물 마지막 투입+20분, 없으면 편명별 이동평균, 그것도 없으면 기본값)
-  const ivl=f=>{const s=(absMin(f.est||f.sch))-10;let e=f.bagLast?absMin(f.bagLast)+DUR_ADD:(DD[f.flight]?s+10+DD[f.flight].m:s+cfg.dur);if(e<=s)e=s+cfg.dur;return [s,e]};
+  const ivl=f=>{const s=absMin(f.est||f.sch);let e=f.bagLast?absMin(f.bagLast)+DUR_ADD:(DD[f.flight]?s+DD[f.flight].m:s+cfg.dur);if(e<=s)e=s+cfg.dur;return [s,e]};
+  const gk=f=>f.flight+'|'+(f.est||f.sch),cnt=new Set();   // 같은 편이 A·B 두 호기에 도착하면 한 작업(한 사람이 두 호기 함께)으로 계산
+  const addBusy=(w,f,s,e)=>{const k=gk(f)+'|'+w.name;if(cnt.has(k))return;cnt.add(k);w.load+=e-s;w.busy.push([s,e])};
   const out=[],todo=[];
   flights.forEach(f=>{
     const [s,e]=ivl(f),fw=f.actual||'';
     const locked=f.lock&&f.plan;
     if(f.lock&&!f.plan&&!f.started&&!fw){out.push({f,worker:'',reason:'고정(미배정)',lock:true,keep:true});return}
-    if(f.started||fw){const w=byName.get(fw||f.plan);if(w){w.load+=e-s;w.busy.push([s,e])}return}   // 이미 시작했거나 작업자가 기록된 편: 작업량으로만 계산(배정 대상 아님)
-    if(locked){const w=byName.get(f.plan);if(w){w.load+=e-s;w.busy.push([s,e])}out.push({f,worker:f.plan,reason:'고정(수동)',lock:true,keep:true});return}
-    if(s+10<nowMin){if(f.plan&&byName.has(f.plan)){const w=byName.get(f.plan);w.load+=e-s;w.busy.push([s,e])}return}   // 이미 도착시각이 지난 편은 건드리지 않음
+    if(f.started||fw){const w=byName.get(fw||f.plan);if(w)addBusy(w,f,s,e);return}   // 이미 시작했거나 작업자가 기록된 편: 작업량으로만 계산(배정 대상 아님)
+    if(locked){const w=byName.get(f.plan);if(w)addBusy(w,f,s,e);out.push({f,worker:f.plan,reason:'고정(수동)',lock:true,keep:true});return}
+    if(s+10<nowMin){if(f.plan&&byName.has(f.plan)){addBusy(byName.get(f.plan),f,s,e)}return}   // 이미 도착시각이 지난 편은 건드리지 않음
     todo.push({f,s,e});
   });
   todo.sort((a,b)=>a.s-b.s);
@@ -837,18 +839,21 @@ function autoPlan(inp){
   const rest=[];
   todo.forEach(t=>{   // 'dirty' 모드: 기존 배정이 여전히 유효하면 유지
     const f=t.f,p=f.plan?byName.get(f.plan):null;
-    if(mode==='dirty'&&p&&f.planEst===(f.est||f.sch)&&!dirtyWorkers.has(p.name)&&!dirtyDesks.has(f.desk)&&valid(p,t.s,t.e)){p.load+=t.e-t.s;p.busy.push([t.s,t.e]);out.push({f,worker:p.name,reason:f.planWhy||'유지',keep:true});return}
+    if(mode==='dirty'&&p&&f.planEst===(f.est||f.sch)&&!dirtyWorkers.has(p.name)&&!dirtyDesks.has(f.desk)&&valid(p,t.s,t.e)){addBusy(p,f,t.s,t.e);out.push({f,worker:p.name,reason:f.planWhy||'유지',keep:true});return}
     rest.push(t);
   });
-  rest.forEach(t=>{
-    const f=t.f,cands=[...byName.values()].filter(w=>valid(w,t.s,t.e));
-    if(!cands.length){out.push({f,worker:'',reason:'배정 가능 인원 없음(출근·시간·총량 확인)'});return}
-    const fd=String(f.desk).replace(/\([^)]*\)/g,'').toUpperCase(),home=w=>[...w.desks].some(d=>d.toUpperCase()===fd);
-    const adj=w=>Math.min(...[...w.desks].map(d=>deskDist(d,f.desk)),999);
-    cands.sort((a,b)=>(home(a)?0:1)-(home(b)?0:1)||adj(a)-adj(b)||a.load-b.load||a.name.localeCompare(b.name,'ko'));   // 본인 부착대(복수호기 포함) > 인접호기 > 작업시간 총량
-    const w=cands[0],h=home(w);
-    w.load+=t.e-t.s;w.busy.push([t.s,t.e]);
-    out.push({f,worker:w.name,reason:h?'부착대 배정자':`인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}·작업량 ${((w.load-(t.e-t.s))/60).toFixed(1)}h`});
+  const groups=new Map();rest.forEach(t=>{const k=gk(t.f);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
+  [...groups.values()].sort((a,b)=>a[0].s-b[0].s).forEach(ts=>{
+    const t=ts[0],f=t.f,cands=[...byName.values()].filter(w=>valid(w,t.s,t.e));
+    if(!cands.length){ts.forEach(x=>out.push({f:x.f,worker:'',reason:'배정 가능 인원 없음(출근·시간·총량 확인)'}));return}
+    const fds=ts.map(x=>String(x.f.desk).replace(/\([^)]*\)/g,'').toUpperCase());
+    const hn=w=>fds.filter(d=>[...w.desks].some(x=>x.toUpperCase()===d)).length;   // 본인 부착대로 가진 호기 수
+    const adj=w=>Math.min(...ts.flatMap(x=>[...w.desks].map(d=>deskDist(d,x.f.desk))),999);
+    cands.sort((a,b)=>hn(b)-hn(a)||adj(a)-adj(b)||a.load-b.load||a.name.localeCompare(b.name,'ko'));   // 본인 부착대(복수호기) > 인접호기 > 작업시간 총량
+    const w=cands[0],h=hn(w)>0,before=w.load;
+    addBusy(w,f,t.s,t.e);
+    const why=h?(hn(w)<ts.length?'부착대 배정자(일부 호기)':'부착대 배정자'):`인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}·작업량 ${(before/60).toFixed(1)}h`;
+    ts.forEach(x=>out.push({f:x.f,worker:w.name,reason:why}));
   });
   out.sort((a,b)=>absMin(a.f.est||a.f.sch)-absMin(b.f.est||b.f.sch));
   return {items:out,load:[...byName.values()].map(w=>({name:w.name,load:w.load,cap:w.cap,present:w.present}))};
