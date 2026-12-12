@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0600</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0620</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -284,8 +284,7 @@ async function collect(desksArg){
   const term=$('term').value,desks=desksArg||deskList();
   if(!term||!$('team').value||!$('worker').value.trim()||!$('date').value)throw new Error('터미널, 팀, 근무자, 근무일자를 입력하세요.');
   if(!desks.length)throw new Error('부착대를 선택하세요.');
-  const rs=await readSources();
-  if(!rs.srcs.length)throw new Error('자료가 없습니다. PC는 "자료 폴더 연결"이나 CSV 파일 선택, 휴대폰은 인증키를 확인하세요.');
+  let rs;try{rs=await readSources()}catch(e){rs={srcs:[],label:'',apiErr:e}}   // 읽기 실패(예: 지난 날짜 API 제한)라도 드라이브 저장본이 있으면 그걸로 이어감
   const [a,b]=window_(),found=new Map(),dg={total:0,inwin:0,car:0,term:0,cars:new Set()};
   // 항공 스냅샷: ① 이번 조회에서 본 이 터미널의 근무시간대 편을 드라이브에 저장(바뀐 것만) ② API가 닿지 않는 지난 시간대(모바일은 오늘·내일 자료만 제공)는 저장본으로 채움
   try{
@@ -293,12 +292,13 @@ async function collect(desksArg){
     for(const src of rs.srcs)for(const d of src){const w=d.estimatedDatetime||d.scheduleDatetime;if(!d.flightId||!w)continue;if(!minW||w<minW)minW=w;
       if(d.terminalId===term&&d.codeshare!=='Slave'&&w>=a&&w<=b)snapRows.push([d.scheduleDatetime||'',d.flightId,d.terminalId,d.estimatedDatetime||'',d.landingDatetime||'',d.bagFirstTime||'',d.bagLastTime||'',String(d.bagCarouselId||''),d.remark||'',d.collectedAt||''])}
     if($('gurl').value.trim()&&$('gtok').value.trim()){
-      if(minW&&a<minW){   // 근무시간대 앞부분이 현재 자료에 없음 → 저장본으로 보충
-        try{const j=await dpost({action:'snap_get',term,from:a,to:minW});
+      if(!minW||a<minW){   // 근무시간대 앞부분(또는 전체)이 현재 자료에 없음 → 저장본으로 보충
+        try{const j=await dpost({action:'snap_get',term,from:a,to:minW||b});
           const extra=(j.rows||[]).map(r=>({scheduleDatetime:r[0],flightId:r[1],terminalId:r[2],estimatedDatetime:r[3],landingDatetime:r[4],bagFirstTime:r[5],bagLastTime:r[6],bagCarouselId:r[7],remark:r[8],collectedAt:r[9],codeshare:'',_snap:1}));
           if(extra.length){rs.srcs=[...rs.srcs,extra];rs.label=(rs.label||'')+` + 지난 시간대 저장본 ${extra.length}편`}}catch(e){}}
       snapPush(snapRows)}
   }catch(e){}
+  if(!rs.srcs.length)throw (rs.apiErr||new Error('자료가 없습니다. PC는 "자료 폴더 연결"이나 CSV 파일 선택, 휴대폰은 인증키를 확인하세요.'));
   for(const src of rs.srcs){
     for(const d of src){
       dg.total++;
@@ -333,7 +333,7 @@ async function doLoad(){
   const wm=viewMode()==='worker',allD=wm?(DESKS[$('term').value]||deskList()):null,meW=($('worker').value||'').trim();   // 조회구분=작업자: 부착대 선택을 무시하고 터미널 전체에서 내 작업(기록·배정)만
   if(wm)await loadPlan().catch(()=>{});
   let found=new Map(),dg={total:0,inwin:0,car:0,cars:new Set(),term:0},rs={label:'항공자료 없음'},cerr='';
-  try{({found,dg,rs}=await collect(allD||undefined))}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;openWin('win-set')}
+  try{({found,dg,rs}=await collect(allD||undefined))}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;if(!/오늘~내일|자료가 없습니다/.test(e.message))openWin('win-set')}
   let cancelled=0;const keep=new Map(rows.map(r=>[r.key,r])),fresh=[];
   for(const [key,d] of found){
     if(/결항|CNL/.test(d.remark||'')){cancelled++;keep.delete(key);continue}
@@ -1380,7 +1380,7 @@ window.apiFetch=async()=>{
   if(!/^[0-9a-fA-F]{64}$/.test(key))throw new Error('API 인증키(64자리)를 입력하세요.');
   const t0=new Date(),sel=$('date').value.replace(/-/g,'');
   const diff=Math.round((new Date(+sel.slice(0,4),+sel.slice(4,6)-1,+sel.slice(6,8))-new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()))/864e5);
-  if(diff!==0)throw new Error('API는 오늘~내일 자료만 제공합니다. 지난 날짜는 CSV 파일로 조회하세요.');
+  if(diff!==0&&!(diff===-1&&$('shift').value!=='day'))throw new Error('API는 오늘~내일 자료만 제공합니다. 지난 날짜는 CSV 파일로 조회하세요.');   // 어제 야간근무는 오늘 새벽분(자정~09시)은 API로 받고, 어제 저녁분은 드라이브 저장본으로 채움
   const out=[];
   for(let page=1;page<=10;page++){
     const url=`https://apis.data.go.kr/B551177/statusOfBaggageClaimDesk/getFltArrivalsBaggageClaimDesk?serviceKey=${key}&type=json&lang=K&searchDay=0&numOfRows=3000&pageNo=${page}`;
