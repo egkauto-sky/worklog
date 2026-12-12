@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-2100</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-2140</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -219,7 +219,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 try{$('autoq').checked=localStorage.getItem('worklog.autoq')!=='0'}catch(e){}$('autoq').addEventListener('change',()=>{try{localStorage.setItem('worklog.autoq',$('autoq').checked?'1':'0')}catch(e){}});
 $('deskclr').onclick=()=>setDesks([]);
 $('busyref').onclick=()=>{refreshBusy();$('busylist').textContent='불러오는 중...'};
-document.getElementById('vmode').value=localStorage.getItem('worklog.vmode')||'desk';document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem('worklog.vmode',document.getElementById('vmode').value)}catch(e){}draw()});
+document.getElementById('vmode').value=localStorage.getItem('worklog.vmode')||'desk';document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem('worklog.vmode',document.getElementById('vmode').value)}catch(e){}draw();const lb=document.getElementById('load');if(lb&&rows.length)lb.click()});
 ['term','team','worker','shift'].forEach(id=>{$(id).addEventListener('input',sumUpdate);$(id).addEventListener('change',sumUpdate)});
 $('load').onclick=async()=>{try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}};
 // ---- PC: 자료 폴더를 연결해 두면 파일이 바뀔 때마다 최신 내용을 다시 읽음 ----
@@ -282,10 +282,10 @@ async function collect(desksArg){
   }
   return {found,dg,rs};
 }
-async function driveRows(){
+async function driveRows(desksArg){
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok)return null;
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'get',head:HEAD,date:$('date').value,term:$('term').value,desks:deskList()})});
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'get',head:HEAD,date:$('date').value,term:$('term').value,desks:desksArg||deskList()})});
   const raw=await r.text();let j;try{j=JSON.parse(raw)}catch(e){throw new Error('응답 형식 이상')}
   if(!j.ok&&/저장할 내용이 없거나|예전 판/.test(j.error||''))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요');
   if(!j.ok)throw new Error(j.error||'오류');
@@ -294,8 +294,10 @@ async function driveRows(){
 }
 async function doLoad(){
   msg('조회 중...');
+  const wm=viewMode()==='worker',allD=wm?(DESKS[$('term').value]||deskList()):null,meW=($('worker').value||'').trim();   // 조회구분=작업자: 부착대 선택을 무시하고 터미널 전체에서 내 작업(기록·배정)만
+  if(wm)await loadPlan().catch(()=>{});
   let found=new Map(),dg={total:0,inwin:0,car:0,cars:new Set(),term:0},rs={label:'항공자료 없음'},cerr='';
-  try{({found,dg,rs}=await collect())}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;openWin('win-set')}
+  try{({found,dg,rs}=await collect(allD||undefined))}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;openWin('win-set')}
   let cancelled=0;const keep=new Map(rows.map(r=>[r.key,r])),fresh=[];
   for(const [key,d] of found){
     if(/결항|CNL/.test(d.remark||'')){cancelled++;keep.delete(key);continue}
@@ -304,34 +306,35 @@ async function doLoad(){
     fresh.push(p&&p.sel?{...p,...base}:{...base,sel:false,worker:'',start:'',end:'',seal:''});
   }
   let dn=0,dmsg='';
-  try{const dr=await driveRows();
+  try{const dr=await driveRows(allD||undefined);
     if(dr===null)dmsg=' / 드라이브 연동 미설정(기록 불러오지 않음)';
     else{const ix=n=>HEAD.indexOf(n),m=new Map(dr.filter(a=>a[ix('근무일자')]===$('date').value).map(a=>[a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('변경시간')],a]));
       for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.est));
-        if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.drv=true;dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.est))}}
+        if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.drv=true;r.dw=a[ix('작업자')]||'';dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.est))}}
       // 변경시간이 바뀌어 드라이브 줄과 키가 어긋난 경우: 같은 부착대·편명·도착시간이면 같은 편으로 보고 한 줄로 합침(기록이 있는 쪽 값 사용)
       for(const [k,o] of [...m]){const r=fresh.find(x=>!String(x.key).startsWith('drv|')&&x.desk===o[ix('부착대번호')]&&x.flight===o[ix('편명')]&&fmt(x.sch)===o[ix('도착시간')]);
         if(!r)continue;
         const has=!!(o[ix('작업시작')]||o[ix('작업종료')]||o[ix('씰번호')]);
-        if(has&&!(r.start||r.end||r.seal)){r.seal=o[ix('씰번호')];r.start=o[ix('작업시작')];r.end=o[ix('작업종료')];r.worker=o[ix('작업자')]||r.worker;r.drv=true;r.sel=false}
+        if(has&&!(r.start||r.end||r.seal)){r.seal=o[ix('씰번호')];r.start=o[ix('작업시작')];r.end=o[ix('작업종료')];r.worker=o[ix('작업자')]||r.worker;r.dw=o[ix('작업자')]||'';r.drv=true;r.sel=false}
         m.delete(k)}
       // 항공자료에 더는 없는 편(지난 날짜 등)도 드라이브 기록 그대로 보여줌 (같은 근무조만)
       const sh=$('shift').value==='day'?'주간':'야간',dd=$('date').value,raw=v=>{const q=/^(\d\d)\/(\d\d) (\d\d):(\d\d)$/.exec(v||'');if(!q)return '';let y=+dd.slice(0,4);const dm=+dd.slice(5,7);if(dm===12&&+q[1]===1)y++;if(dm===1&&+q[1]===12)y--;return ''+y+q[1]+q[2]+q[3]+q[4]};
       // 작업 기록이 없는 '예상 줄'인데 항공자료(FiDS)에는 이 부착대·편명·도착시간이 더는 없으면(캐로셀 변경·결항 등) 낡은 줄 → 숨기고 드라이브에서도 지움
       const stale=[];
-      if(!cerr&&found.size){const dl=new Set(deskList());for(const [k,o] of [...m]){if(o[ix('근무조')]!==sh||!dl.has(o[ix('부착대번호')]))continue;if(o[ix('작업시작')]||o[ix('작업종료')]||o[ix('씰번호')])continue;
+      if(!cerr&&found.size){const dl=new Set(allD||deskList());for(const [k,o] of [...m]){if(o[ix('근무조')]!==sh||!dl.has(o[ix('부착대번호')]))continue;if(o[ix('작업시작')]||o[ix('작업종료')]||o[ix('씰번호')])continue;
         const live=fresh.some(x=>!String(x.key).startsWith('drv|')&&x.desk===o[ix('부착대번호')]&&x.flight===o[ix('편명')]);
         if(!live||true){const still=[...found.values()].some(d=>d._desk===o[ix('부착대번호')]&&d.flightId===o[ix('편명')]&&fmt(d.scheduleDatetime)===o[ix('도착시간')]);if(!still){stale.push(o);m.delete(k)}}}}
       if(stale.length)dpost({head:HEAD,rows:[],del:stale}).catch(()=>{});
       for(const a of m.values()){if(a[ix('근무조')]!==sh)continue;
-        fresh.push({key:'drv|'+a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('변경시간')],flight:a[ix('편명')],sch:raw(a[ix('도착시간')]),est:raw(a[ix('변경시간')]),land:raw(a[ix('착륙시간')]),bagFirst:raw(a[ix('수하물투입시작')]),bagLast:raw(a[ix('수하물투입종료')]),car:a[ix('캐로셀')],term:a[ix('터미널코드')],desk:a[ix('부착대번호')],sel:false,seal:a[ix('씰번호')],start:a[ix('작업시작')],end:a[ix('작업종료')],worker:a[ix('작업자')]||$('worker').value.trim(),drv:true});dn++}}
+        fresh.push({key:'drv|'+a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('변경시간')],flight:a[ix('편명')],sch:raw(a[ix('도착시간')]),est:raw(a[ix('변경시간')]),land:raw(a[ix('착륙시간')]),bagFirst:raw(a[ix('수하물투입시작')]),bagLast:raw(a[ix('수하물투입종료')]),car:a[ix('캐로셀')],term:a[ix('터미널코드')],desk:a[ix('부착대번호')],sel:false,seal:a[ix('씰번호')],start:a[ix('작업시작')],end:a[ix('작업종료')],worker:a[ix('작업자')]||$('worker').value.trim(),dw:a[ix('작업자')]||'',drv:true});dn++}}
   }catch(e){dmsg=' / 드라이브 기록 조회 실패: '+e.message}
+  if(wm&&meW){for(let i=fresh.length-1;i>=0;i--){const r=fresh[i],p=planDB.get(r.key);const who=r.dw||(p&&p.worker)||'';if(who!==meW)fresh.splice(i,1)}}
   const lost=[...keep.values()].filter(r=>!String(r.key).startsWith('drv|')&&(r.start||r.end||r.seal));
   if(lost.length&&!confirm(`이번 조회 범위에 없는 편 ${lost.length}건에 입력한 내용이 있습니다. 목록에서 지울까요? (취소하면 조회하지 않음)`)){msg('조회를 취소했습니다.');return}
   for(const k in pend)delete pend[k];
   rows=fresh.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));
   draw();save();
-  loadSeals(deskList()).then(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()}).catch(()=>{});
+  loadSeals([...new Set(rows.map(r=>r.desk).concat(deskList()))]).then(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()}).catch(()=>{});
   if(!fresh.length&&cerr){msg(cerr+dmsg);return}
   if(!fresh.length){msg(`조회 결과 0편 — ${rs.label} 총 ${dg.total}행, 근무시간 안 ${dg.inwin}행, 캐로셀 일치 ${dg.car}행, 터미널 일치 ${dg.term}행. 근무시간 안의 캐로셀: ${[...dg.cars].sort((a,b)=>a-b).join(',')||'없음'}`);return}
   msg(`${fresh.length}편 조회됨 (${$('date').value} ${$('shift').value==='day'?'주간':'야간'}, ${rs.label})`+(cancelled?`, 결항 ${cancelled}편 제외`:'')+(dn?`, 드라이브 기록 ${dn}편 불러옴(선택 표시 없이 값만 표시, 수정하려면 체크)`:'')+(cerr&&dn?' (항공자료 조회 안 됨: '+cerr.slice(0,50)+' → 드라이브 기록만 표시)':'')+dmsg);
