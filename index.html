@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0030</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0050</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -319,9 +319,11 @@ async function doLoad(){
   let dn=0,dmsg='';
   try{const dr=await driveRows(allD||undefined);
     if(dr===null)dmsg=' / 드라이브 연동 미설정(기록 불러오지 않음)';
-    else{const ix=n=>HEAD.indexOf(n),sc=a=>(a[ix('작업시작')]?1:0)+(a[ix('작업종료')]?2:0)+(a[ix('씰번호')]?1:0),m=new Map(dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).map(a=>[a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')],a]));   // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
+    else{const ix=n=>HEAD.indexOf(n),sc=a=>(a[ix('작업시작')]?1:0)+(a[ix('작업종료')]?2:0)+(a[ix('씰번호')]?1:0),alts=new Map(),m=new Map();
+      dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).forEach(a=>{const k=a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')];if(m.has(k)){(alts.get(k)||alts.set(k,[]).get(k)).push(m.get(k))}m.set(k,a)});   // 같은 편의 예전 중복 줄(변경시간만 다름)은 alts에 보관 → 삭제할 때 함께 지움
+         // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
       for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.sch));
-        if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.drv=true;r.dw=a[ix('작업자')]||'';dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
+        if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
       // 부착대(캐로셀)가 바뀐 편: 예전 부착대에만 남은 작업 기록은 자동으로 옮기거나 지우지 않고, 새 부착대의 같은 편 줄에 '이전 부착대 기록'으로 붙여 보여줌 → 새 부착대 작업자가 확인 후 삭제 (예전 부착대에는 씰을 붙일 수 없으므로 씰이 있는 기록은 삭제 불가)
       if(!cerr&&found.size){
         for(const [k,o] of [...m]){if(!(o[ix('작업시작')]||o[ix('작업종료')]||o[ix('씰번호')]))continue;
@@ -553,10 +555,11 @@ async function gdelete(i){
   if(!url||!tok){alert('드라이브 연동 주소와 비밀번호가 필요합니다.');return}
   if(!confirm(`드라이브에서 이 기록을 삭제할까요?\n부착대 ${r.desk} / ${r.flight} / 변경 ${fmt(r.est)}\n(파일에서 이 줄이 지워집니다. 그날 첫 수정 전 상태는 백업 파일에 남습니다)`))return;
   try{
-    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'delete',head:HEAD,rows:[line(r).map(v=>String(v??''))]})});
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'delete',head:HEAD,rows:[line(r).map(v=>String(v??''))].concat((r.alt||[]).map(x=>x.map(v=>String(v??''))))})});
     const raw=await res.text();let j;try{j=JSON.parse(raw)}catch(e){alert('드라이브 응답 이상: '+raw.slice(0,100));return}
     if(!j.ok){alert(/저장할 내용이 없거나|예전 판/.test(j.error||'')?'Apps Script가 예전 버전입니다. 새 Code.gs를 배포하세요.':'삭제 오류: '+j.error);return}
     if(!j.files||!j.files.some(f=>f.removed>0)){alert('드라이브에서 해당 줄을 찾지 못했습니다(이미 지워졌거나 변경시간이 다름).')}
+    r.alt=[];
     if(String(r.key).startsWith('drv|'))rows.splice(i,1);else{r.sel=false;r.drv=false;r.seal=r.start=r.end=r.worker=''}
     for(const k in pend)delete pend[k];draw();save();
     msg('드라이브에서 삭제했습니다 '+hmNow()+(j.files&&j.files[0]&&j.files[0].backup?' (백업: '+j.files[0].backup+')':''));
