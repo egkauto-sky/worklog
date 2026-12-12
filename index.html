@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1600</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1700</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -822,7 +822,7 @@ function autoPlan(inp){
   // 작업구간: 변경시간(없으면 예정시간)-10분 ~ (수하물 마지막 투입+20분, 없으면 편명별 이동평균, 그것도 없으면 기본값)
   const ivl=f=>{const s=absMin(f.est||f.sch);let e=f.bagLast?absMin(f.bagLast)+DUR_ADD:(DD[f.flight]?s+DD[f.flight].m:s+cfg.dur);if(e<=s)e=s+cfg.dur;return [s,e]};
   const gk=f=>f.flight+'|'+(f.est||f.sch),cnt=new Set();   // 같은 편이 A·B 두 호기에 도착하면 한 작업(한 사람이 두 호기 함께)으로 계산
-  const addBusy=(w,f,s,e)=>{const k=gk(f)+'|'+w.name;if(cnt.has(k))return;cnt.add(k);w.load+=e-s;w.busy.push([s,e])};
+  const addBusy=(w,f,s,e)=>{const k=gk(f)+'|'+w.name;if(cnt.has(k)){const b0=w.busy.find(x=>x[3]===k);if(b0)b0[2].push(f.desk);return}cnt.add(k);w.load+=e-s;w.busy.push([s,e,[f.desk],k])};
   const out=[],todo=[];
   flights.forEach(f=>{
     const [s,e]=ivl(f),fw=f.actual||'';
@@ -849,16 +849,30 @@ function autoPlan(inp){
   const adjOf=(w,ts)=>Math.min(...ts.flatMap(x=>[...w.desks].map(d=>deskDist(d,x.f.desk))),999);
   const give=(ts,w,why)=>{addBusy(w,ts[0].f,ts[0].s,ts[0].e);ts.forEach(x=>out.push({f:x.f,worker:w.name,reason:why}))};
   // 1차: 근무현황의 부착대 배치(결근·연차 반영된 출근자)대로 본인 부착대 편을 먼저 모두 배정 — 이래야 다른 호기 대체 때 이 사람의 본인 편 시간이 남아 있음
-  G.forEach(ts=>{
+  const p1=ts=>{
     const t=ts[0],c=[...byName.values()].filter(w=>valid(w,t.s,t.e)&&hnOf(w,ts)>0);
     if(!c.length){later.push(ts);return}
     c.sort((a,b)=>hnOf(b,ts)-hnOf(a,ts)||adjOf(a,ts)-adjOf(b,ts)||a.load-b.load||a.name.localeCompare(b.name,'ko'));
     give(ts,c[0],hnOf(c[0],ts)<ts.length?'부착대 배정자(일부 호기)':'부착대 배정자');
+  };
+  G.forEach(ts=>{
+    // 한 사람이 그 편의 모든 호기를 본인 부착대로 갖고 있으면 한 작업으로 묶음, 아니면 호기마다 그 호기 담당자에게(예: 14A 담당·14B 담당이 다른 경우)
+    if(ts.length>1&&![...byName.values()].some(w=>valid(w,ts[0].s,ts[0].e)&&hnOf(w,ts)===ts.length)){ts.forEach(x=>p1([x]));return}
+    p1(ts);
   });
   // 2차: 담당자가 없는(결근·연차·미배치) 호기 — 그 시간에 일이 없는 근무자 중 당일 작업 총량 적은 순 → 인접호기 순 (본인 고정호기 기준은 적용하지 않음)
   later.forEach(ts=>{
     const t=ts[0],f=t.f,c=[...byName.values()].filter(w=>valid(w,t.s,t.e));
-    if(!c.length){ts.forEach(x=>out.push({f:x.f,worker:'',reason:'배정 가능 인원 없음(출근·시간·총량 확인)'}));return}
+    if(!c.length){
+      // 3차: 미배정을 남기지 않음 — 근무시간 안의 근무자 중 같은 시간에 하는 일이 가장 적고, 그 일이 인접호기인 사람이 복수작업(동시 작업)
+      const all=[...byName.values()].filter(w=>w.present);let pool=all.filter(w=>w.inMin<t.e&&t.e<=w.outMin),tag='';
+      if(!pool.length){pool=all;tag=' · 근무시간 밖(확인 필요)'}
+      if(!pool.length){ts.forEach(x=>out.push({f:x.f,worker:'',reason:'배정 불가: 출근 가능 인원 없음'}));return}
+      const ov=w=>w.busy.filter(([x,y])=>t.s<y&&x<t.e),near=w=>{const ds=ov(w).flatMap(x=>x[2]).concat([...w.desks]);return Math.min(...ds.flatMap(d=>ts.map(y=>deskDist(d,y.f.desk))),999)};
+      const tier=w=>near(w)<=4&&ov(w).length<3?0:1;   // 인접(호기번호 2 이내)이고 동시작업 3건 미만이면 우선
+      pool.sort((a,b)=>tier(a)-tier(b)||(tier(a)===0?near(a)-near(b)||ov(a).length-ov(b).length:ov(a).length-ov(b).length||near(a)-near(b))||a.load-b.load||a.name.localeCompare(b.name,'ko'));
+      const w=pool[0],n=ov(w).length,nd=ov(w).flatMap(x=>x[2])[0]||'-';
+      addBusy(w,f,t.s,t.e);ts.forEach(x=>out.push({f:x.f,worker:w.name,reason:`복수작업(동시 ${n+1}건·인접 ${nd})${tag}`,multi:true}));return}
     c.sort((a,b)=>a.load-b.load||adjOf(a,ts)-adjOf(b,ts)||a.name.localeCompare(b.name,'ko'));
     const w=c[0],before=w.load;
     give(ts,w,`담당자 없음→작업량 ${(before/60).toFixed(1)}h·인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}`);
@@ -1161,7 +1175,7 @@ document.addEventListener('click',async e=>{
     await attWrite(ds.map(d=>[d,'결근',k,'','',w]),`${k} ${ds.length}일 신청 완료`);return}
   if(id==='attcancel'){
     if(!confirm(attSel+' 결근 신청을 취소할까요?'))return;
-    try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'결근'}]});await attLoad(attY,true);renderAtt();msg('신청 취소: '+attSel)}catch(err){msg('취소 실패: '+err.message)}return}
+    try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'결근'}]});await attLoad(attY,true);renderAtt();msg('신청 취소: '+attSel);rosterDB={};if(autoCfg.on)setTimeout(()=>{autoRun('full',true,{}).then(r=>autoNote(r,'근태 취소 재배정')).catch(()=>{})},800)}catch(err){msg('취소 실패: '+err.message)}return}
   if(id==='attset'){
     const v=prompt('올해('+attY+') 총 연차 일수',attNum(o.total));if(v===null)return;
     if(!/^\d+(\.5)?$/.test(v.trim())){msg('숫자(예: 15, 16.5)로 입력하세요');return}
