@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1700</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1900</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -926,6 +926,7 @@ async function autoRun(mode,apply,why){
     const d=new Date(),isToday=$('date').value===d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
     const nowMin=isToday?Math.round((Date.now()-dayStart())/60000):(def.in-30);
     const res=autoPlan({flights,workers,cfg:autoCfg,mode,nowMin,dirtyWorkers:dirty.dw,dirtyDesks:dirty.dd});
+    res.stale=flights.filter(f=>(f.started||f.actual)&&f.plan&&!f.lock).map(f=>f.key);   // 이미 작업 기록이 있는 편의 옛 배정(예: 다른 사람 이름)은 정리
     autoWorkers=workers;autoPreview={res,mode,why,nowMin,dirty};
     if(apply){await autoApply(res,why);dirty.commit()}
     return autoPreview;
@@ -939,6 +940,7 @@ async function autoApply(res,why){
     if(!it.worker){if(it.lock){rows.push([date,t,sh,p[0],p[1],it.f.est||it.f.sch,p[2],'','고정(미배정)','Y','수동',at])}else if(planDB.has(it.f.key))drop.push(k);return}
     rows.push([date,t,sh,p[0],p[1],it.f.est||it.f.sch,p[2],it.worker,it.reason,it.lock?'Y':'N',it.lock?'수동':'자동',at]);
   });
+  (res.stale||[]).forEach(key=>{const p=String(key).split('|'),k=[date,t,sh,p[0],p[1],p[2]].join('|');if(!drop.includes(k))drop.push(k)});
   if(why&&why.slot){rows.push([date,t,sh,'@RUN',why.slot,'','','',why.label||'정기','N','자동',at])}
   if(rows.length||drop.length)await dpost({action:'plan_put',rows,drop});
   await autoDriveWrite(res.items);
