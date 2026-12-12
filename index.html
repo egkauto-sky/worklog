@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1930</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-2000</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -314,6 +314,12 @@ async function doLoad(){
         m.delete(k)}
       // 항공자료에 더는 없는 편(지난 날짜 등)도 드라이브 기록 그대로 보여줌 (같은 근무조만)
       const sh=$('shift').value==='day'?'주간':'야간',dd=$('date').value,raw=v=>{const q=/^(\d\d)\/(\d\d) (\d\d):(\d\d)$/.exec(v||'');if(!q)return '';let y=+dd.slice(0,4);const dm=+dd.slice(5,7);if(dm===12&&+q[1]===1)y++;if(dm===1&&+q[1]===12)y--;return ''+y+q[1]+q[2]+q[3]+q[4]};
+      // 작업 기록이 없는 '예상 줄'인데 항공자료(FiDS)에는 이 부착대·편명·도착시간이 더는 없으면(캐로셀 변경·결항 등) 낡은 줄 → 숨기고 드라이브에서도 지움
+      const stale=[];
+      if(!cerr&&found.size){const dl=new Set(deskList());for(const [k,o] of [...m]){if(o[ix('근무조')]!==sh||!dl.has(o[ix('부착대번호')]))continue;if(o[ix('작업시작')]||o[ix('작업종료')]||o[ix('씰번호')])continue;
+        const live=fresh.some(x=>!String(x.key).startsWith('drv|')&&x.desk===o[ix('부착대번호')]&&x.flight===o[ix('편명')]);
+        if(!live||true){const still=[...found.values()].some(d=>d._desk===o[ix('부착대번호')]&&d.flightId===o[ix('편명')]&&fmt(d.scheduleDatetime)===o[ix('도착시간')]);if(!still){stale.push(o);m.delete(k)}}}}
+      if(stale.length)dpost({head:HEAD,rows:[],del:stale}).catch(()=>{});
       for(const a of m.values()){if(a[ix('근무조')]!==sh)continue;
         fresh.push({key:'drv|'+a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('변경시간')],flight:a[ix('편명')],sch:raw(a[ix('도착시간')]),est:raw(a[ix('변경시간')]),land:raw(a[ix('착륙시간')]),bagFirst:raw(a[ix('수하물투입시작')]),bagLast:raw(a[ix('수하물투입종료')]),car:a[ix('캐로셀')],term:a[ix('터미널코드')],desk:a[ix('부착대번호')],sel:false,seal:a[ix('씰번호')],start:a[ix('작업시작')],end:a[ix('작업종료')],worker:a[ix('작업자')]||$('worker').value.trim(),drv:true});dn++}}
   }catch(e){dmsg=' / 드라이브 기록 조회 실패: '+e.message}
