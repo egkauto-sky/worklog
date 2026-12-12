@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-2140</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-2200</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -143,6 +143,11 @@ function grouped(cell){
   const nm={all:'전체',wait:'작업대기',work:'작업시작',done:'작업종료'};
   document.querySelectorAll('#fltbar [data-flt]').forEach(b=>{b.textContent=nm[b.dataset.flt]+' '+c[b.dataset.flt];b.classList.toggle('on',b.dataset.flt===flt)});
   renderDesks();
+  {const hm=v=>{const q=/^(\d{1,2}):(\d{2})$/.exec(String(v||'').trim());return q?(+q[1])*60+(+q[2]):null};const n=new Date(),nowM=n.getHours()*60+n.getMinutes();
+    let tot=0,nd=0,nw=0;rows.forEach(r=>{if(!mineOk(r)||!(flt==='all'||stOf(r)===flt))return;const s0=hm(r.start);if(s0===null)return;const e0=hm(r.end);
+      if(e0!==null){let d=e0-s0;if(d<0)d+=1440;tot+=d;nd++}else{let d=nowM-s0;if(d<0)d+=1440;if(d<600){tot+=d;nw++}}});
+    let el=document.getElementById('wtime');if(!el){const fb=document.getElementById('fltbar');if(fb){el=document.createElement('div');el.id='wtime';el.style.cssText='margin:4px 0;font-size:13px;color:#333;font-weight:bold';fb.after(el)}}
+    if(el){const f=m=>(m>=60?Math.floor(m/60)+'시간 ':'')+(m%60)+'분';el.textContent='⏱ '+nm[flt]+' 작업시간 '+(nd+nw?f(tot)+' (종료 '+nd+'편'+(nw?' + 진행중 '+nw+'편 현재까지':'')+(nd?' · 평균 '+Math.round((tot)/(nd+nw))+'분/편':'')+')':'기록 없음')}}
   return rows.map((r,i)=>(flt==='all'||stOf(r)===flt)&&mineOk(r)?cell(r,i):'').join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-flt]');if(!b)return;flt=b.dataset.flt;draw()});
