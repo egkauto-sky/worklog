@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0110</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0120</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -324,10 +324,10 @@ async function doLoad(){
          // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
       for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.sch));
         if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
-      // 같은 편(부착대·편명·도착시간)의 중복 줄 정리: 기록이 있는(또는 가장 많은) 줄 하나만 남기고, 내용 없는 예상 줄은 삭제. 한 요청에서 '삭제 → 남길 줄 저장' 순서라 서버가 예전 방식(변경시간 키)이든 새 방식(도착시간 키)이든 남길 줄은 그대로 유지됨
+      // 같은 편(부착대·편명·도착시간)의 중복 줄 정리: 기록이 가장 많은 줄 하나만 남기고, 내용 없는 줄·종료/씰 없이 시작만 있는 옛 줄은 삭제. 한 요청에서 '삭제 → 남길 줄 저장' 순서라 서버가 예전 방식(변경시간 키)이든 새 방식(도착시간 키)이든 남길 줄은 그대로 유지됨
       {const keepRows=[],delRows=[];
         for(const r of fresh){if(!r.alt||r.alt.length<2)continue;const main=r.alt[r.alt.length-1];
-          const empties=r.alt.slice(0,-1).filter(x=>!(x[ix('작업시작')]||x[ix('작업종료')]||x[ix('씰번호')]));
+          const mS=main[ix('작업시작')],empties=r.alt.slice(0,-1).filter(x=>!x[ix('씰번호')]&&!x[ix('작업종료')]&&(!x[ix('작업시작')]||mS));   // 내용 없는 줄, 또는 시작만 있고 종료·씰이 없는 옛 줄(남길 줄에 이미 시작 기록이 있을 때)
           if(empties.length){keepRows.push(main.map(v=>String(v??'')));delRows.push(...empties.map(x=>x.map(v=>String(v??''))))}}
         if(delRows.length)dpost({head:HEAD,rows:keepRows,del:delRows}).then(()=>msg(`드라이브 중복 ${delRows.length}줄 정리`)).catch(()=>{})}
       // 부착대(캐로셀)가 바뀐 편: 예전 부착대에만 남은 작업 기록은 자동으로 옮기거나 지우지 않고, 새 부착대의 같은 편 줄에 '이전 부착대 기록'으로 붙여 보여줌 → 새 부착대 작업자가 확인 후 삭제 (예전 부착대에는 씰을 붙일 수 없으므로 씰이 있는 기록은 삭제 불가)
