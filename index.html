@@ -21,6 +21,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 .card{background:#fff;border:2px solid #ccc;border-radius:10px;padding:10px;margin:8px 0}
 .card.on{border-color:#e0a800;background:#fff9e0}
 .card.work{border-color:#e0a800;background:#ffe14d}
+.card.late{border-color:#dc2626;background:#fecaca}
 .card .top{display:flex;align-items:center;gap:10px}
 .card .top b{font-size:20px}
 .card .top input{width:28px;height:28px;padding:0}
@@ -36,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0120</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0130</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -135,7 +136,8 @@ const DESKS={
 const dnum=x=>Number((String(x).match(/\d+/)||[])[0]);
 let flt='all';
 // 작업대기: 변경시간이 (현재-20분)보다 늦고 작업시작 전 / 작업시작: 시작은 있고 종료 없음 / 작업종료: 종료 있음
-const stOf=r=>{if(r.end)return 'done';if(r.start)return 'work';const t=r.est||r.sch;if(t&&toDate(t).getTime()>Date.now()-20*60000)return 'wait';return 'miss'};
+const lateOf=r=>!r.start&&!r.end&&!!r.bagLast;   // 수하물 투입이 끝났는데 작업시작이 없는 편 → 작업대기에 포함하고 색으로 구분
+const stOf=r=>{if(r.end)return 'done';if(r.start)return 'work';if(r.bagLast)return 'wait';const t=r.est||r.sch;if(t&&toDate(t).getTime()>Date.now()-20*60000)return 'wait';return 'miss'};
 function viewMode(){const e=document.getElementById('vmode');return e?e.value:'desk'}
 function mineOk(r){if(viewMode()!=='worker')return true;const me=($('worker').value||'').trim();if(!me)return true;const p=(typeof planDB!=='undefined')?planDB.get(r.key):null;return (r.worker||'').trim()===me||(!r.worker&&p&&p.worker===me)}
 function grouped(cell){
@@ -1250,7 +1252,7 @@ $('body').addEventListener('click',e=>{const g=e.target.closest('[data-tog]');if
 function draw(){
   $('body').innerHTML=grouped((r,i)=>{const dis=r.sel?'':'disabled',open=r.sel||openCards.has(r.key);
     const t=(k,l)=>`<div class="row"><input data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${l=='시작'?'작업시작':'작업종료'} 시:분" ${dis}><button data-i="${i}" data-now="${k}" ${dis}>${l}</button></div>`;
-    return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span><button type="button" class="tg" data-tog="${i}">${open?'▲ 접기':'▼ 펼치기'}</button></div>
+    return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}${lateOf(r)?' late':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span><button type="button" class="tg" data-tog="${i}">${open?'▲ 접기':'▼ 펼치기'}</button></div>
 <div class="sum">변경 ${fmt(r.est)||'-'} · 시작 ${esc(r.start)||'-'} · 종료 ${esc(r.end)||'-'}${r.worker?' · '+esc(r.worker):''}${r.seal?' · 씰 '+r.seal.split(/[,\s]+/).filter(Boolean).length+'개':''}</div>
 <div class="cb" ${open?'':'hidden'}><div class="times">도착 ${fmt(r.sch)} / 변경 ${fmt(r.est)} / 착륙 ${fmt(r.land)||'-'}<br>수하물투입 시작 ${fmt(r.bagFirst)||'-'} / <b>종료 ${fmt(r.bagLast)||'-'}</b></div>
 <div>${chips(i)}</div><div class="row3"><input class="seal" data-i="${i}" data-k="seal" value="${esc(pend[i]||'')}" placeholder="씰번호 직접 입력" ${dis}><button data-addseal="${i}" ${dis}>추가</button><button data-scan="${i}" ${dis}>📷 스캔</button></div>
