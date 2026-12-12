@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1200</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-1545</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="자동배정"><span>🤖</span><small>배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -843,17 +843,25 @@ function autoPlan(inp){
     rest.push(t);
   });
   const groups=new Map();rest.forEach(t=>{const k=gk(t.f);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
-  [...groups.values()].sort((a,b)=>a[0].s-b[0].s).forEach(ts=>{
-    const t=ts[0],f=t.f,cands=[...byName.values()].filter(w=>valid(w,t.s,t.e));
-    if(!cands.length){ts.forEach(x=>out.push({f:x.f,worker:'',reason:'배정 가능 인원 없음(출근·시간·총량 확인)'}));return}
-    const fds=ts.map(x=>String(x.f.desk).replace(/\([^)]*\)/g,'').toUpperCase());
-    const hn=w=>fds.filter(d=>[...w.desks].some(x=>x.toUpperCase()===d)).length;   // 본인 부착대로 가진 호기 수
-    const adj=w=>Math.min(...ts.flatMap(x=>[...w.desks].map(d=>deskDist(d,x.f.desk))),999);
-    cands.sort((a,b)=>hn(b)-hn(a)||adj(a)-adj(b)||a.load-b.load||a.name.localeCompare(b.name,'ko'));   // 본인 부착대(복수호기) > 인접호기 > 작업시간 총량
-    const w=cands[0],h=hn(w)>0,before=w.load;
-    addBusy(w,f,t.s,t.e);
-    const why=h?(hn(w)<ts.length?'부착대 배정자(일부 호기)':'부착대 배정자'):`인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}·작업량 ${(before/60).toFixed(1)}h`;
-    ts.forEach(x=>out.push({f:x.f,worker:w.name,reason:why}));
+  const G=[...groups.values()].sort((a,b)=>a[0].s-b[0].s),later=[];
+  const fdsOf=ts=>ts.map(x=>String(x.f.desk).replace(/\([^)]*\)/g,'').toUpperCase());
+  const hnOf=(w,ts)=>fdsOf(ts).filter(d=>[...w.desks].some(x=>x.toUpperCase()===d)).length;   // 본인 부착대로 가진 호기 수
+  const adjOf=(w,ts)=>Math.min(...ts.flatMap(x=>[...w.desks].map(d=>deskDist(d,x.f.desk))),999);
+  const give=(ts,w,why)=>{addBusy(w,ts[0].f,ts[0].s,ts[0].e);ts.forEach(x=>out.push({f:x.f,worker:w.name,reason:why}))};
+  // 1차: 근무현황의 부착대 배치(결근·연차 반영된 출근자)대로 본인 부착대 편을 먼저 모두 배정 — 이래야 다른 호기 대체 때 이 사람의 본인 편 시간이 남아 있음
+  G.forEach(ts=>{
+    const t=ts[0],c=[...byName.values()].filter(w=>valid(w,t.s,t.e)&&hnOf(w,ts)>0);
+    if(!c.length){later.push(ts);return}
+    c.sort((a,b)=>hnOf(b,ts)-hnOf(a,ts)||adjOf(a,ts)-adjOf(b,ts)||a.load-b.load||a.name.localeCompare(b.name,'ko'));
+    give(ts,c[0],hnOf(c[0],ts)<ts.length?'부착대 배정자(일부 호기)':'부착대 배정자');
+  });
+  // 2차: 담당자가 없는(결근·연차·미배치) 호기 — 그 시간에 일이 없는 근무자 중 당일 작업 총량 적은 순 → 인접호기 순 (본인 고정호기 기준은 적용하지 않음)
+  later.forEach(ts=>{
+    const t=ts[0],f=t.f,c=[...byName.values()].filter(w=>valid(w,t.s,t.e));
+    if(!c.length){ts.forEach(x=>out.push({f:x.f,worker:'',reason:'배정 가능 인원 없음(출근·시간·총량 확인)'}));return}
+    c.sort((a,b)=>a.load-b.load||adjOf(a,ts)-adjOf(b,ts)||a.name.localeCompare(b.name,'ko'));
+    const w=c[0],before=w.load;
+    give(ts,w,`담당자 없음→작업량 ${(before/60).toFixed(1)}h·인접 ${[...w.desks].sort((a,b)=>deskDist(a,f.desk)-deskDist(b,f.desk))[0]||'-'}`);
   });
   out.sort((a,b)=>absMin(a.f.est||a.f.sch)-absMin(b.f.est||b.f.sch));
   return {items:out,load:[...byName.values()].map(w=>({name:w.name,load:w.load,cap:w.cap,present:w.present}))};
@@ -861,6 +869,7 @@ function autoPlan(inp){
 // ---- 자료 모으기 ----
 const autoTermCode=()=>TERM_CODE[$('term').value];
 async function autoWorkersNow(){
+  delete rosterDB[$('date').value];   // 연차·반차·근무현황 변경이 바로 반영되도록 매번 새로 읽음
   await loadRoster($('date').value);
   const t=autoTermCode(),st=autoShiftName(),def=SHIFT_DEF(),mv=new Map();
   planDB.forEach(p=>{if(String(p.flight||'').startsWith('@MOVE:')){const n=p.flight.slice(6),o=mv.get(n);if(!o||(p.at||'')>=(o.at||''))mv.set(n,p)}});
@@ -962,8 +971,9 @@ async function autoTick(){
     const [workers,flights]=await Promise.all([autoWorkersNow(),autoFlights()]);
     const h=flights.map(f=>f.key+f.est).join(',')+'#'+workers.map(w=>w.name+[...w.desks].sort().join('/')+w.present).join(',');
     if(h===autoLastHash)return;
-    const first=autoLastHash==='';autoLastHash=h;if(first)return;   // 처음 본 상태는 기준만 저장
-    const r=await autoRun('dirty',true,{});autoNote(r,'변경 감지 재배정');
+    const first=autoLastHash==='',prevW=(autoLastHash.split('#')[1]||'');autoLastHash=h;if(first)return;   // 처음 본 상태는 기준만 저장
+    const rosterChanged=h.split('#')[1]!==prevW;   // 근무자 배치·결근이 바뀌면 처음부터 다시 배정(고정 제외)
+    const r=await autoRun(rosterChanged?'full':'dirty',true,{});autoNote(r,rosterChanged?'근무자 배치 변경 → 전체 재배정':'변경 감지 재배정');
   }catch(e){autoMsgTxt='자동배정 오류: '+e.message;autoRender()}
 }
 function autoNote(r,label){if(!r)return;const n=r.res.items.filter(x=>x.worker).length,u=r.res.items.filter(x=>!x.worker).length;autoMsgTxt=`${label} ${hmNow()} — 배정 ${n}편${u?`, 미배정 ${u}편`:''}`;try{msg('🤖 '+autoMsgTxt)}catch(e){}autoRender()}
@@ -1014,7 +1024,7 @@ document.addEventListener('click',async e=>{
     else if(id==='automvgo'){const n=$('automv').value,spec=$('automvd').value.trim();if(!n||!spec){autoMsgTxt='근무자와 새 부착대를 입력하세요';autoRender();return}
       const t=$('term').value,sh=autoShiftName(),date=$('date').value;
       await dpost({action:'plan_put',rows:[[date,t,sh,'@MOVE:'+n,'','',spec,'','호기이동','N','수동',hmNow()]]});
-      await loadPlan();autoWorkers=await autoWorkersNow();const r=await autoRun('dirty',true,{});autoNote(r,`호기이동(${n} → ${spec}) 재배정`)}
+      await loadPlan();autoWorkers=await autoWorkersNow();const r=await autoRun('full',true,{});autoNote(r,`호기이동(${n} → ${spec}) 전체 재배정`)}
   }catch(err){autoMsgTxt='오류: '+err.message;autoRender()}
 });
 
@@ -1121,7 +1131,7 @@ function renderAtt(){
 <div class="attrow">결근신청 <select id="atk">${ATT_KINDS.map(k=>`<option${l&&l.kind===k?' selected':''}>${k}</option>`).join('')}</select> ~ <input type="date" id="ate" value="${attSel}"> <input id="atw" placeholder="사유(선택)" value="${esc(l?l.why:'')}" style="flex:1;min-width:90px"><button type="button" id="attreq">신청</button>${l?'<button type="button" id="attcancel">신청 취소</button>':''}</div></div>`;
 }
 async function attWrite(rows,okMsg){
-  try{await dpost({action:'att_put',name:attName(),rows});const ys=[...new Set(rows.map(r=>+r[0].slice(0,4)))];for(const y of ys)await attLoad(y,true);renderAtt();msg(okMsg)}
+  try{await dpost({action:'att_put',name:attName(),rows});const ys=[...new Set(rows.map(r=>+r[0].slice(0,4)))];for(const y of ys)await attLoad(y,true);renderAtt();msg(okMsg);rosterDB={};if(autoCfg.on)setTimeout(()=>{autoRun('dirty',true,{}).then(r=>autoNote(r,'근태 변경 재배정')).catch(()=>{})},800)}
   catch(e){msg('근태 저장 실패: '+e.message)}
 }
 document.addEventListener('click',async e=>{
