@@ -36,7 +36,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1212-2200</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0030</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -151,6 +151,12 @@ function grouped(cell){
   return rows.map((r,i)=>(flt==='all'||stOf(r)===flt)&&mineOk(r)?cell(r,i):'').join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-flt]');if(!b)return;flt=b.dataset.flt;draw()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-prevdel]');if(!b)return;
+  const r=rows[+b.dataset.prevdel],o=r&&r.prev&&r.prev[+b.dataset.j];if(!o)return;const ix=n=>HEAD.indexOf(n);
+  if(o[ix('씰번호')]){alert('씰번호가 기록된 줄은 삭제할 수 없습니다. 먼저 확인하세요.');return}
+  if(!confirm(`부착대가 바뀐 편의 예전 기록을 삭제할까요?\n편명 ${o[ix('편명')]} / 예전 부착대 ${o[ix('부착대번호')]} / 시작 ${o[ix('작업시작')]||'-'} 종료 ${o[ix('작업종료')]||'-'} / 작업자 ${o[ix('작업자')]||'-'}\n(새 부착대 ${r.desk} 줄은 그대로 둡니다)`))return;
+  try{await dpost({head:HEAD,rows:[],del:[o]});r.prev=r.prev.filter(x=>x!==o);if(!r.prev.length)delete r.prev;draw();msg(`예전 부착대 ${o[ix('부착대번호')]} 기록 삭제: ${o[ix('편명')]}`)}catch(err){msg('삭제 실패: '+err.message)}
+});
 setInterval(()=>{const a=document.activeElement;if(flt==='wait'&&!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()},60000);
 const deskList=()=>$('desk').value.split(',').map(x=>x.trim()).filter(Boolean);
 function setDesks(a){$('desk').value=a.join(',');$('car').value=[...new Set(a.map(dnum))].join(',');renderDesks();save()}
@@ -313,15 +319,15 @@ async function doLoad(){
   let dn=0,dmsg='';
   try{const dr=await driveRows(allD||undefined);
     if(dr===null)dmsg=' / 드라이브 연동 미설정(기록 불러오지 않음)';
-    else{const ix=n=>HEAD.indexOf(n),m=new Map(dr.filter(a=>a[ix('근무일자')]===$('date').value).map(a=>[a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('변경시간')],a]));
-      for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.est));
-        if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.drv=true;r.dw=a[ix('작업자')]||'';dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.est))}}
-      // 변경시간이 바뀌어 드라이브 줄과 키가 어긋난 경우: 같은 부착대·편명·도착시간이면 같은 편으로 보고 한 줄로 합침(기록이 있는 쪽 값 사용)
-      for(const [k,o] of [...m]){const r=fresh.find(x=>!String(x.key).startsWith('drv|')&&x.desk===o[ix('부착대번호')]&&x.flight===o[ix('편명')]&&fmt(x.sch)===o[ix('도착시간')]);
-        if(!r)continue;
-        const has=!!(o[ix('작업시작')]||o[ix('작업종료')]||o[ix('씰번호')]);
-        if(has&&!(r.start||r.end||r.seal)){r.seal=o[ix('씰번호')];r.start=o[ix('작업시작')];r.end=o[ix('작업종료')];r.worker=o[ix('작업자')]||r.worker;r.dw=o[ix('작업자')]||'';r.drv=true;r.sel=false}
-        m.delete(k)}
+    else{const ix=n=>HEAD.indexOf(n),sc=a=>(a[ix('작업시작')]?1:0)+(a[ix('작업종료')]?2:0)+(a[ix('씰번호')]?1:0),m=new Map(dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).map(a=>[a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')],a]));   // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
+      for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.sch));
+        if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.drv=true;r.dw=a[ix('작업자')]||'';dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
+      // 부착대(캐로셀)가 바뀐 편: 예전 부착대에만 남은 작업 기록은 자동으로 옮기거나 지우지 않고, 새 부착대의 같은 편 줄에 '이전 부착대 기록'으로 붙여 보여줌 → 새 부착대 작업자가 확인 후 삭제 (예전 부착대에는 씰을 붙일 수 없으므로 씰이 있는 기록은 삭제 불가)
+      if(!cerr&&found.size){
+        for(const [k,o] of [...m]){if(!(o[ix('작업시작')]||o[ix('작업종료')]||o[ix('씰번호')]))continue;
+          const same=fresh.filter(x=>!String(x.key).startsWith('drv|')&&x.flight===o[ix('편명')]&&fmt(x.sch)===o[ix('도착시간')]);
+          if(!same.length||same.some(x=>x.desk===o[ix('부착대번호')]))continue;
+          same.forEach(r=>{(r.prev=r.prev||[]).push(o)});m.delete(k)}}
       // 항공자료에 더는 없는 편(지난 날짜 등)도 드라이브 기록 그대로 보여줌 (같은 근무조만)
       const sh=$('shift').value==='day'?'주간':'야간',dd=$('date').value,raw=v=>{const q=/^(\d\d)\/(\d\d) (\d\d):(\d\d)$/.exec(v||'');if(!q)return '';let y=+dd.slice(0,4);const dm=+dd.slice(5,7);if(dm===12&&+q[1]===1)y++;if(dm===1&&+q[1]===12)y--;return ''+y+q[1]+q[2]+q[3]+q[4]};
       // 작업 기록이 없는 '예상 줄'인데 항공자료(FiDS)에는 이 부착대·편명·도착시간이 더는 없으면(캐로셀 변경·결항 등) 낡은 줄 → 숨기고 드라이브에서도 지움
@@ -331,7 +337,7 @@ async function doLoad(){
         if(!live||true){const still=[...found.values()].some(d=>d._desk===o[ix('부착대번호')]&&d.flightId===o[ix('편명')]&&fmt(d.scheduleDatetime)===o[ix('도착시간')]);if(!still){stale.push(o);m.delete(k)}}}}
       if(stale.length)dpost({head:HEAD,rows:[],del:stale}).catch(()=>{});
       for(const a of m.values()){if(a[ix('근무조')]!==sh)continue;
-        fresh.push({key:'drv|'+a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('변경시간')],flight:a[ix('편명')],sch:raw(a[ix('도착시간')]),est:raw(a[ix('변경시간')]),land:raw(a[ix('착륙시간')]),bagFirst:raw(a[ix('수하물투입시작')]),bagLast:raw(a[ix('수하물투입종료')]),car:a[ix('캐로셀')],term:a[ix('터미널코드')],desk:a[ix('부착대번호')],sel:false,seal:a[ix('씰번호')],start:a[ix('작업시작')],end:a[ix('작업종료')],worker:a[ix('작업자')]||$('worker').value.trim(),dw:a[ix('작업자')]||'',drv:true});dn++}}
+        fresh.push({key:'drv|'+a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')],flight:a[ix('편명')],sch:raw(a[ix('도착시간')]),est:raw(a[ix('변경시간')]),land:raw(a[ix('착륙시간')]),bagFirst:raw(a[ix('수하물투입시작')]),bagLast:raw(a[ix('수하물투입종료')]),car:a[ix('캐로셀')],term:a[ix('터미널코드')],desk:a[ix('부착대번호')],sel:false,seal:a[ix('씰번호')],start:a[ix('작업시작')],end:a[ix('작업종료')],worker:a[ix('작업자')]||$('worker').value.trim(),dw:a[ix('작업자')]||'',drv:true});dn++}}
   }catch(e){dmsg=' / 드라이브 기록 조회 실패: '+e.message}
   if(wm&&meW){for(let i=fresh.length-1;i>=0;i--){const r=fresh[i],p=planDB.get(r.key);const who=r.dw||(p&&p.worker)||'';if(who!==meW)fresh.splice(i,1)}}
   const lost=[...keep.values()].filter(r=>!String(r.key).startsWith('drv|')&&(r.start||r.end||r.seal));
@@ -348,7 +354,8 @@ async function doLoad(){
 const CHG={est:'변경시간',land:'착륙',bagFirst:'수하물시작',bagLast:'수하물종료',car:'캐로셀',term:'터미널'};
 const planDB=new Map();
 const planBadge=r=>{const p=planDB.get(r.key);if(!p||!p.worker)return '';const me=p.worker===($('worker').value||'').trim();return `<span class="badge" style="background:${me?'#6d28d9':'#9ca3af'}">${me?'내 배정':'배정 '+esc(p.worker)}${p.lock?' 🔒':''}</span>`};
-const badge=r=>planBadge(r)+(r.drv?'<span class="badge" style="background:#16a34a">드라이브</span>':'')+(r.chgAt&&Date.now()-r.chgAt<30*60000?`<span class="badge">갱신 ${r.chgHM} ${esc(r.chgTxt)}</span>`:'');
+const prevBadge=r=>(r.prev||[]).map((o,j)=>{const i=rows.indexOf(r);return `<span class="badge" style="background:#b45309" title="이 편은 부착대가 바뀌었습니다. 예전 부착대 기록이 남아 있습니다">이전 ${esc(o[HEAD.indexOf('부착대번호')])} 시작 ${esc(o[HEAD.indexOf('작업시작')]||'-')} <button type="button" data-prevdel="${i}" data-j="${j}" style="color:#b00;font-size:11px">삭제</button></span>`}).join('');
+const badge=r=>prevBadge(r)+planBadge(r)+(r.drv?'<span class="badge" style="background:#16a34a">드라이브</span>':'')+(r.chgAt&&Date.now()-r.chgAt<30*60000?`<span class="badge">갱신 ${r.chgHM} ${esc(r.chgTxt)}</span>`:'');
 async function refresh(auto){
   const act=document.activeElement;
   if(auto&&act&&act.tagName==='INPUT'&&act.type!=='checkbox'&&$('body').contains(act)&&act.value)return;   // 입력 중이면 다음 주기로
@@ -930,6 +937,19 @@ async function autoFlights(){
     const ex=rec.has(d._desk+'|'+d.flightId+'|'+fmt(sch)),expOnly=ex&&!rc.start&&!rc.end&&!rc.seal;
     out.push({key,flight:d.flightId,desk:d._desk,term:d.terminalId||term,land:d.landingDatetime||'',bagFirst:d.bagFirstTime||'',car:d.bagCarouselId||'',exists:ex,expOnly,rcWorker:rc.worker||'',rcEst:rc.est||'',sch,est:d.estimatedDatetime||'',bagLast:d.bagLastTime||'',started:!!rc.start,actual:expOnly?'':(rc.worker||''),plan:p&&p.worker||'',planEst:p&&p.est||'',planWhy:p&&p.why||'',lock:!!(p&&p.lock)});
   }
+  // 배정 시점에 드라이브 근무일지와 항공자료(API)를 맞춰 봄: 이 근무조의 '예상 줄'(작업시작·종료·씰 없음)인데 항공자료에는 그 부착대·편명·도착시간이 없으면 낡은 줄 → 정리 대상.
+  // 안전장치: 항공자료가 정상 조회됐고(1건 이상), 자료에 있는 마지막 도착시각 이전의 줄만, 작업 기록이 있는 줄은 절대 건드리지 않음
+  out.staleDrive=[];
+  try{
+    const live=new Set([...c.found.entries()].filter(([k,d])=>!/결항|CNL/.test(d.remark||'')).map(([k,d])=>d._desk+'|'+d.flightId+'|'+fmt(d.scheduleDatetime)));
+    const lastSch=[...c.found.values()].map(d=>d.scheduleDatetime||'').sort().pop()||'',sh=$('shift').value==='day'?'주간':'야간';
+    if(c.found.size&&lastSch)(dr.desks||[]).forEach(o=>o.rows.forEach(a=>{
+      if(a[6]!==sh||a[3]||a[4]||a[7])return;   // 다른 근무조 / 작업 기록(시작·종료·씰) 있음
+      if(live.has(o.desk+'|'+a[0]+'|'+a[1]))return;
+      if(fmt(lastSch)<a[1])return;   // 항공자료가 아직 닿지 않은 먼 시각
+      out.staleDrive.push([$('date').value,sh,'',term,a[0],a[1],a[2],'','','','','',o.desk,'','','']);
+    }));
+  }catch(e){}
   return out;
 }
 const loadAutoCtx=async()=>{await loadPlan();const [workers,flights]=await Promise.all([autoWorkersNow(),autoFlights()]);return {workers,flights}};
@@ -952,6 +972,7 @@ async function autoRun(mode,apply,why){
     const nowMin=isToday?Math.round((Date.now()-dayStart())/60000):(def.in-30);
     const res=autoPlan({flights,workers,cfg:autoCfg,mode,nowMin,dirtyWorkers:dirty.dw,dirtyDesks:dirty.dd});
     {const fk=new Set(flights.map(f=>f.key));res.orphan=[...planDB.entries()].filter(([k,p])=>!String(p.flight||'').startsWith('@')&&!p.lock&&!fk.has(k)).map(([k])=>k)}   // 항공자료에서 호기(캐로셀)가 바뀌었거나 사라진 편의 옛 배정
+    res.staleDrive=flights.staleDrive||[];
     res.stale=flights.filter(f=>(f.started||f.actual)&&f.plan&&!f.lock).map(f=>f.key);   // 이미 작업 기록이 있는 편의 옛 배정(예: 다른 사람 이름)은 정리
     autoWorkers=workers;autoPreview={res,mode,why,nowMin,dirty};
     if(apply){await autoApply(res,why);dirty.commit()}
@@ -971,6 +992,7 @@ async function autoApply(res,why){
   if(why&&why.slot){rows.push([date,t,sh,'@RUN',why.slot,'','','',why.label||'정기','N','자동',at])}
   if(rows.length||drop.length)await dpost({action:'plan_put',rows,drop});
   await autoDriveWrite(res.items);
+  if((res.staleDrive||[]).length){try{await dpost({head:HEAD,rows:[],del:res.staleDrive});autoMsgTxt=(autoMsgTxt?autoMsgTxt+' · ':'')+`항공자료에 없는 예상 줄 ${res.staleDrive.length}건 정리`}catch(e){}}
   await loadPlan();
 }
 // 배정된 편은 드라이브 근무일지에 줄을 미리 만들어 '예상 작업자'를 기록 (작업시작·종료·씰이 없는 예상 줄만 만들고 바꿈 — 실제 작업 기록이 있는 줄은 건드리지 않음)
@@ -983,7 +1005,6 @@ async function autoDriveWrite(items){
     const cur=fmt(f.est||f.sch);
     if(it.worker){
       if(f.exists&&f.rcWorker===it.worker&&f.rcEst===cur)return;
-      if(f.exists&&f.rcEst&&f.rcEst!==cur)del.push(autoDriveRow(f,f.rcWorker,f.rcEst));   // 변경시간이 바뀌면 예전 예상 줄 삭제
       put.push(autoDriveRow(f,it.worker,cur));
     }else if(f.exists&&f.expOnly){del.push(autoDriveRow(f,f.rcWorker,f.rcEst))}
   });
