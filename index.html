@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1213-0815</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1214-2100</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -261,7 +261,27 @@ async function connectDir(force){
 }
 if($('dirbtn')){$('dirbtn').onclick=()=>connectDir(false);$('dirchg').onclick=()=>connectDir(true)}
 const hmNow=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
+// ---- 항공 자료 출처: ① 드라이브 DB(수집 PC가 3~5분마다 갱신, 모든 기기 공통) 우선 → ② 수집 PC 폴더/파일/API는 DB가 멈췄을 때 대체 ----
+async function readDb(){
+  const dd=$('date').value.replace(/-/g,''),nd=ymd(new Date(+dd.slice(0,4),+dd.slice(4,6)-1,+dd.slice(6,8)+1));
+  const j=await dpost({action:'snap_get',from:dd+'0000',to:nd+'2359'});
+  const st=j.status,age=st&&st.at?Math.max(0,Math.round((Date.now()-new Date(st.at.replace(' ','T')+'+09:00'))/60000)):null;
+  const rows=(j.rows||[]).map(r=>({scheduleDatetime:r[0],flightId:r[1],terminalId:r[2],estimatedDatetime:r[3],landingDatetime:r[4],bagFirstTime:r[5],bagLastTime:r[6],bagCarouselId:r[7],remark:r[8],collectedAt:r[9],codeshare:r[13]||'',airport:r[12]||'',_db:1}));
+  const fresh=!!(rows.length&&st&&st.ok!==false&&age!==null&&age<=15);   // 수집기 v2가 상태를 올리고 있고 15분 안에 갱신된 경우만 '정상'
+  const lab='드라이브 DB'+(age!==null?` (수집 ${st.at.slice(11,16)}${age>10?' ⚠'+age+'분 지연':''})`:'');
+  return {fresh,res:{srcs:[rows],label:lab,fromDb:true}};
+}
 async function readSources(){
+  let db=null;
+  if($('gurl').value.trim()&&$('gtok').value.trim()){try{db=await readDb()}catch(e){db=null}}
+  if(db&&db.fresh)return db.res;
+  let loc=null,err=null;try{loc=await readSourcesLocal()}catch(e){err=e}
+  if(loc&&loc.srcs.length)return loc;
+  if(db&&db.res.srcs[0].length){db.res.label+=' — 수집이 멈춰 최신이 아닐 수 있음';return db.res}
+  if(db)throw new Error('드라이브 DB에 이 날짜 항공 자료가 없습니다. 수집 PC(IncheonBag)가 켜져 있는지 확인하세요.');
+  if(err)throw err;return loc||{srcs:[],label:''};
+}
+async function readSourcesLocal(){
   const dd=$('date').value.replace(/-/g,''),nd=ymd(new Date(+dd.slice(0,4),+dd.slice(4,6)-1,+dd.slice(6,8)+1));
   if(dirHandle){   // 매번 폴더에서 새로 읽음
     const srcs=[];
@@ -301,7 +321,7 @@ async function collect(desksArg){
     let minW='';const snapRows=[];
     for(const src of rs.srcs)for(const d of src){const w=d.estimatedDatetime||d.scheduleDatetime;if(!d.flightId||!w)continue;if(!minW||w<minW)minW=w;
       if(d.terminalId===term&&d.codeshare!=='Slave'&&w>=a&&w<=b)snapRows.push([d.scheduleDatetime||'',d.flightId,d.terminalId,d.estimatedDatetime||'',d.landingDatetime||'',d.bagFirstTime||'',d.bagLastTime||'',String(d.bagCarouselId||''),d.remark||'',d.collectedAt||''])}
-    if($('gurl').value.trim()&&$('gtok').value.trim()){
+    if($('gurl').value.trim()&&$('gtok').value.trim()&&!rs.fromDb){
       if(!minW||a<minW){   // 근무시간대 앞부분(또는 전체)이 현재 자료에 없음 → 저장본으로 보충
         try{const j=await dpost({action:'snap_get',term,from:a,to:minW||b});
           const extra=(j.rows||[]).map(r=>({scheduleDatetime:r[0],flightId:r[1],terminalId:r[2],estimatedDatetime:r[3],landingDatetime:r[4],bagFirstTime:r[5],bagLastTime:r[6],bagCarouselId:r[7],remark:r[8],collectedAt:r[9],codeshare:'',_snap:1}));
@@ -1427,7 +1447,7 @@ async function scanOnce(cb){
 $('win-seal').addEventListener('click',e=>{const b=e.target.closest('[data-scanto]');if(!b)return;const tg=$(b.dataset.scanto);scanOnce(v=>{tg.value=v;msg('인식: '+v)})});
 
 {const n=new Date();$('date').value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())}  // 근무일자는 열 때마다 오늘로
-const DEFAULT_KEY='606cdd0cf2d64c101ef4cece48a9e671277456191ea61dbe4abe7cf163342f54';
+const DEFAULT_KEY='';
 try{$('apikey').value=localStorage.getItem('worklog.key')||DEFAULT_KEY}catch(e){$('apikey').value=DEFAULT_KEY}
 $('keyedit').onclick=()=>{const a=$('apikey');if(a.readOnly){a.readOnly=false;a.type='text';a.select();$('keyedit').textContent='변경 완료'}else{a.readOnly=true;a.type='password';$('keyedit').textContent='인증키 변경'}};
 $('apikey').addEventListener('input',()=>{try{localStorage.setItem('worklog.key',$('apikey').value.trim())}catch(e){}});
@@ -1455,4 +1475,32 @@ window.apiFetch=async()=>{
   return out;
 };
 draw();
+// ---- 운항정보 앱(X-Ray 판독정보)에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
+(async function addFromHash(){
+  const m=/^#add=(.+)$/.exec(location.hash);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  let p;try{p=decodeURIComponent(m[1]).split('|')}catch(e){return}
+  const fl=p[0],sch=p[1],est=p[2],term=p[3],desk=p[4];
+  if(!fl||!/^[0-9]{12}$/.test(sch||'')||!DESKS[term]||DESKS[term].indexOf(desk)<0){msg('근무일지 작성 요청 형식이 올바르지 않습니다');return}
+  const when=/^[0-9]{12}$/.test(est||'')?est:sch,hhmm=when.slice(8,12);
+  const ymdOf=s=>s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8);
+  const prev=s=>{const d=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  const inWin=()=>{const w=window_();return when>=w[0]&&when<=w[1]};
+  if($('date').value&&$('shift').value&&inWin()){}   // 지금 선택된 근무일자·근무조 창 안이면 그대로
+  else if(hhmm>='0830'&&hhmm<'1530'){$('date').value=ymdOf(when);$('shift').value='day'}
+  else if(hhmm>='1530'){$('date').value=ymdOf(when);$('shift').value=hhmm<'2000'?'day':'night'}
+  else{$('date').value=prev(when);$('shift').value='night'}
+  $('term').value=term;
+  if(deskList().indexOf(desk)<0)$('desk').value=deskList().concat([desk]).join(',');
+  if($('vmode'))$('vmode').value='desk';
+  flt='all';
+  try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');msg('근무일지 작성 요청: '+e.message+' (설정 확인 후 다시 시도)');return}
+  const i=rows.findIndex(r=>r.flight===fl&&r.desk===desk&&r.sch===sch);
+  if(i<0){msg(fl+' '+desk+' 줄을 찾지 못했습니다(근무일자·근무조 확인)');return}
+  const r=rows[i];if(!r.sel){r.sel=true;r.worker=r.worker||$('worker').value.trim()}
+  draw();save();
+  const cb=document.querySelector('input[data-i="'+i+'"][data-k="sel"]'),host=cb&&cb.closest('tr,.card,li,div');
+  if(host){host.scrollIntoView({block:'center'});const o=host.style.outline;host.style.outline='3px solid #ffd84a';setTimeout(()=>{host.style.outline=o},2500)}
+  msg(fl+' '+desk+' 선택됨 — 작업시작을 입력하세요');
+})();
 </script><script>if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!window.__hadSW)return;rl=true;location.reload()});window.__hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});}</script></body></html>
