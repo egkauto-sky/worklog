@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1214-2300</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1214-2330</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -351,8 +351,7 @@ async function collect(desksArg){
 async function driveRows(desksArg){
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok)return null;
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'get',head:HEAD,date:$('date').value,term:$('term').value,desks:desksArg||deskList()})});
-  const raw=await r.text();let j;try{j=JSON.parse(raw)}catch(e){throw new Error('응답 형식 이상')}
+  const j=await fpost(url,{token:tok,action:'get',head:HEAD,date:$('date').value,term:$('term').value,desks:desksArg||deskList()},4);
   if(!j.ok&&/저장할 내용이 없거나|예전 판/.test(j.error||''))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요');
   if(!j.ok)throw new Error(j.error||'오류');
   if(!j.rows||!(j.ver>=2))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요(예전 버전에서는 작업시작·작업종료 값이 빈칸으로 보입니다)');
@@ -572,8 +571,7 @@ async function autoSave0(i,what){
       if(!pj||!pj.ok||!(pj.ver>=2)){msg('자동 저장 안 됨: Apps Script가 예전 버전이거나 인증 실패입니다(새 Code.gs 배포 확인)');return}
       verOK=true;
     }
-    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,head:HEAD,rows:[line(r).map(v=>String(v??''))]})});
-    const raw=await res.text();let j;try{j=JSON.parse(raw)}catch(e){msg('자동 저장 실패: 응답 이상');return}
+    let j;try{j=await fpost(url,{token:tok,head:HEAD,rows:[line(r).map(v=>String(v??''))]},6)}catch(e){msg('자동 저장 실패(서버 혼잡): '+e.message+' — 잠시 후 다시 입력하면 저장됩니다');return}
     if(!j.ok||!j.files){msg('자동 저장 실패: '+(j.error||'Apps Script 버전 확인'));return}
     r.drv=true;save();
     try{await loadSeals([r.desk])}catch(e){}
@@ -704,11 +702,21 @@ function findStock(desk,v){   // 해당 부착대 재고 → 없으면 공용씰
 function typeOf(desk,v){
   const f=findStock(desk,v);return f?dispType(f.rec.type)+(f.from!==desk?' (공용 '+f.from+')':''):'';
 }
+// 서버가 바쁠 때(동시 실행 한도·저장 줄서기 초과) 잠깐 기다렸다가 자동으로 다시 시도
+async function fpost(url,body,tries){
+  tries=tries||5;let last;
+  for(let k=0;k<tries;k++){
+    try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+      const raw=await r.text();let j;try{j=JSON.parse(raw)}catch(e){throw new Error('응답 형식 이상(서버 혼잡)')}
+      if(j&&j.busy)throw new Error(j.error||'서버가 바쁩니다');
+      return j}
+    catch(e){last=e;if(k<tries-1){try{msg('서버가 바빠 다시 시도 중... ('+(k+1)+'/'+(tries-1)+')')}catch(x){}await new Promise(z=>setTimeout(z,1500+Math.random()*3500*(k+1)))}}
+  }
+  throw last}
 async function dpost(o){
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok)throw new Error('드라이브 연동 미설정(⚙️설정에서 입력)');
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:tok},o))});
-  let j;try{j=JSON.parse(await r.text())}catch(e){throw new Error('드라이브 응답 이상')}
+  const j=await fpost(url,Object.assign({token:tok},o));
   if(!j.ok)throw new Error(/저장할 내용이 없거나|예전 판/.test(j.error||'')?'Apps Script가 예전 버전입니다(새 Code.gs 배포)':(j.error||'오류'));
   if(!(j.ver>=2))throw new Error('Apps Script가 예전 버전입니다(새 Code.gs 배포)');
   return j;
