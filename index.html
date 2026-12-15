@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1215-1110</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1215-1300</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -593,11 +593,11 @@ async function autoSave0(i,what){
     let j;try{j=await fpost(url,{token:tok,head:HEAD,rows:[line(r).map(v=>String(v??''))]},6)}catch(e){msg('자동 저장 실패(서버 혼잡): '+e.message+' — 잠시 후 다시 입력하면 저장됩니다');return}
     if(!j.ok||!j.files){msg('자동 저장 실패: '+(j.error||'Apps Script 버전 확인'));return}
     r.drv=true;save();
-    try{await loadSeals([r.desk])}catch(e){}
-    try{if(!$('win-seal').hidden)renderSeal()}catch(e){}
-    redrawKeep();   // 입력 칸에 커서가 있어도 다시 그려 '드라이브' 표시가 바로 붙게(커서·입력 중인 내용 유지)
+    redrawKeep();   // 저장이 끝나면 곧바로 화면에 반영(씰 재고 재계산을 기다리지 않음)
     msg(`드라이브 자동 저장 ${hmNow()} — ${r.flight} ${r.desk} ${what}`+(pendingFail?' / '+pendingFail:''));pendingFail='';
     refreshBusy();
+    // 씰 재고·사용 현황은 뒤에서 갱신(느려도 화면을 막지 않음)
+    loadSeals([r.desk]).then(()=>{try{if(!$('win-seal').hidden)renderSeal()}catch(e){}redrawKeep()}).catch(()=>{});
   }catch(e){msg('자동 저장 실패: '+e.message)}
 }
 // 스캐너는 번호 뒤에 Enter를 보냄
@@ -1357,9 +1357,9 @@ async function deskAssign(auto){
   if(!t||!name){box.textContent='⚙️설정의 터미널·근무자를 입력하면 배정 부착대가 자동으로 표시됩니다';return}
   box.textContent='배정 부착대 확인 중...';
   const a=await assignedDesks(date,name,t,st);lastAsg=a.list;
-  if(!a.list.length){box.innerHTML='배정된 부착대 없음 ('+esc(date)+' '+st+') — 아래에서 직접 선택하세요 <button type="button" id="desksavedk">이 일자 배정으로 저장</button>';return}
+  if(!a.list.length){box.innerHTML='배정된 부착대 없음 ('+esc(date)+' '+st+') — 아래에서 직접 선택하세요';return}
   const cur=deskList(),same=a.list.length===cur.length&&a.list.every(x=>cur.includes(x));
-  box.innerHTML='<b>배정 부착대: '+esc(a.list.join(', '))+'</b> <small>('+esc(a.src)+')</small> '+(same?'✔ 선택됨':'<button type="button" id="deskapply">배정대로 선택</button>')+' <button type="button" id="desksavedk">이 일자 배정으로 저장</button> <small>※ 수동 변경은 근무일지에만 적용됩니다(근무현황 원본은 바뀌지 않음)</small>';
+  box.innerHTML='<b>배정 부착대: '+esc(a.list.join(', '))+'</b> <small>('+esc(a.src)+')</small> '+(same?'✔ 선택됨':'<button type="button" id="deskapply">배정대로 선택</button>')+' <small>※ 수동 변경은 근무일지에만 적용됩니다(근무현황 원본은 바뀌지 않음)</small>';
   if(auto&&!cur.length&&!same){setDesks(a.list);deskAssign(false).catch(()=>{})}
 }
 document.addEventListener('click',async e=>{
@@ -1368,17 +1368,16 @@ document.addEventListener('click',async e=>{
   if(bt.id==='desksavedk'){
     const v=deskList(),name=$('worker').value.trim(),date=$('date').value;
     if(!name){msg('설정의 근무자를 먼저 입력하세요');return}if(!v.length){msg('저장할 부착대를 먼저 선택하세요');return}
-    try{await dpost({action:'att_put',name,rows:[[date,'부착대','','','',v.join(',')]]});await attLoad(+date.slice(0,4),true);msg(date+' 배정 부착대 저장: '+v.join(', '));deskAssign(false).catch(()=>{})}
-    catch(err){msg('배정 저장 실패: '+err.message+' (새 Code.gs 배포 필요)')}
+    msg('부착대 선택은 근무일지 조회용입니다. 배정 변경은 근태현황 화면에서 하세요');
   }
 });
 async function attDeskAuto(){
   const el=$('atdauto'),inp=$('atdk');if(!el||!inp)return;const o=attDB[attY];
-  if(o&&o.desk&&o.desk[attSel]){el.textContent='지정값(근무일지 전용) — 「자동값」을 누르면 근무현황 배정으로 되돌립니다';return}
+  if(o&&o.desk&&o.desk[attSel]){el.textContent='이 일자에 예전 지정값이 있습니다 — 저장하면 근태현황 파일 값으로 대체됩니다';return}
   try{const r=(await loadRoster(attSel)).filter(x=>x.name===attName()&&x.desk);
     if(!r.length){el.textContent='근무현황에 이 일자 배정 없음 — 필요하면 직접 입력 후 저장';return}
     if(!inp.value)inp.value=[...new Set(r.flatMap(x=>[...deskSet(x.desk)]))].join(', ');
-    el.textContent='근무현황 자동: '+r.map(x=>x.term+' '+x.shift+' '+x.desk).join(' / ')+' (저장하면 근무일지 전용 지정값이 됩니다)'}
+    el.textContent='근무현황 자동: '+r.map(x=>x.term+' '+x.shift+' '+x.desk).join(' / ')+' (저장하면 근태현황 파일에 반영됩니다)'}
   catch(e){el.textContent='근무현황을 읽지 못했습니다(직접 입력 가능)'}
 }
 async function attWrite(rows,okMsg){
@@ -1404,7 +1403,10 @@ document.addEventListener('click',async e=>{
     if(!i&&!u){try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'시간'}]});await attLoad(attY,true);renderAtt();msg('출퇴근 시간 삭제')}catch(err){msg('삭제 실패: '+err.message)}return}
     await attWrite([[attSel,'시간','',i,u,'']],`${attSel} 출근 ${i||'--'} / 퇴근 ${u||'--'} 저장`);return}
   if(id==='atdsave'){const v=normDeskSpec($('atdk').value);if(!v.length){msg('부착대 형식: 7A, 7B (숫자+문자)');return}
-    await attWrite([[attSel,'부착대','','','',v.join(',')]],attSel+' 배정 부착대 '+v.join(', ')+' 저장(근무일지 전용)');return}
+    try{const j=await dpost({action:'roster_desk',date:attSel,name:attName(),desk:v.join(',')});if(!j.ok||!(j.ver>=4)){msg('저장 실패: '+(j.error||'새 Code.gs 배포 필요'));return}
+      try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'부착대'}]})}catch(e){}   // 예전 지정값이 있으면 지워 근태현황 값이 적용되게
+      rosterDB={};await attLoad(attY,true);renderAtt();deskAssign(false).catch(()=>{});msg(attSel+' 근태현황 배정 부착대 '+v.join(', ')+' 저장 ('+j.changed+'줄)')}
+    catch(err){msg('근태현황 저장 실패: '+err.message+' (새 Code.gs 배포 필요)')}return}
   if(id==='atdreset'){try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'부착대'}]});await attLoad(attY,true);renderAtt();msg(attSel+' 지정값 삭제 → 근무현황 배정 사용')}catch(err){msg('삭제 실패: '+err.message)}return}
   if(id==='attreq'){
     const k=$('atk').value,end=$('ate').value||attSel,w=$('atw').value.trim();
