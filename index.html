@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1215-1320</small></h1>
+<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1215-1520</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -905,7 +905,7 @@ const showType=()=>{const q=parseSeal($('sealfrom').value)||parseSeal($('sealto'
 ['sealfrom','sealto'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();if(id==='sealfrom')$('sealto').focus();else $('sealadd').click()}));
 setTimeout(()=>{if($('gurl').value&&$('gtok').value)loadCommonUsed()},3000);setInterval(()=>{if($('gurl').value&&$('gtok').value&&!document.hidden)loadCommonUsed()},240000);   // 공용씰 사용 현황을 뒤에서 미리 불러옴(입력 때 기다리지 않게)
 // ---- 근무자 선택: 드라이브의 근무자현황_일자별_YYYYMM.csv 에서 일자·근무조 기준 명단 조회 ----
-const TERM_CODE={P01:'T1',P02:'C',P03:'T2'};
+const TERM_CODE={P01:'T1',P02:'C1',P03:'T2'};
 let rosterDB={},wpTarget=null;
 function deskSet(spec){
   const out=new Set();let num='';
