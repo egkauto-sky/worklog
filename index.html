@@ -419,6 +419,25 @@ const planDB=new Map();
 const planBadge=r=>{const p=planDB.get(r.key);if(!p||!p.worker)return '';const me=p.worker===($('worker').value||'').trim();return `<span class="badge" style="background:${me?'#6d28d9':'#9ca3af'}">${me?'내 배정':'배정 '+esc(p.worker)}${p.lock?' 🔒':''}</span>`};
 const prevBadge=r=>(r.prev||[]).map((o,j)=>{const i=rows.indexOf(r);return `<span class="badge" style="background:#b45309" title="이 편은 부착대가 바뀌었습니다. 예전 부착대 기록이 남아 있습니다">이전 ${esc(o[HEAD.indexOf('부착대번호')])} 시작 ${esc(o[HEAD.indexOf('작업시작')]||'-')} <button type="button" data-prevdel="${i}" data-j="${j}" style="color:#b00;font-size:11px">삭제</button></span>`}).join('');
 const badge=r=>prevBadge(r)+planBadge(r)+(r.drv?'<span class="badge" style="background:#16a34a">드라이브</span>':'')+(r.chgAt&&Date.now()-r.chgAt<30*60000?`<span class="badge">갱신 ${r.chgHM} ${esc(r.chgTxt)}</span>`:'');
+// 자동 갱신으로 추가됐거나 캐시에 빈 값으로 남은 편을 드라이브 기록으로 채움 (체크·입력한 편은 건드리지 않음)
+async function fillFromDrive(){
+  const blank=(r,i)=>!r.sel&&!r.drv&&!r.start&&!r.end&&!r.seal&&!pend[i];
+  const need=rows.filter((r,i)=>blank(r,i)&&(!r.dbAt||Date.now()-r.dbAt>5*60000));
+  if(!need.length)return 0;
+  const ctx=()=>[$('date').value,$('shift').value,$('term').value].join('|'),c0=ctx();
+  let dr;try{dr=await driveRows([...new Set(need.map(r=>r.desk))])}catch(e){return 0}
+  if(!dr||ctx()!==c0)return 0;
+  const ix=n=>HEAD.indexOf(n),sc=a=>(a[ix('작업시작')]?1:0)+(a[ix('작업종료')]?2:0)+(a[ix('씰번호')]?1:0);
+  let n=0;
+  for(const r of need){
+    const i=rows.indexOf(r);if(i<0||!blank(r,i))continue;   // 읽는 동안 사용자가 체크·입력했으면 그대로 둠
+    r.dbAt=Date.now();
+    const ms=dr.filter(a=>a[ix('근무일자')]===$('date').value&&a[ix('부착대번호')]===r.desk&&a[ix('편명')]===r.flight&&a[ix('도착시간')]===fmt(r.sch)).sort((x,y)=>sc(x)-sc(y));
+    const a=ms[ms.length-1];if(!a)continue;
+    r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker;r.memo=a[ix('메모')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=ms;n++;
+  }
+  return n;
+}
 async function refresh(auto){
   const act=document.activeElement;
   if(auto&&act&&act.tagName==='INPUT'&&act.type!=='checkbox'&&$('body').contains(act)&&act.value)return;   // 입력 중이면 다음 주기로
@@ -432,7 +451,9 @@ async function refresh(auto){
     const diff=Object.keys(nv).filter(k=>nv[k]&&nv[k]!==(r[k]||''));
     if(diff.length){const old={...r};aChg.push({r,diff,old});diff.forEach(k=>r[k]=nv[k]);r.chgAt=Date.now();r.chgHM=hm;r.chgTxt=diff.map(k=>CHG[k]).join('·');chg++}
   }
-  if(chg||add){rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));draw();save()}
+  if(chg||add)rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));
+  const filled=await fillFromDrive();
+  if(chg||add||filled){const a=document.activeElement;if(!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))draw();save()}
   try{const van=c.found.size?rows.filter(r=>!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
   msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`+(chg?' (변경된 편은 "갱신" 표시)':''));
 }
