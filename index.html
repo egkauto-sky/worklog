@@ -145,22 +145,27 @@ const DESKS={
 };
 const dnum=x=>Number((String(x).match(/\d+/)||[])[0]);
 let flt='all';
+let soloKey=null;   // X-Ray 화면에서 넘어온 편: 전체 조회 전까지 이 편만 '선택'으로 표시
+const soloOk=r=>!soloKey||r.key===soloKey;
+function showRow(key){const i=rows.findIndex(r=>r.key===key);if(i<0)return;
+  const cb=document.querySelector('input[data-i="'+i+'"][data-k="sel"]'),h=cb&&cb.closest('.card');if(!h)return;
+  h.scrollIntoView({block:'center'});h.style.outline='3px solid #ffd84a';setTimeout(()=>{h.style.outline=''},2500)}
 // 작업대기: 변경시간이 (현재-20분)보다 늦고 작업시작 전 / 작업시작: 시작은 있고 종료 없음 / 작업종료: 종료 있음
 const lateOf=r=>!r.start&&!r.end&&!!r.bagLast;   // 수하물 투입이 끝났는데 작업시작이 없는 편 → 작업대기에 포함하고 색으로 구분
 const stOf=r=>{if(r.end)return 'done';if(r.start)return 'work';if(r.bagLast)return 'wait';const t=r.est||r.sch;if(t&&toDate(t).getTime()>Date.now()-20*60000)return 'wait';return 'miss'};
 function viewMode(){const e=document.getElementById('vmode');return e?e.value:'desk'}
 function mineOk(r){if(viewMode()!=='worker')return true;const me=($('worker').value||'').trim();if(!me)return true;const p=(typeof planDB!=='undefined')?planDB.get(r.key):null;return (r.worker||'').trim()===me||(!r.worker&&p&&p.worker===me)}
 function grouped(cell){
-  const c={all:0,wait:0,work:0,done:0};rows.forEach(r=>{if(!mineOk(r))return;c.all++;const k=stOf(r);if(c[k]!==undefined)c[k]++});
-  const nm={all:'전체',wait:'작업대기',work:'작업시작',done:'작업종료'};
+  const c={all:0,wait:0,work:0,done:0};rows.forEach(r=>{if(!mineOk(r)||!soloOk(r))return;c.all++;const k=stOf(r);if(c[k]!==undefined)c[k]++});
+  const nm={all:soloKey?'선택':'전체',wait:'작업대기',work:'작업시작',done:'작업종료'};
   document.querySelectorAll('#fltbar [data-flt]').forEach(b=>{b.textContent=nm[b.dataset.flt]+' '+c[b.dataset.flt];b.classList.toggle('on',b.dataset.flt===flt)});
   renderDesks();
   {const hm=v=>{const q=/^(\d{1,2}):(\d{2})$/.exec(String(v||'').trim());return q?(+q[1])*60+(+q[2]):null};const n=new Date(),nowM=n.getHours()*60+n.getMinutes();
-    let tot=0,nd=0,nw=0;rows.forEach(r=>{if(!mineOk(r)||!(flt==='all'||stOf(r)===flt))return;const s0=hm(r.start);if(s0===null)return;const e0=hm(r.end);
+    let tot=0,nd=0,nw=0;rows.forEach(r=>{if(!mineOk(r)||!soloOk(r)||!(flt==='all'||stOf(r)===flt))return;const s0=hm(r.start);if(s0===null)return;const e0=hm(r.end);
       if(e0!==null){let d=e0-s0;if(d<0)d+=1440;tot+=d;nd++}else{let d=nowM-s0;if(d<0)d+=1440;if(d<600){tot+=d;nw++}}});
     let el=document.getElementById('wtime');if(!el){const fb=document.getElementById('fltbar');if(fb){el=document.createElement('div');el.id='wtime';el.style.cssText='margin:4px 0;font-size:13px;color:#333;font-weight:bold';fb.after(el)}}
     if(el){const f=m=>(m>=60?Math.floor(m/60)+'시간 ':'')+(m%60)+'분';el.textContent='⏱ '+nm[flt]+' 작업시간 '+(nd+nw?f(tot)+' (종료 '+nd+'편'+(nw?' + 진행중 '+nw+'편 현재까지':'')+(nd?' · 평균 '+Math.round((tot)/(nd+nw))+'분/편':'')+')':'기록 없음')}}
-  return rows.map((r,i)=>(flt==='all'||stOf(r)===flt)&&mineOk(r)?cell(r,i):'').join('');
+  return rows.map((r,i)=>(flt==='all'||stOf(r)===flt)&&mineOk(r)&&soloOk(r)?cell(r,i):'').join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-flt]');if(!b)return;flt=b.dataset.flt;draw()});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-prevdel]');if(!b)return;
@@ -378,7 +383,7 @@ async function doLoad(){
       dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).forEach(a=>{const k=a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')];if(m.has(k)){(alts.get(k)||alts.set(k,[]).get(k)).push(m.get(k))}m.set(k,a)});   // 같은 편의 예전 중복 줄(변경시간만 다름)은 alts에 보관 → 삭제할 때 함께 지움
          // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
       for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.sch));
-        if(a){r.sel=false;r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker||$('worker').value.trim();r.memo=a[ix('메모')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
+        if(a){const L=r.sel?{...r}:{};r.seal=L.seal||a[ix('씰번호')];r.start=L.start||a[ix('작업시작')];r.end=L.end||a[ix('작업종료')];r.worker=L.worker||a[ix('작업자')]||r.worker||$('worker').value.trim();r.memo=L.memo||a[ix('메모')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
       // 같은 편(부착대·편명·도착시간)의 중복 줄 정리: 기록이 가장 많은 줄 하나만 남기고, 내용 없는 줄·종료/씰 없이 시작만 있는 옛 줄은 삭제. 한 요청에서 '삭제 → 남길 줄 저장' 순서라 서버가 예전 방식(변경시간 키)이든 새 방식(도착시간 키)이든 남길 줄은 그대로 유지됨
       {const keepRows=[],delRows=[];
         for(const r of fresh){if(!r.alt||r.alt.length<2)continue;const main=r.alt[r.alt.length-1];
@@ -406,8 +411,10 @@ async function doLoad(){
   const lost=[...keep.values()].filter(r=>!String(r.key).startsWith('drv|')&&(r.start||r.end||r.seal));
   if(lost.length&&!confirm(`이번 조회 범위에 없는 편 ${lost.length}건에 입력한 내용이 있습니다. 목록에서 지울까요? (취소하면 조회하지 않음)`)){msg('조회를 취소했습니다.');return}
   for(const k in pend)delete pend[k];
+  {const on=new Set(rows.filter(r=>r.sel).map(r=>r.key));fresh.forEach(r=>{if(on.has(r.key))r.sel=true})}
   rows=fresh.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));
-  draw();save();
+  const was=soloKey;soloKey=null;
+  draw();save();if(was)showRow(was);
   loadSeals([...new Set(rows.map(r=>r.desk).concat(deskList()))]).then(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()}).catch(()=>{});
   if(!fresh.length&&cerr){msg(cerr+dmsg);return}
   if(!fresh.length){msg(`조회 결과 0편 — ${rs.label} 총 ${dg.total}행, 근무시간 안 ${dg.inwin}행, 캐로셀 일치 ${dg.car}행, 터미널 일치 ${dg.term}행. 근무시간 안의 캐로셀: ${[...dg.cars].sort((a,b)=>a-b).join(',')||'없음'}`);return}
@@ -453,7 +460,9 @@ async function refresh(auto){
   }
   if(chg||add)rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));
   const filled=await fillFromDrive();
-  if(chg||add||filled){const a=document.activeElement;if(!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))draw();save()}
+  const was=soloKey;soloKey=null;
+  if(chg||add||filled||was){const a=document.activeElement;if(was||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
+  if(was)showRow(was);
   try{const van=c.found.size?rows.filter(r=>!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
   msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`+(chg?' (변경된 편은 "갱신" 표시)':''));
 }
@@ -693,8 +702,8 @@ $('gsave').onclick=async()=>{
     try{j=JSON.parse(raw)}catch(e){say('드라이브 응답이 올바르지 않습니다(연동 주소/배포 확인). 응답: '+raw.slice(0,120));return}
     if(!j.ok){say('드라이브 오류: '+j.error);return}
     if(!j.files){say('Apps Script가 예전 버전입니다. Code.gs를 새 버전으로 배포하세요.');return}
-    p.forEach(r=>{r.sel=false;r.drv=true});for(const k in pend)delete pend[k];draw();save();
-    say('드라이브 저장 완료 (선택 표시만 해제, 입력값은 그대로) '+hmNow()+'\n'+j.files.map(f=>`${f.name}: ${f.result} (신규 ${f.added} / 변경 ${f.updated}, 파일 전체 ${f.total}건)`+(f.backup?`\n  백업 생성: ${f.backup}`:'')).join('\n'));
+    p.forEach(r=>{r.drv=true});for(const k in pend)delete pend[k];draw();save();
+    say('드라이브 저장 완료 (선택·입력값 그대로) '+hmNow()+'\n'+j.files.map(f=>`${f.name}: ${f.result} (신규 ${f.added} / 변경 ${f.updated}, 파일 전체 ${f.total}건)`+(f.backup?`\n  백업 생성: ${f.backup}`:'')).join('\n'));
   }catch(e){say('드라이브 연결 실패: '+e.message)}
   finally{btn.disabled=false;btn.textContent='드라이브 저장/업데이트'}
 };
@@ -1446,15 +1455,15 @@ document.addEventListener('click',async e=>{
     if(!/^\d+(\.5)?$/.test(v.trim())){msg('숫자(예: 15, 16.5)로 입력하세요');return}
     await attWrite([[attY+'-01-01','설정','연차총수','','',v.trim()]],'총연차 '+v.trim()+'일 설정');return}
 });
-$('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저장하지 않은 내용은 복구할 수 없습니다.')){rows=[];for(const k in pend)delete pend[k];draw();save()}};
+$('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저장하지 않은 내용은 복구할 수 없습니다.')){rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save()}};
 ['worker','term','team','date','shift'].forEach(id=>$(id).addEventListener('input',save));
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){rows=s.rows||[];['desk','car','worker','term','team','date','shift'].forEach(k=>$(k).value=s[k]||$(k).value);draw()}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){rows=s.rows||[];rows.forEach(r=>{r.sel=false});['desk','car','worker','term','team','date','shift'].forEach(k=>$(k).value=s[k]||$(k).value);draw()}}catch(e){}
 renderDesks();
 
 const openCards=new Set();
 $('body').addEventListener('click',e=>{const g=e.target.closest('[data-tog]');if(!g)return;const r=rows[+g.dataset.tog];if(!r)return;const c=g.closest('.card'),cb=c.querySelector('.cb'),o=cb.hidden;cb.hidden=!o;g.textContent=o?'▲ 접기':'▼ 펼치기';if(o)openCards.add(r.key);else openCards.delete(r.key)});
 function draw(){
-  $('body').innerHTML=grouped((r,i)=>{const dis=r.sel?'':'disabled',open=r.sel||openCards.has(r.key);
+  $('body').innerHTML=grouped((r,i)=>{const dis=r.sel?'':'disabled',open=openCards.has(r.key);
     const t=(k,l)=>`<div class="row"><input data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${l=='시작'?'작업시작':'작업종료'} 시:분(1844)" ${dis}><button data-i="${i}" data-now="${k}" ${dis}>${l}</button></div>`;
     return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}${lateOf(r)?' late':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span><button type="button" class="tg" data-tog="${i}">${open?'▲ 접기':'▼ 펼치기'}</button></div>
 <div class="sum">변경 ${fmt(r.est)||'-'} · 시작 ${esc(r.start)||'-'} · 종료 ${esc(r.end)||'-'}${r.worker?' · '+esc(r.worker):''}${r.seal?' · 씰 '+r.seal.split(/[,\s]+/).filter(Boolean).length+'개':''}</div>
@@ -1604,7 +1613,7 @@ draw();
     const key=fl+'|'+sch+'|'+desk;let i=rows.findIndex(r=>r.key===key);
     const base={key,flight:fl,sch,est:est||'',land:p[6]||'',bagFirst:p[7]||'',bagLast:p[8]||'',car:p[5]||'',term,desk};
     if(i<0){rows.push({...base,sel:false,worker:'',start:'',end:'',seal:''});i=rows.length-1}else rows[i]={...rows[i],...base};
-    const r=rows[i];msg(fl+' '+desk+' 추가 중...');
+    const r=rows[i];soloKey=key;openCards.add(key);msg(fl+' '+desk+' 추가 중...');
     try{const dr=await driveRows([desk]);
       if(dr){const ix=n=>HEAD.indexOf(n),sc=a=>(a[ix('작업시작')]?1:0)+(a[ix('작업종료')]?2:0)+(a[ix('씰번호')]?1:0);
         const ms=dr.filter(a=>a[ix('근무일자')]===$('date').value&&a[ix('부착대번호')]===desk&&a[ix('편명')]===fl&&a[ix('도착시간')]===fmt(sch)).sort((x,y)=>sc(x)-sc(y));
@@ -1620,6 +1629,7 @@ draw();
   const i=rows.findIndex(r=>r.flight===fl&&r.desk===desk&&r.sch===sch);
   if(i<0){msg(fl+' '+desk+' 줄을 찾지 못했습니다(근무일자·근무조 확인)');return}
   const r=rows[i];if(!r.sel){r.sel=true;r.worker=r.worker||$('worker').value.trim()}
+  openCards.add(r.key);
   draw();save();
   const cb=document.querySelector('input[data-i="'+i+'"][data-k="sel"]'),host=cb&&cb.closest('tr,.card,li,div');
   if(host){host.scrollIntoView({block:'center'});const o=host.style.outline;host.style.outline='3px solid #ffd84a';setTimeout(()=>{host.style.outline=o},2500)}
