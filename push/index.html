@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>전자택 알람 시험</title>
+<style>body{font-family:sans-serif;max-width:480px;margin:24px auto;padding:0 16px}button{width:100%;padding:16px;margin:8px 0;font-size:17px;font-weight:bold;border:0;border-radius:10px;background:#2563eb;color:#fff}textarea{width:100%;height:110px;box-sizing:border-box}#st{margin:12px 0;white-space:pre-wrap}</style>
+<h2>전자택 알람 시험</h2>
+<button id="on">1. 이 폰에서 알림 허용</button>
+<div id="st">아직 등록 전입니다.</div>
+<textarea id="tok" readonly placeholder="등록하면 여기에 기기 토큰이 나옵니다"></textarea>
+<button id="cp">2. 토큰 복사</button>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script>
+const st=t=>document.getElementById('st').textContent=t,tok=document.getElementById('tok');
+firebase.initializeApp({apiKey:"AIzaSyD9rP8Q-6AnAry4e7o74U2dEP8sb9AGKZg",authDomain:"jeonjataek-alarm.firebaseapp.com",projectId:"jeonjataek-alarm",storageBucket:"jeonjataek-alarm.firebasestorage.app",messagingSenderId:"458890503314",appId:"1:458890503314:web:5dbe35954d03cfa1dc324b"});
+document.getElementById('on').onclick=async()=>{try{
+  if(!('Notification' in window))return st('이 브라우저는 알림을 지원하지 않습니다. Chrome에서 열어 주세요.');
+  st('권한 확인 중...');
+  if(await Notification.requestPermission()!=='granted')return st('알림이 차단돼 있습니다. 주소창 왼쪽 아이콘 → 권한 → 알림 허용');
+  st('등록 중...');
+  const reg=await navigator.serviceWorker.register('firebase-messaging-sw.js');
+  if(!reg.active)await new Promise(ok=>{const w=reg.installing||reg.waiting;w.addEventListener('statechange',()=>{if(w.state==='activated')ok()})});
+  tok.value=await firebase.messaging().getToken({vapidKey:'BJkscfe1XZGGG8mOB60Ba1R-UpFRm4GIMzErb7N8uoXcR0MJi-MOtAWyrS_ysOWceP5juTt7jg_r-brERv4Kwqc',serviceWorkerRegistration:reg});
+  st('등록 완료. 아래 2번으로 복사하세요.');
+}catch(e){st('오류: '+(e&&e.message||e))}};
+document.getElementById('cp').onclick=async()=>{if(!tok.value)return st('먼저 1번을 누르세요.');try{await navigator.clipboard.writeText(tok.value);st('복사했습니다.')}catch(e){tok.select();st('길게 눌러 직접 복사하세요.')}};
+</script></html>
