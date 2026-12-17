@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>인천공항세관전자택 근무일지 작성</title>
+<title>세관전자택 근무일지</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:sans-serif;margin:0;padding:10px;font-size:16px;background:#f4f4f4}
@@ -36,8 +36,8 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 @media print{@page{size:A4 landscape;margin:10mm}body>*:not(#report){display:none}body{background:#fff;margin:12px;font-family:"맑은 고딕",sans-serif;font-size:14px}#report{display:block;font-size:11px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #888;padding:4px;text-align:center;white-space:nowrap;font-size:11px}#report th{background:#eee}}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
-</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"></head><body>
-<h1>인천공항세관전자택 근무일지 작성 <small style="font-size:11px;color:#888">v1217-1556</small></h1>
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1217-1640</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1597,7 +1597,7 @@ window.apiFetch=async()=>{
   return out;
 };
 draw();
-// ---- 운항정보 앱(X-Ray 판독정보)에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
+// ---- 도착정보·수하물검색 앱에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
 (async function addFromHash(){
   const m=/^#add=(.+)$/.exec(location.hash);if(!m)return;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
