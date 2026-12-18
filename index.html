@@ -1659,6 +1659,15 @@ async function flightInfo(fl,sch,est,term,desk){
   $('term').value=term;
   if(deskList().indexOf(desk)<0)$('desk').value=deskList().concat([desk]).join(',');
   if($('vmode'))$('vmode').value='desk';
+  // 선택한 편이 설정 근무자의 근무현황과 맞지 않으면 확인을 받고 진행(취소하면 이전 화면 상태 유지)
+  try{const wn=$('worker').value.trim(),T=TERM_CODE[term];
+    if(wn&&T){const L=(await loadRoster($('date').value)).filter(r=>r.term===T&&r.name);
+      const allowed=(hhmm>='1530'&&hhmm<'2000')?['주','야']:[$('shift').value==='day'?'주':'야'];
+      if(L.length&&!L.some(r=>r.name===wn&&allowed.includes(r.shift)&&wpState(r)!=='abs')){
+        if(!confirm('선택한 비행편을 확인해 주세요.\n(근무일자 '+$('date').value+' '+($('shift').value==='day'?'주간':'야간')+' — 설정 근무자 '+wn+'은(는) 이 근무조에 근무하지 않습니다)\n\n계속 진행을 원하시면 확인해 주세요.')){
+          if(prevCtx.date)$('date').value=prevCtx.date;if(prevCtx.shift)$('shift').value=prevCtx.shift;if(prevCtx.term)$('term').value=prevCtx.term;
+          msg('근무일지 작성을 취소했습니다');return}}}
+  }catch(e){}
   flightInfo(fl,sch,est,term,desk).catch(()=>{});   // 비행편 기준 근무일자·근무조 + 근무자현황(해당 일자) 담당 근무자 표시
   flt='all';
   if(p.length>=9){   // 빠른 경로: 전체 조회 없이 이 편 하나만 추가(드라이브 기록도 이 부착대만 조회)
