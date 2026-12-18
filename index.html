@@ -45,6 +45,7 @@ details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link
 <label>조회구분 <select id="vmode" title="부착대: 선택한 부착대의 모든 편 / 작업자: 내가 작업자로 기록·배정된 편만"><option value="desk">부착대</option><option value="worker">작업자</option></select></label>
 <button id="load">조회</button><button type="button" id="clear">초기화</button></div>
 <div id="sumline" style="margin:6px 0;font-size:13px;color:#333"></div>
+<div id="flinfo" hidden style="margin:6px 0;padding:6px 8px;background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;font-size:13px;line-height:1.5"></div>
 <div class="flt" id="fltbar"><button type="button" data-flt="all" class="on">전체</button><button type="button" data-flt="wait">작업대기</button><button type="button" data-flt="work">작업시작</button><button type="button" data-flt="done">작업종료</button></div>
 </fieldset>
 <p id="msg"></p>
@@ -1614,6 +1615,27 @@ window.apiFetch=async()=>{
   return out;
 };
 draw();
+['date','shift'].forEach(i=>$(i).addEventListener('change',()=>{const b=$('flinfo');if(b)b.hidden=true}));
+// ---- 수하물검색에서 넘어온 편: 근무일자·근무조를 보여주고 근무자현황에서 해당 일자·부착대 근무자를 조회 ----
+async function flightInfo(fl,sch,est,term,desk){
+  const box=$('flinfo');if(!box)return;
+  const when=/^[0-9]{12}$/.test(est||'')?est:sch,hm=s=>s.slice(8,10)+':'+s.slice(10,12),md=s=>s.slice(4,6)+'/'+s.slice(6,8);
+  const date=$('date').value,sh=$('shift').value==='day'?'주':'야',T=TERM_CODE[term];
+  const head='<b>'+esc(fl)+'</b> '+esc(desk)+' · 도착 '+md(sch)+' '+hm(sch)+(when!==sch?' → 변경 '+md(when)+' '+hm(when):'')+'<br>근무일자 <b>'+esc(date)+'</b> · 근무 <b>'+(sh==='주'?'주간':'야간')+'</b>';
+  box.hidden=false;box.innerHTML=head+' · 근무자현황 조회 중...';
+  const mine=r=>{const d=bareDesk(desk),n=String(d).replace(/\D/g,'');const ds=deskSet(r.desk);return ds.has(d)||ds.has(n)};
+  let list;try{list=(await loadRoster(date)).filter(r=>r.term===T&&r.name)}catch(e){box.innerHTML=head+'<br><span style="color:#b00">근무자현황 조회 실패: '+esc(e.message)+'</span>';return}
+  const one=s2=>{const L=list.filter(r=>r.shift===s2&&mine(r));
+    return (s2==='주'?'주간':'야간')+' '+(L.length?L.map(r=>{const st=wpState(r);return esc(r.name)+(r.team?'('+esc(r.team)+')':'')+(st==='abs'?' <s style="color:#888">'+esc(r.why||r.form||'결근')+'</s>':st==='part'?' <small>'+esc(r.half||r.why||'반차')+'</small>':'')}).join(', '):'배정 없음')};
+  const hh=when.slice(8,12),both=hh>='1530'&&hh<'2000';   // 15:30~20:00은 주간·야간이 겹침
+  const tot=list.filter(r=>r.shift===sh).length;
+  const wn=$('worker').value.trim();
+  let wl='';
+  if(wn){const M=list.filter(r=>r.name===wn),ok=M.filter(r=>r.shift===sh);
+    const txt=r=>(r.shift==='주'?'주간':'야간')+' '+esc(r.desk||'부착대 미배정')+(r.team?' ('+esc(r.team)+')':'')+(wpState(r)==='abs'?' <s style="color:#888">'+esc(r.why||r.form||'결근')+'</s>':wpState(r)==='part'?' <small>'+esc(r.half||r.why||'반차')+'</small>':'');
+    wl='<br>설정 근무자 <b>'+esc(wn)+'</b>: '+(M.length?M.map(txt).join(' / ')+(both||ok.length?'':' <span style="color:#b00">— 선택된 근무조에는 없음</span>'):'<span style="color:#b00">이 일자 '+esc(TERM_CODE[term]||term)+' 근무현황에 없음</span>')}
+  box.innerHTML=head+wl+(both?' <small>(15:30~20:00은 주·야간 겹침)</small>':'')+'<br>근무자현황 '+esc(date)+' '+esc(TERM_CODE[term]||term)+' '+esc(bareDesk(desk))+' 담당: '+one(sh)+(both?' / '+one(sh==='주'?'야':'주'):'')+(tot?'':' <span style="color:#b00">— 이 일자·근무조 근무현황 자료가 없습니다</span>');
+}
 // ---- 도착정보·수하물검색 앱에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
 (async function addFromHash(){
   const m=/^#add=(.+)$/.exec(location.hash);if(!m)return;
@@ -1633,6 +1655,7 @@ draw();
   $('term').value=term;
   if(deskList().indexOf(desk)<0)$('desk').value=deskList().concat([desk]).join(',');
   if($('vmode'))$('vmode').value='desk';
+  flightInfo(fl,sch,est,term,desk).catch(()=>{});   // 비행편 기준 근무일자·근무조 + 근무자현황(해당 일자) 담당 근무자 표시
   flt='all';
   if(p.length>=9){   // 빠른 경로: 전체 조회 없이 이 편 하나만 추가(드라이브 기록도 이 부착대만 조회)
     const chg=prevCtx.date!==$('date').value||prevCtx.shift!==$('shift').value||prevCtx.term!==$('term').value;
