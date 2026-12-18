@@ -1652,6 +1652,18 @@ async function flightInfo(fl,sch,est,term,desk){
   else if(hhmm>='0830'&&hhmm<'1530'){$('date').value=ymdOf(when);$('shift').value='day'}
   else if(hhmm>='1530'){$('date').value=ymdOf(when);$('shift').value=hhmm<'2000'?'day':'night'}
   else{$('date').value=prev(when);$('shift').value='night'}
+  // 설정 근무자가 선택된 근무일자·근무조에 근무하지 않고 인접 근무조(주간 시작 전후 등)에 근무 중이면 그쪽으로 보정
+  try{const wn=$('worker').value.trim(),T=TERM_CODE[term];
+    if(wn&&T){
+      const cands=[];
+      if(hhmm>='0600'&&hhmm<='2000')cands.push([ymdOf(when),'day']);
+      if(hhmm<'0900')cands.push([prev(when),'night']);
+      if(hhmm>='1530')cands.push([ymdOf(when),'night']);
+      const duty=async(d,sh)=>{const L=(await loadRoster(d)).filter(r=>r.term===T&&r.name===wn&&r.shift===(sh==='day'?'주':'야'));return L.some(r=>wpState(r)!=='abs')};
+      if(!(await duty($('date').value,$('shift').value))){
+        for(const [d,sh] of cands){if(d===$('date').value&&sh===$('shift').value)continue;
+          if(await duty(d,sh)){$('date').value=d;$('shift').value=sh;break}}}
+    }}catch(e){}
   $('term').value=term;
   if(deskList().indexOf(desk)<0)$('desk').value=deskList().concat([desk]).join(',');
   if($('vmode'))$('vmode').value='desk';
