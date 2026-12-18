@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1218-0950</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1218-1115</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -79,6 +79,11 @@ details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link
 <details class="fd" open><summary><b>갱신</b></summary>
 <button id="refresh" type="button">지금 갱신</button>
 <label><input type="checkbox" id="auto" checked style="width:22px;height:22px;display:inline;vertical-align:middle"> 항공정보 변경 자동 갱신 <select id="autoevery" style="width:auto"><option value="0.5">30초</option><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option></select> 마다</label></details>
+<details class="fd"><summary><b>📲 설치·설치 링크</b></summary>
+<button id="inst" type="button" hidden style="background:#15803d;color:#fff">📲 홈 화면에 설치</button>
+<p id="iosnote" hidden style="font-size:12px;color:#555;margin:4px 0">아이폰: 사파리 하단의 공유 버튼 → "홈 화면에 추가"를 누르세요.</p>
+<button id="share" type="button" style="background:#7c3aed;color:#fff">🔗 설치 링크 만들기·보내기</button>
+<p style="font-size:12px;color:#555;margin:4px 0">터미널·드라이브 연동 설정이 담긴 링크를 만듭니다. 받는 사람은 <b>사파리/크롬으로 열어</b> 설정이 들어왔는지 확인한 뒤 설치하면 됩니다. 근무자·팀은 개인별이라 링크에 들어가지 않습니다. 링크에 드라이브 비밀번호가 들어 있으니 근무자에게만 보내세요.</p></details>
 <p style="font-size:12px;color:#555">① ⚙️설정(터미널·팀·근무자) → ② 📍부착대 선택 → ③ 근무일자·근무조 확인 후 조회 → ④ 작업한 편을 체크하고 씰번호·시작·종료 입력 → ⑤ 🖨️출력 또는 💾저장(드라이브)</p>
 <div class="wmsg"></div>
 </div></div></div>
@@ -1676,5 +1681,22 @@ draw();
   c.onchange=()=>{try{localStorage.setItem(K,c.checked?'1':'0')}catch(e){}sync()};
   document.addEventListener('visibilitychange',sync);document.addEventListener('pointerdown',sync,true);
   setInterval(sync,30000);sync()})();
+</script>
+<script>
+// ---- 설치 · 설치 링크(터미널·드라이브 연동, # 뒤의 값은 서버로 전송되지 않음) ----
+(()=>{let dip=null;const $$=id=>document.getElementById(id),st=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$$('inst').hidden=false});
+  $$('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice;dip=null;$$('inst').hidden=true};
+  window.addEventListener('appinstalled',()=>{$$('inst').hidden=true});
+  if(!st()&&/iphone|ipad/i.test(navigator.userAgent))$$('iosnote').hidden=false;
+  const link=()=>{const q=new URLSearchParams(),t=$$('term').value,u=$$('gurl').value.trim(),w=$$('gtok').value.trim();if(t)q.set('t',t);if(u&&w){q.set('d',u);q.set('w',w)}
+    return location.origin+location.pathname+(q.toString()?'#'+q.toString():'')};
+  $$('share').onclick=async()=>{const u=link();
+    try{if(navigator.share){await navigator.share({title:'세관전자택 근무일지 설치',text:'이 링크를 사파리/크롬으로 열어 설정을 확인한 뒤 홈 화면에 설치하세요.',url:u});return}}catch(e){if(e&&e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(u);alert('설치 링크를 복사했습니다. 카카오톡 등에 붙여넣어 보내세요.')}catch(e){prompt('이 링크를 복사해서 보내세요',u)}};
+  const h=location.hash.replace(/^#/,'');if(h&&!/^add=/.test(h)){const q=new URLSearchParams(h),d=(q.get('d')||'').trim(),w=(q.get('w')||'').trim(),t=q.get('t')||'';
+    if(/^https:\/\/script\.google\.com\//.test(d)&&w){$$('gurl').value=d;$$('gtok').value=w;try{localStorage.setItem('worklog.gurl',d);localStorage.setItem('worklog.gtok',w)}catch(e){}}
+    if(['P01','P02','P03'].includes(t)){$$('term').value=t;$$('term').dispatchEvent(new Event('change'))}
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
 </script>
 </body></html>
