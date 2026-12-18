@@ -1634,7 +1634,11 @@ async function flightInfo(fl,sch,est,term,desk){
   if(wn){const M=list.filter(r=>r.name===wn),ok=M.filter(r=>r.shift===sh);
     const txt=r=>r.shift==='비'?'<b>비번</b>'+(r.team?' ('+esc(r.team)+')':''):(r.shift==='주'?'주간':'야간')+' '+esc(r.desk||'부착대 미배정')+(r.team?' ('+esc(r.team)+')':'')+(wpState(r)==='abs'?' <s style="color:#888">'+esc(r.why||r.form||'결근')+'</s>':wpState(r)==='part'?' <small>'+esc(r.half||r.why||'반차')+'</small>':'');
     wl='<br>설정 근무자 <b>'+esc(wn)+'</b>: '+(M.length?M.map(txt).join(' / ')+(both||ok.length||M.every(r=>r.shift==='비')?'':' <span style="color:#b00">— 선택된 근무조에는 없음</span>'):'<span style="color:#b00">'+(list.length?'이 일자 '+esc(TERM_CODE[term]||term)+' 근무현황에 없음':'이 일자 근무현황 자료가 아직 없습니다(CSV 입력 전)')+'</span>')}
-  box.innerHTML=head+wl+(both?' <small>(15:30~20:00은 주·야간 겹침)</small>':'')+'<br>근무자현황 '+esc(date)+' '+esc(TERM_CODE[term]||term)+' '+esc(bareDesk(desk))+' 담당: '+one(sh)+(both?' / '+one(sh==='주'?'야':'주'):'')+(tot?'':' <span style="color:#b00">— 이 일자·근무조 근무현황 자료가 없습니다</span>');
+  let warn='';
+  if(wn&&list.length){const allowed=both?['주','야']:[sh];
+    if(!list.some(r=>r.name===wn&&allowed.includes(r.shift)&&wpState(r)!=='abs'))
+      warn='<br><b style="color:#b00">⚠ 선택한 비행편을 확인해 주세요 — 설정 근무자('+esc(wn)+')는 이 근무일자·근무조에 근무하지 않습니다</b>'}
+  box.innerHTML=head+wl+warn+(both?' <small>(15:30~20:00은 주·야간 겹침)</small>':'')+'<br>근무자현황 '+esc(date)+' '+esc(TERM_CODE[term]||term)+' '+esc(bareDesk(desk))+' 담당: '+one(sh)+(both?' / '+one(sh==='주'?'야':'주'):'')+(tot?'':' <span style="color:#b00">— 이 일자·근무조 근무현황 자료가 없습니다</span>');
 }
 // ---- 도착정보·수하물검색 앱에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
 (async function addFromHash(){
