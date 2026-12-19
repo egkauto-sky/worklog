@@ -478,9 +478,9 @@ async function refresh(auto){
   }
   if(chg||add)rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));
   const filled=xrOnly?0:await fillFromDrive();
-  const was=soloKey;soloKey=null;
-  if(chg||add||filled||was){const a=document.activeElement;if(was||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
-  if(was)showRow(was);
+  const was=soloKey;if(!auto)soloKey=null;   // 자동 갱신은 X-Ray에서 넘어온 '선택' 보기 상태를 유지(수동 조회에서만 전체로 풀림)
+  if(chg||add||filled||(was&&!auto)){const a=document.activeElement;if((was&&!auto)||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
+  if(was&&!auto)showRow(was);
   try{const van=c.found.size?rows.filter(r=>(!xrOnly||(r.xr&&r.sel))&&!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
   msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`+(chg?' (변경된 편은 "갱신" 표시)':''));
 }
