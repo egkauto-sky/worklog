@@ -470,16 +470,17 @@ async function refresh(auto){
   for(const [key,d] of c.found){
     if(/결항|CNL/.test(d.remark||''))continue;
     const nv={est:d.estimatedDatetime,land:d.landingDatetime,bagFirst:d.bagFirstTime,bagLast:d.bagLastTime,car:d.bagCarouselId,term:d.terminalId},r=idx.get(key);
+    if(auto&&(!r||!r.sel))continue;   // 자동 갱신은 체크(선택)한 작업만 업데이트 — 새 편 추가·미선택 편 변경은 수동 조회에서만
     if(!r){const nr={key,flight:d.flightId,sch:d.scheduleDatetime,...nv,desk:d._desk,sel:false,worker:'',start:'',end:'',seal:''};rows.push(nr);aAdd.push(nr);add++;continue}
     const diff=Object.keys(nv).filter(k=>nv[k]&&nv[k]!==(r[k]||''));
     if(diff.length){const old={...r};aChg.push({r,diff,old});diff.forEach(k=>r[k]=nv[k]);r.chgAt=Date.now();r.chgHM=hm;r.chgTxt=diff.map(k=>CHG[k]).join('·');chg++}
   }
   if(chg||add)rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));
-  const filled=await fillFromDrive();
+  const filled=auto?0:await fillFromDrive();
   const was=soloKey;soloKey=null;
   if(chg||add||filled||was){const a=document.activeElement;if(was||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
   if(was)showRow(was);
-  try{const van=c.found.size?rows.filter(r=>!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
+  try{const van=c.found.size?rows.filter(r=>(!auto||r.sel)&&!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
   msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`+(chg?' (변경된 편은 "갱신" 표시)':''));
 }
 
