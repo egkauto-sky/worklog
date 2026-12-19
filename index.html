@@ -59,11 +59,11 @@ details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link
 <label>팀 <select id="team"><option value="">선택</option><option>1팀</option><option>2팀</option><option>3팀</option><option>4팀</option></select></label>
 <label>근무자 <input id="worker" size="10"><button type="button" id="wpset" style="width:auto;margin:0 0 0 4px;padding:6px 10px">👤 명단</button></label>
 </details>
-<details class="fd"><summary><b>API 인증키·CSV</b></summary>
-<label>API 인증키 (기본 입력됨)</label><input type="password" id="apikey" autocomplete="off" readonly><button type="button" id="keyedit">인증키 변경</button><label>CSV 파일로 조회(선택사항, 비우면 API로 가져옴)</label><input type="file" id="files" accept=".csv,text/csv,text/plain" multiple>
+<details class="fd"><summary><b>CSV 파일 조회</b></summary>
+<span hidden><input type="password" id="apikey" autocomplete="off" readonly><button type="button" id="keyedit">인증키 변경</button></span><label>CSV 파일로 조회(선택사항, 비우면 드라이브 DB에서 가져옴)</label><input type="file" id="files" accept=".csv,text/csv,text/plain" multiple>
 </details>
-<details style="margin:6px 0"><summary>드라이브 설정 (처음 한 번)</summary>
-<label>드라이브 연동 주소 <input id="gurl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec"></label>
+<details style="margin:6px 0"><summary id="gsum">드라이브 설정 (처음 한 번)</summary>
+<label id="gurlbox">드라이브 연동 주소 <input id="gurl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec"></label>
 <label>연동 비밀번호 <input id="gtok" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc"></label></details>
 <details id="almbox" style="margin:6px 0"><summary><b>🔔 알람</b> <span id="almstate" style="font-size:12px;color:#555"></span></summary>
 <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="alm_on" style="width:22px;height:22px;flex:0 0 auto"> <b>알람 사용</b> <small style="color:#666">(화면이 열려 있는 동안 소리·진동·배너)</small></label>
@@ -349,7 +349,7 @@ async function collect(desksArg){
           if(extra.length){rs.srcs=[...rs.srcs,extra];rs.label=(rs.label||'')+` + 지난 시간대 저장본 ${extra.length}편`}}catch(e){}}
       snapPush(snapRows)}
   }catch(e){}
-  if(!rs.srcs.length)throw (rs.apiErr||new Error('자료가 없습니다. PC는 "자료 폴더 연결"이나 CSV 파일 선택, 휴대폰은 인증키를 확인하세요.'));
+  if(!rs.srcs.length)throw (rs.apiErr||new Error('자료가 없습니다. PC는 "자료 폴더 연결"이나 CSV 파일 선택, 휴대폰은 ⚙️설정의 드라이브 비밀번호를 확인하세요.'));
   for(const src of rs.srcs){
     for(const d of src){
       dg.total++;
@@ -710,8 +710,10 @@ $('csv').onclick=()=>{const p=picked();if(!p)return;
   a.download=`worklog_${$('date').value.replace(/-/g,'')}_${$('shift').value}_${$('desk').value.replace(/[^\w가-힣-]/g,'')}.csv`;a.click()};
 // ---- 구글 드라이브 공유폴더(인천공항세관전자택_근무일지)에 저장/업데이트 ----
 // 기본값: 아래 두 값을 채워 넣으면 매번 입력하지 않아도 됩니다(파일을 받은 사람은 누구나 볼 수 있으니 공유 범위 주의)
-const DEF_DRIVE={gurl:'',gtok:''};
+const DEF_DRIVE={gurl:'https://script.google.com/macros/s/AKfycbzwdQ-UipGW3jxEWp6Iw_imL8YlSeHXMchkP6dOIbGQpvukvma6Nojj3qxriilEHCuM1w/exec',gtok:''};   // gurl = 드라이브 연동 주소(웹앱 /exec). 값을 넣으면 설정에서 주소 칸이 사라지고 비밀번호만 입력
+const FIXED_URL=DEF_DRIVE.gurl;
 ['gurl','gtok'].forEach(id=>{try{$(id).value=localStorage.getItem('worklog.'+id)||DEF_DRIVE[id]||''}catch(e){$(id).value=DEF_DRIVE[id]||''}$(id).addEventListener('input',()=>{try{localStorage.setItem('worklog.'+id,$(id).value.trim())}catch(e){}})});
+if(FIXED_URL){$('gurl').value=FIXED_URL;try{localStorage.setItem('worklog.gurl',FIXED_URL)}catch(e){}$('gurlbox').hidden=true;$('gsum').textContent='드라이브 비밀번호 (처음 한 번)'}
 $('gsave').onclick=async()=>{
   const say=t=>{msg(t);const rs_=$('saveres');rs_.textContent=t;rs_.style.color=/저장 완료/.test(t)?'#060':'#b00'};   // 화면 위쪽 메시지가 안 보일 수 있어 알림창으로도 표시
   const btn=$('gsave');
