@@ -466,21 +466,22 @@ async function refresh(auto){
   if(auto&&act&&act.tagName==='INPUT'&&act.type!=='checkbox'&&$('body').contains(act)&&act.value)return;   // 입력 중이면 다음 주기로
   const hm=hmNow();let c;
   try{c=await collect()}catch(e){msg((auto?'자동 갱신 실패 ':'갱신 오류 ')+hm+': '+e.message);return}
+  const xrOnly=!!auto&&rows.some(r=>r.xr&&r.sel);   // 직접 근무일지 작성에서 선택한 경우는 제한 없음
   const idx=new Map(rows.map(r=>[r.key,r]));let chg=0,add=0;const aChg=[],aAdd=[];
   for(const [key,d] of c.found){
     if(/결항|CNL/.test(d.remark||''))continue;
     const nv={est:d.estimatedDatetime,land:d.landingDatetime,bagFirst:d.bagFirstTime,bagLast:d.bagLastTime,car:d.bagCarouselId,term:d.terminalId},r=idx.get(key);
-    if(auto&&(!r||!r.sel))continue;   // 자동 갱신은 체크(선택)한 작업만 업데이트 — 새 편 추가·미선택 편 변경은 수동 조회에서만
+    if(xrOnly&&(!r||!(r.xr&&r.sel)))continue;   // X-Ray에서 선택한 작업이 있으면 자동 갱신은 그 작업만 업데이트 — 새 편 추가·다른 편 변경은 수동 조회에서만
     if(!r){const nr={key,flight:d.flightId,sch:d.scheduleDatetime,...nv,desk:d._desk,sel:false,worker:'',start:'',end:'',seal:''};rows.push(nr);aAdd.push(nr);add++;continue}
     const diff=Object.keys(nv).filter(k=>nv[k]&&nv[k]!==(r[k]||''));
     if(diff.length){const old={...r};aChg.push({r,diff,old});diff.forEach(k=>r[k]=nv[k]);r.chgAt=Date.now();r.chgHM=hm;r.chgTxt=diff.map(k=>CHG[k]).join('·');chg++}
   }
   if(chg||add)rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));
-  const filled=auto?0:await fillFromDrive();
+  const filled=xrOnly?0:await fillFromDrive();
   const was=soloKey;soloKey=null;
   if(chg||add||filled||was){const a=document.activeElement;if(was||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
   if(was)showRow(was);
-  try{const van=c.found.size?rows.filter(r=>(!auto||r.sel)&&!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
+  try{const van=c.found.size?rows.filter(r=>(!xrOnly||(r.xr&&r.sel))&&!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
   msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`+(chg?' (변경된 편은 "갱신" 표시)':''));
 }
 
@@ -1685,6 +1686,7 @@ async function flightInfo(fl,sch,est,term,desk){
         const a=ms[ms.length-1];if(a){r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker;r.memo=a[ix('메모')]||'';r.drv=true;r.dw=a[ix('작업자')]||''}}
     }catch(e){msg('드라이브 기록 조회 실패: '+e.message)}
     if(!r.sel){r.sel=true;r.worker=r.worker||$('worker').value.trim()}
+    r.xr=true;   // X-Ray에서 선택된 작업 표시(자동 갱신 대상 한정용)
     rows.sort((x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch));i=rows.indexOf(r);
     draw();save();loadSeals([desk]).then(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()}).catch(()=>{});
     const cb0=document.querySelector('input[data-i="'+i+'"][data-k="sel"]'),h0=cb0&&cb0.closest('tr,.card,li,div');
@@ -1694,6 +1696,7 @@ async function flightInfo(fl,sch,est,term,desk){
   const i=rows.findIndex(r=>r.flight===fl&&r.desk===desk&&r.sch===sch);
   if(i<0){msg(fl+' '+desk+' 줄을 찾지 못했습니다(근무일자·근무조 확인)');return}
   const r=rows[i];if(!r.sel){r.sel=true;r.worker=r.worker||$('worker').value.trim()}
+  r.xr=true;   // X-Ray에서 선택된 작업 표시
   openCards.add(r.key);
   draw();save();
   const cb=document.querySelector('input[data-i="'+i+'"][data-k="sel"]'),host=cb&&cb.closest('tr,.card,li,div');
