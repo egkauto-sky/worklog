@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1218-1115</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1219-1310</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1618,27 +1618,28 @@ draw();
 ['date','shift'].forEach(i=>$(i).addEventListener('change',()=>{const b=$('flinfo');if(b)b.hidden=true}));
 // ---- 수하물검색에서 넘어온 편: 근무일자·근무조를 보여주고 근무자현황에서 해당 일자·부착대 근무자를 조회 ----
 async function flightInfo(fl,sch,est,term,desk){
+  // 노란 박스에는 '문제점'만 표시한다(정상이면 박스를 숨김) — 편·시각 등 일반 정보는 화면에 이미 있으므로 중복 표시하지 않음
   const box=$('flinfo');if(!box)return;
-  const when=/^[0-9]{12}$/.test(est||'')?est:sch,hm=s=>s.slice(8,10)+':'+s.slice(10,12),md=s=>s.slice(4,6)+'/'+s.slice(6,8);
+  const when=/^[0-9]{12}$/.test(est||'')?est:sch;
   const date=$('date').value,sh=$('shift').value==='day'?'주':'야',T=TERM_CODE[term];
-  const head='<b>'+esc(fl)+'</b> '+esc(desk)+' · 도착 '+md(sch)+' '+hm(sch)+(when!==sch?' → 변경 '+md(when)+' '+hm(when):'')+'<br>근무일자 <b>'+esc(date)+'</b> · 근무 <b>'+(sh==='주'?'주간':'야간')+'</b>';
-  box.hidden=false;box.innerHTML=head+' · 근무자현황 조회 중...';
+  box.hidden=true;box.innerHTML='';
+  const show=arr=>{if(arr.length){box.innerHTML=arr.map(x=>'<div style="color:#b00;font-weight:600">'+x+'</div>').join('');box.hidden=false}};
   const mine=r=>{const d=bareDesk(desk),n=String(d).replace(/\D/g,'');const ds=deskSet(r.desk);return ds.has(d)||ds.has(n)};
-  let list;try{list=(await loadRoster(date)).filter(r=>r.term===T&&r.name)}catch(e){box.innerHTML=head+'<br><span style="color:#b00">근무자현황 조회 실패: '+esc(e.message)+'</span>';return}
-  const one=s2=>{const L=list.filter(r=>r.shift===s2&&mine(r));
-    return (s2==='주'?'주간':'야간')+' '+(L.length?L.map(r=>{const st=wpState(r);return esc(r.name)+(r.team?'('+esc(r.team)+')':'')+(st==='abs'?' <s style="color:#888">'+esc(r.why||r.form||'결근')+'</s>':st==='part'?' <small>'+esc(r.half||r.why||'반차')+'</small>':'')}).join(', '):'배정 없음')};
+  let list;try{list=(await loadRoster(date)).filter(r=>r.term===T&&r.name)}catch(e){show(['근무자현황 조회 실패: '+esc(e.message)]);return}
   const hh=when.slice(8,12),both=hh>='1530'&&hh<'2000';   // 15:30~20:00은 주간·야간이 겹침
-  const tot=list.filter(r=>r.shift===sh).length;
-  const wn=$('worker').value.trim();
-  let wl='';
-  if(wn){const M=list.filter(r=>r.name===wn),ok=M.filter(r=>r.shift===sh);
-    const txt=r=>r.shift==='비'?'<b>비번</b>'+(r.team?' ('+esc(r.team)+')':''):(r.shift==='주'?'주간':'야간')+' '+esc(r.desk||'부착대 미배정')+(r.team?' ('+esc(r.team)+')':'')+(wpState(r)==='abs'?' <s style="color:#888">'+esc(r.why||r.form||'결근')+'</s>':wpState(r)==='part'?' <small>'+esc(r.half||r.why||'반차')+'</small>':'');
-    wl='<br>설정 근무자 <b>'+esc(wn)+'</b>: '+(M.length?M.map(txt).join(' / ')+(both||ok.length||M.every(r=>r.shift==='비')?'':' <span style="color:#b00">— 선택된 근무조에는 없음</span>'):'<span style="color:#b00">'+(list.length?'이 일자 '+esc(TERM_CODE[term]||term)+' 근무현황에 없음':'이 일자 근무현황 자료가 아직 없습니다(CSV 입력 전)')+'</span>')}
-  let warn='';
-  if(wn&&list.length){const allowed=both?['주','야']:[sh];
-    if(!list.some(r=>r.name===wn&&allowed.includes(r.shift)&&wpState(r)!=='abs'))
-      warn='<br><b style="color:#b00">⚠ 선택한 비행편을 확인해 주세요 — 설정 근무자('+esc(wn)+')는 이 근무일자·근무조에 근무하지 않습니다</b>'}
-  box.innerHTML=head+wl+warn+(both?' <small>(15:30~20:00은 주·야간 겹침)</small>':'')+'<br>근무자현황 '+esc(date)+' '+esc(TERM_CODE[term]||term)+' '+esc(bareDesk(desk))+' 담당: '+one(sh)+(both?' / '+one(sh==='주'?'야':'주'):'')+(tot?'':' <span style="color:#b00">— 이 일자·근무조 근무현황 자료가 없습니다</span>');
+  const allowed=both?['주','야']:[sh],shName=both?'주·야간':(sh==='주'?'주간':'야간'),tn=esc(TERM_CODE[term]||term);
+  const wn=$('worker').value.trim(),probs=[];
+  if(!list.length)probs.push('⚠ '+esc(date)+' '+tn+' 근무자현황 자료가 없습니다(CSV 입력 전)');
+  else{
+    if(wn&&!list.some(r=>r.name===wn&&allowed.includes(r.shift)&&wpState(r)!=='abs')){
+      const M=list.filter(r=>r.name===wn);
+      const txt=r=>r.shift==='비'?'비번':(r.shift==='주'?'주간':'야간')+' '+esc(r.desk||'부착대 미배정')+(wpState(r)==='abs'?' '+esc(r.why||r.form||'결근'):'');
+      probs.push('⚠ 선택한 비행편을 확인해 주세요 — 설정 근무자('+esc(wn)+')는 이 근무일자·근무조에 근무하지 않습니다 ['+(M.length?M.map(txt).join(' / '):'근무현황에 없음')+']')}
+    if(!probs.length&&!list.some(r=>allowed.includes(r.shift)))probs.push('⚠ '+esc(date)+' '+tn+' '+shName+' 근무현황 자료가 없습니다');
+    const L=list.filter(r=>allowed.includes(r.shift)&&mine(r));
+    if(list.some(r=>allowed.includes(r.shift))&&!L.some(r=>wpState(r)!=='abs'))
+      probs.push('⚠ '+esc(bareDesk(desk))+' 부착대 '+shName+' 담당 '+(L.length?'전원 결근':'배정 없음'))}
+  show(probs);
 }
 // ---- 도착정보·수하물검색 앱에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
 (async function addFromHash(){
