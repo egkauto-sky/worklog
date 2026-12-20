@@ -57,7 +57,7 @@ details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link
 <details class="fd" open><summary><b>기본 설정 (터미널·팀·근무자)</b></summary>
 <label>터미널 <select id="term"><option value="">선택</option><option value="P01">제1여객터미널(P01)</option><option value="P02">탑승동(P02)</option><option value="P03">제2여객터미널(P03)</option></select></label>
 <label>팀 <select id="team"><option value="">선택</option><option>1팀</option><option>2팀</option><option>3팀</option><option>4팀</option></select></label>
-<label>근무자(본인) <input id="worker" size="10" readonly placeholder="👤 명단에서 선택"><button type="button" id="wpset" style="width:auto;margin:0 0 0 4px;padding:6px 10px">👤 명단</button></label>
+<label>근무자(본인) <input id="worker" size="10" readonly placeholder="👤 명단에서 선택"><button type="button" id="wpset" style="width:auto;margin:0 0 0 4px;padding:6px 10px">👤 명단</button><button type="button" id="wppw" style="width:auto;margin:0 0 0 4px;padding:6px 10px">🔑 비번</button></label><small style="display:block;color:#666">근무자 변경에는 비밀번호가 필요합니다(처음 1234 · 🔑 비번에서 변경). 명단은 위에서 고른 터미널·팀 기준입니다.</small>
 </details>
 <details class="fd"><summary><b>CSV 파일 조회</b></summary>
 <span hidden><input type="password" id="apikey" autocomplete="off" readonly><button type="button" id="keyedit">인증키 변경</button></span><label>CSV 파일로 조회(선택사항, 비우면 드라이브 DB에서 가져옴)</label><input type="file" id="files" accept=".csv,text/csv,text/plain" multiple>
@@ -995,7 +995,29 @@ function wpList(i){
   list.forEach(r=>{const hit=[...deskSet(r.desk)].some(x=>dk.has(x));(hit?mine:(r.team===team?same:other)).push(r)});
   return {mine,same,other,t,st,team,total:list.length};
 }
+function wpListSet(){
+  const t=TERM_CODE[$('term').value],team=$('team').value,seen=new Set();
+  const list=(rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.team===team&&r.name&&!seen.has(r.name)&&seen.add(r.name));
+  return {list,team};
+}
+// 근무자 변경 비밀번호(이 기기에 저장): 처음 1234, 사용자가 바꿀 수 있음
+const PWK='worklog.wpw';
+async function pwHash(x){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('wl|'+x));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of 'wl|'+x)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'x'+h}}
+async function pwCheck(x){let st='';try{st=localStorage.getItem(PWK)||''}catch(e){}return (st||await pwHash('1234'))===await pwHash(String(x||''))}
+async function pwAsk(msgTxt){const v=prompt(msgTxt);if(v===null)return false;if(await pwCheck(v.trim()))return true;alert('비밀번호가 맞지 않습니다.');return false}
+async function pwChange(){
+  if(!await pwAsk('현재 비밀번호를 입력하세요 (처음 비밀번호: 1234)'))return;
+  const a=prompt('새 비밀번호 (4자 이상)');if(a===null)return;if(a.trim().length<4){alert('4자 이상으로 입력하세요.');return}
+  const b=prompt('새 비밀번호를 한 번 더 입력하세요');if(b===null)return;if(a!==b){alert('두 번 입력한 값이 다릅니다.');return}
+  try{localStorage.setItem(PWK,await pwHash(a.trim()));msg('근무자 변경 비밀번호를 바꿨습니다')}catch(e){alert('저장 실패: '+e.message)}
+}
 function renderWorkerPick(){
+  if(wpTarget&&wpTarget.setting){
+    const L=wpListSet(),box=$('wplist'),t=$('term').value;
+    $('wphead').textContent=`${t||'터미널 미선택'} · ${L.team||'팀 미선택'} 근무자 ${L.list.length}명`;
+    box.innerHTML=!t||!L.team?'<div style="color:#b00;font-weight:bold">먼저 설정에서 터미널과 팀을 선택하세요</div>':L.list.length?'<div class="wpg">'+L.list.map(r=>`<button type="button" data-wpn="${esc(r.name)}">${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}</button>`).join('')+'</div>':'<div>이 터미널·팀의 근무자 명단이 없습니다 (근무일자 확인)</div>';
+    return;
+  }
   const i=wpTarget&&wpTarget.row!=null?wpTarget.row:null,L=wpList(i),box=$('wplist');
   $('wphead').textContent=`${$('date').value} ${L.st==='주'?'주간':'야간'} · ${$('term').value||'터미널 미선택'}${L.team?' · 설정팀 '+L.team:''} · 근무자 ${L.total}명`+(i!=null?` · 부착대 ${rows[i].desk}`:'');
   const grp=(title,a)=>a.length?`<div style="margin:8px 0 4px;font-weight:bold">${title}</div><div class="wpg">`+a.map(r=>wpState(r)==='abs'?`<button type="button" disabled style="background:#e5e7eb;color:#888;text-decoration:line-through;cursor:not-allowed">${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small style="text-decoration:none">${esc(r.why||r.form)} · 선택불가</small></button>`:`<button type="button" data-wpn="${esc(r.name)}" ${r.form==='야간당번'?'style="background:#fdba74"':''}>${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small>${esc(r.team)} ${esc(r.desk||'')}${r.form==='야간당번'?' 당번':''}</small></button>`).join('')+'</div>':'';
@@ -1340,7 +1362,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#dqref')){openDQ();return}
   const b=e.target.closest('[data-wpick]');
   if(b){const i=+b.dataset.wpick;if(!rows[i]||!rows[i].sel){msg('먼저 편을 선택(체크)하세요');return}openWorkerPick({row:i});return}
-  if(e.target.closest('#wpset')){openWorkerPick({setting:true});return}
+  if(e.target.closest('#wppw')){pwChange();return}
+  if(e.target.closest('#wpset')){(async()=>{if($('worker').value.trim()&&!await pwAsk('근무자를 바꾸려면 비밀번호를 입력하세요 (처음 비밀번호: 1234)'))return;openWorkerPick({setting:true})})();return}
   const n=e.target.closest('[data-wpn]');
   if(n&&wpTarget){
     const nm=n.dataset.wpn;
@@ -1502,7 +1525,7 @@ function draw(){
 <div class="sum">변경 ${fmt(r.est)||'-'} · 시작 ${esc(r.start)||'-'} · 종료 ${esc(r.end)||'-'}${r.worker?' · '+esc(r.worker):''}${r.seal?' · 씰 '+r.seal.split(/[,\s]+/).filter(Boolean).length+'개':''}</div>
 <div class="cb" ${open?'':'hidden'}><div class="times">도착 ${fmt(r.sch)} / 변경 ${fmt(r.est)} / 착륙 ${fmt(r.land)||'-'}<br>수하물투입 시작 ${fmt(r.bagFirst)||'-'} / <b>종료 ${fmt(r.bagLast)||'-'}</b></div>
 <div>${chips(i)}</div><div class="row3"><input class="seal" data-i="${i}" data-k="seal" value="${esc(pend[i]||'')}" placeholder="씰번호 직접 입력" ${dis}><button data-addseal="${i}" ${dis}>추가</button><button data-scan="${i}" ${dis}>📷 스캔</button></div>
-<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="👤 선택으로 지정" readonly ${dis}><button type="button" data-wpick="${i}" ${dis}>👤 선택</button>${r.drv?`<button type="button" data-gedit="${i}" ${dis}>수정</button><button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div><div style="margin-top:6px">${r.author&&r.author!==r.worker?`<small style="color:#6b7280;display:block;margin-bottom:2px">작성: ${esc(r.author)}</small>`:''}<input data-i="${i}" data-k="memo" value="${esc(r.memo||'')}" placeholder="메모(특이사항·기타)" ${dis}></div></div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
+<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="row" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자(직접 수정 가능)" ${dis}><button type="button" data-wpick="${i}" ${dis}>👤 선택</button></div>${r.drv?`<div class="row" style="margin-top:6px;grid-template-columns:1fr 1fr"><button type="button" data-gedit="${i}" ${dis}>수정</button><button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button></div>`:''}<div style="margin-top:6px">${r.author&&r.author!==r.worker?`<small style="color:#6b7280;display:block;margin-bottom:2px">작성: ${esc(r.author)}</small>`:''}<input data-i="${i}" data-k="memo" value="${esc(r.memo||'')}" placeholder="메모(특이사항·기타)" ${dis}></div></div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
 }
 // 카메라 바코드 스캔 (BarcodeDetector 지원 브라우저: 안드로이드 크롬 등)
 let stream=null,timer=null,photoI=null,photoCb=null;
