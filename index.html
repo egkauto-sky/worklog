@@ -57,7 +57,7 @@ details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link
 <details class="fd" open><summary><b>기본 설정 (터미널·팀·근무자)</b></summary>
 <label>터미널 <select id="term"><option value="">선택</option><option value="P01">제1여객터미널(P01)</option><option value="P02">탑승동(P02)</option><option value="P03">제2여객터미널(P03)</option></select></label>
 <label>팀 <select id="team"><option value="">선택</option><option>1팀</option><option>2팀</option><option>3팀</option><option>4팀</option></select></label>
-<label>근무자 <input id="worker" size="10"><button type="button" id="wpset" style="width:auto;margin:0 0 0 4px;padding:6px 10px">👤 명단</button></label>
+<label>근무자(본인) <input id="worker" size="10" readonly placeholder="👤 명단에서 선택"><button type="button" id="wpset" style="width:auto;margin:0 0 0 4px;padding:6px 10px">👤 명단</button></label>
 </details>
 <details class="fd"><summary><b>CSV 파일 조회</b></summary>
 <span hidden><input type="password" id="apikey" autocomplete="off" readonly><button type="button" id="keyedit">인증키 변경</button></span><label>CSV 파일로 조회(선택사항, 비우면 드라이브 DB에서 가져옴)</label><input type="file" id="files" accept=".csv,text/csv,text/plain" multiple>
@@ -399,7 +399,7 @@ async function doLoad(){
       dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).forEach(a=>{const k=a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')];if(m.has(k)){(alts.get(k)||alts.set(k,[]).get(k)).push(m.get(k))}m.set(k,a)});   // 같은 편의 예전 중복 줄(변경시간만 다름)은 alts에 보관 → 삭제할 때 함께 지움
          // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
       for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.sch));
-        if(a){const L=r.sel?{...r}:{};r.seal=L.seal||a[ix('씰번호')];r.start=L.start||a[ix('작업시작')];r.end=L.end||a[ix('작업종료')];r.worker=L.worker||a[ix('작업자')]||r.worker||$('worker').value.trim();r.memo=L.memo||a[ix('메모')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
+        if(a){const L=r.sel?{...r}:{};r.seal=L.seal||a[ix('씰번호')];r.start=L.start||a[ix('작업시작')];r.end=L.end||a[ix('작업종료')];r.worker=L.worker||a[ix('작업자')]||r.worker||$('worker').value.trim();r.memo=L.memo||a[ix('메모')]||'';r.author=a[ix('작성자')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
       // 같은 편(부착대·편명·도착시간)의 중복 줄 정리: 기록이 가장 많은 줄 하나만 남기고, 내용 없는 줄·종료/씰 없이 시작만 있는 옛 줄은 삭제. 한 요청에서 '삭제 → 남길 줄 저장' 순서라 서버가 예전 방식(변경시간 키)이든 새 방식(도착시간 키)이든 남길 줄은 그대로 유지됨
       {const keepRows=[],delRows=[];
         for(const r of fresh){if(!r.alt||r.alt.length<2)continue;const main=r.alt[r.alt.length-1];
@@ -457,7 +457,7 @@ async function fillFromDrive(){
     r.dbAt=Date.now();
     const ms=dr.filter(a=>a[ix('근무일자')]===$('date').value&&a[ix('부착대번호')]===r.desk&&a[ix('편명')]===r.flight&&a[ix('도착시간')]===fmt(r.sch)).sort((x,y)=>sc(x)-sc(y));
     const a=ms[ms.length-1];if(!a)continue;
-    r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker;r.memo=a[ix('메모')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=ms;n++;
+    r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker;r.memo=a[ix('메모')]||'';r.author=a[ix('작성자')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=ms;n++;
   }
   return n;
 }
@@ -679,9 +679,10 @@ $('body').addEventListener('change',e=>{const d=e.target.dataset;if(d.k!=='seal'
   if(vals.every(v=>{const n=normSeal(v);return n&&sealsOf(rows[i]).includes(n)}))return;commitSeal(i,e.target.value)});
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-addseal]');if(!b)return;const i=+b.dataset.addseal,inp=seal(i);commitSeal(i,inp?inp.value:'')});
 // 출력(근무일지/CSV)은 화면과 달리 캐로셀·부착대번호를 그대로 포함
-const HEAD=['근무일자','근무조','팀','터미널코드','편명','도착시간','변경시간','착륙시간','수하물투입시작','수하물투입종료','씰번호','캐로셀','부착대번호','작업시작','작업종료','작업자','메모'];
+const HEAD=['근무일자','근무조','팀','터미널코드','편명','도착시간','변경시간','착륙시간','수하물투입시작','수하물투입종료','씰번호','캐로셀','부착대번호','작업시작','작업종료','작업자','메모','작성자'];
 const wk=r=>r.worker||$('worker').value.trim();
-const line=r=>[$('date').value,$('shift').value==='day'?'주간':'야간',$('team').value,r.term,r.flight,fmt(r.sch),fmt(r.est),fmt(r.land),fmt(r.bagFirst),fmt(r.bagLast),r.seal,r.car,r.desk,r.start,r.end,wk(r),r.memo||''];
+const me_=()=>($('worker').value||'').trim();   // 작성자 = 이 기기에 지정된 본인(설정 근무자)
+const line=r=>[$('date').value,$('shift').value==='day'?'주간':'야간',$('team').value,r.term,r.flight,fmt(r.sch),fmt(r.est),fmt(r.land),fmt(r.bagFirst),fmt(r.bagLast),r.seal,r.car,r.desk,r.start,r.end,wk(r),r.memo||'',me_()];
 // 시각 입력: 1844 · 844 · 18:44 · 18.44 → 18:44
 function normHM(v){v=String(v||'').trim();if(!v)return '';const m=/^([0-9]{1,2})[:.]?([0-9]{2})$/.exec(v);if(!m)return null;const h=+m[1],n=+m[2];if(h>23||n>59)return null;return String(h).padStart(2,'0')+':'+m[2]}
 function picked(){
@@ -907,7 +908,7 @@ async function stockOut(r){   // 재고OUT: 입고할 부착대번호(일반 부
     msg(`재고OUT 입고 완료: ${dispType(r.type)} ${sealTxt(fmtSeal(r,fa.n),fmtSeal(r,fb2.n))} (${q}개) ${src} → ${dn} (${((Date.now()-tt)/1000).toFixed(1)}초${j.ms?', 서버 '+(j.ms/1000).toFixed(1)+'초'+(j.prof?' ['+j.prof+']':''):''})`);
   }catch(err){msg('재고OUT 실패: '+err.message)}
 }
-function recRow(r,date,desk){desk=desk||sealDesk;const row=HEAD.map(()=>'');const set=(n,v)=>row[HEAD.indexOf(n)]=v;if(r.re)set('도착시간','재입고');set('근무일자',date||r.date);set('근무조','재고');set('터미널코드',sealTerm(desk));set('편명',r.type);set('변경시간',r.from);set('씰번호',sealTxt(r.from,r.to));set('캐로셀',String(dnum(desk)));set('부착대번호',desk);set('팀',$('team').value);set('작업자',$('worker').value.trim());return row}
+function recRow(r,date,desk){desk=desk||sealDesk;const row=HEAD.map(()=>'');const set=(n,v)=>row[HEAD.indexOf(n)]=v;if(r.re)set('도착시간','재입고');set('근무일자',date||r.date);set('근무조','재고');set('터미널코드',sealTerm(desk));set('편명',r.type);set('변경시간',r.from);set('씰번호',sealTxt(r.from,r.to));set('캐로셀',String(dnum(desk)));set('부착대번호',desk);set('팀',$('team').value);set('작업자',$('worker').value.trim());set('작성자',me_());return row}
 {const c=$('stkchk');c.checked=stkOn();c.onchange=()=>{try{localStorage.setItem('worklog.stkchk',c.checked?'1':'0')}catch(e){}msg(c.checked?'씰 재고 체크: 켬':'씰 재고 체크: 끔 (번호 형식·중복만 확인)')}}
 $('sealreset').onclick=async()=>{
   try{
@@ -998,7 +999,7 @@ function renderWorkerPick(){
   const i=wpTarget&&wpTarget.row!=null?wpTarget.row:null,L=wpList(i),box=$('wplist');
   $('wphead').textContent=`${$('date').value} ${L.st==='주'?'주간':'야간'} · ${$('term').value||'터미널 미선택'}${L.team?' · 설정팀 '+L.team:''} · 근무자 ${L.total}명`+(i!=null?` · 부착대 ${rows[i].desk}`:'');
   const grp=(title,a)=>a.length?`<div style="margin:8px 0 4px;font-weight:bold">${title}</div><div class="wpg">`+a.map(r=>wpState(r)==='abs'?`<button type="button" disabled style="background:#e5e7eb;color:#888;text-decoration:line-through;cursor:not-allowed">${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small style="text-decoration:none">${esc(r.why||r.form)} · 선택불가</small></button>`:`<button type="button" data-wpn="${esc(r.name)}" ${r.form==='야간당번'?'style="background:#fdba74"':''}>${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small>${esc(r.team)} ${esc(r.desk||'')}${r.form==='야간당번'?' 당번':''}</small></button>`).join('')+'</div>':'';
-  box.innerHTML=(i!=null?grp('이 부착대 담당 근무자',L.mine):'')+grp(L.team?`${L.team} 근무자`:'같은 팀 근무자',L.same)+grp(i!=null||L.team?'다른 팀 근무자':'근무자',L.other)||'<div>해당 일자·근무조에 이 터미널 근무자가 없습니다 (근무일 확인)</div>';
+  box.innerHTML=(i!=null?grp('이 부착대 담당 근무자',L.mine):'')+grp(L.team?`${L.team} 근무자`:'같은 팀 근무자',L.same)+grp(i!=null||L.team?'다른 팀 근무자':'근무자',L.other)||($('term').value?'<div>해당 일자·근무조에 이 터미널 근무자가 없습니다 (근무일 확인)</div>':'<div style="color:#b00;font-weight:bold">먼저 설정에서 터미널을 선택하세요</div>');
 }
 async function openWorkerPick(target){
   wpTarget=target;$('wplist').innerHTML='불러오는 중...';$('wphead').textContent='';
@@ -1501,7 +1502,7 @@ function draw(){
 <div class="sum">변경 ${fmt(r.est)||'-'} · 시작 ${esc(r.start)||'-'} · 종료 ${esc(r.end)||'-'}${r.worker?' · '+esc(r.worker):''}${r.seal?' · 씰 '+r.seal.split(/[,\s]+/).filter(Boolean).length+'개':''}</div>
 <div class="cb" ${open?'':'hidden'}><div class="times">도착 ${fmt(r.sch)} / 변경 ${fmt(r.est)} / 착륙 ${fmt(r.land)||'-'}<br>수하물투입 시작 ${fmt(r.bagFirst)||'-'} / <b>종료 ${fmt(r.bagLast)||'-'}</b></div>
 <div>${chips(i)}</div><div class="row3"><input class="seal" data-i="${i}" data-k="seal" value="${esc(pend[i]||'')}" placeholder="씰번호 직접 입력" ${dis}><button data-addseal="${i}" ${dis}>추가</button><button data-scan="${i}" ${dis}>📷 스캔</button></div>
-<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자" ${dis}><button type="button" data-wpick="${i}" ${dis}>👤 선택</button>${r.drv?`<button type="button" data-gedit="${i}" ${dis}>수정</button><button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div><div style="margin-top:6px"><input data-i="${i}" data-k="memo" value="${esc(r.memo||'')}" placeholder="메모(특이사항·기타)" ${dis}></div></div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
+<div class="g2">${t('start','시작')}${t('end','종료')}</div><div class="${r.drv?'row':''}" style="margin-top:6px"><input data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="👤 선택으로 지정" readonly ${dis}><button type="button" data-wpick="${i}" ${dis}>👤 선택</button>${r.drv?`<button type="button" data-gedit="${i}" ${dis}>수정</button><button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}</div><div style="margin-top:6px">${r.author&&r.author!==r.worker?`<small style="color:#6b7280;display:block;margin-bottom:2px">작성: ${esc(r.author)}</small>`:''}<input data-i="${i}" data-k="memo" value="${esc(r.memo||'')}" placeholder="메모(특이사항·기타)" ${dis}></div></div></div>`},(dk,n,on,f)=>`<div data-fold="${esc(dk)}" style="background:#e5e7eb;border-radius:8px;padding:10px;margin:8px 0;font-weight:bold">${f?'▶ (펼치기)':'▼ (접기)'} 부착대 ${esc(dk)} — ${n}편 (선택 ${on}편)</div>`);
 }
 // 카메라 바코드 스캔 (BarcodeDetector 지원 브라우저: 안드로이드 크롬 등)
 let stream=null,timer=null,photoI=null,photoCb=null;
@@ -1685,7 +1686,7 @@ async function flightInfo(fl,sch,est,term,desk){
     try{const dr=await driveRows([desk]);
       if(dr){const ix=n=>HEAD.indexOf(n),sc=a=>(a[ix('작업시작')]?1:0)+(a[ix('작업종료')]?2:0)+(a[ix('씰번호')]?1:0);
         const ms=dr.filter(a=>a[ix('근무일자')]===$('date').value&&a[ix('부착대번호')]===desk&&a[ix('편명')]===fl&&a[ix('도착시간')]===fmt(sch)).sort((x,y)=>sc(x)-sc(y));
-        const a=ms[ms.length-1];if(a){r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker;r.memo=a[ix('메모')]||'';r.drv=true;r.dw=a[ix('작업자')]||''}}
+        const a=ms[ms.length-1];if(a){r.seal=a[ix('씰번호')];r.start=a[ix('작업시작')];r.end=a[ix('작업종료')];r.worker=a[ix('작업자')]||r.worker;r.memo=a[ix('메모')]||'';r.author=a[ix('작성자')]||'';r.drv=true;r.dw=a[ix('작업자')]||''}}
     }catch(e){msg('드라이브 기록 조회 실패: '+e.message)}
     if(!r.sel){r.sel=true;r.worker=r.worker||$('worker').value.trim()}
     r.xr=true;   // X-Ray에서 선택된 작업 표시(자동 갱신 대상 한정용)
