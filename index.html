@@ -441,7 +441,7 @@ const CHG={est:'변경시간',land:'착륙',bagFirst:'수하물시작',bagLast:'
 const planDB=new Map();
 const planBadge=r=>{const p=planDB.get(r.key);if(!p||!p.worker)return '';const me=p.worker===($('worker').value||'').trim();return `<span class="badge" style="background:${me?'#6d28d9':'#9ca3af'}">${me?'내 배정':'배정 '+esc(p.worker)}${p.lock?' 🔒':''}</span>`};
 const prevBadge=r=>(r.prev||[]).map((o,j)=>{const i=rows.indexOf(r);return `<span class="badge" style="background:#b45309" title="이 편은 부착대가 바뀌었습니다. 예전 부착대 기록이 남아 있습니다">이전 ${esc(o[HEAD.indexOf('부착대번호')])} 시작 ${esc(o[HEAD.indexOf('작업시작')]||'-')} <button type="button" data-prevdel="${i}" data-j="${j}" style="color:#b00;font-size:11px">삭제</button></span>`}).join('');
-const badge=r=>prevBadge(r)+planBadge(r)+(r.drv?'<span class="badge" style="background:#16a34a">드라이브</span>':'')+(r.chgAt&&Date.now()-r.chgAt<30*60000?`<span class="badge">갱신 ${r.chgHM} ${esc(r.chgTxt)}</span>`:'');
+const badge=r=>prevBadge(r)+planBadge(r)+(r.drv?'<span class="badge" style="background:#16a34a">드라이브</span>':'');   // 편 줄의 '갱신' 네모 표시는 기능이 없어 혼동되므로 숨김(2026-12-20)
 // 자동 갱신으로 추가됐거나 캐시에 빈 값으로 남은 편을 드라이브 기록으로 채움 (체크·입력한 편은 건드리지 않음)
 async function fillFromDrive(){
   const blank=(r,i)=>!r.sel&&!r.drv&&!r.start&&!r.end&&!r.seal&&!pend[i];
@@ -482,7 +482,7 @@ async function refresh(auto){
   if(chg||add||filled||(was&&!auto)){const a=document.activeElement;if((was&&!auto)||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
   if(was&&!auto)showRow(was);
   try{const van=c.found.size?rows.filter(r=>(!xrOnly||(r.xr&&r.sel))&&!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
-  msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`+(chg?' (변경된 편은 "갱신" 표시)':''));
+  msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`);
 }
 
 // ---- 알람(선택): 부착대 변동·변경시간 변동·작업시각 지연·작업종료 지연 — 화면이 열려 있는 동안 소리+진동+배너 ----
