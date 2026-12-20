@@ -714,7 +714,7 @@ $('csv').onclick=()=>{const p=picked();if(!p)return;
 const DEF_DRIVE={gurl:'https://script.google.com/macros/s/AKfycbzwdQ-UipGW3jxEWp6Iw_imL8YlSeHXMchkP6dOIbGQpvukvma6Nojj3qxriilEHCuM1w/exec',gtok:''};   // gurl = 드라이브 연동 주소(웹앱 /exec). 값을 넣으면 설정에서 주소 칸이 사라지고 비밀번호만 입력
 const FIXED_URL=DEF_DRIVE.gurl;
 ['gurl','gtok'].forEach(id=>{try{$(id).value=localStorage.getItem('worklog.'+id)||DEF_DRIVE[id]||''}catch(e){$(id).value=DEF_DRIVE[id]||''}$(id).addEventListener('input',()=>{try{localStorage.setItem('worklog.'+id,$(id).value.trim())}catch(e){}})});
-if(FIXED_URL){$('gurl').value=FIXED_URL;try{localStorage.setItem('worklog.gurl',FIXED_URL)}catch(e){}$('gurlbox').hidden=true;$('gsum').textContent='드라이브 비밀번호 (처음 한 번)'}
+if(FIXED_URL){$('gurl').value=FIXED_URL;try{localStorage.setItem('worklog.gurl',FIXED_URL)}catch(e){}$('gurlbox').hidden=true;$('gurlbox').style.display='none';$('gsum').textContent='드라이브 비밀번호 (처음 한 번)'}
 $('gsave').onclick=async()=>{
   const say=t=>{msg(t);const rs_=$('saveres');rs_.textContent=t;rs_.style.color=/저장 완료/.test(t)?'#060':'#b00'};   // 화면 위쪽 메시지가 안 보일 수 있어 알림창으로도 표시
   const btn=$('gsave');
