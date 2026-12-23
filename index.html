@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1223-1455</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1223-1500</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -548,19 +548,19 @@ const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
 const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
 // ---- 수하물 바코드: 씰 1개 ↔ 수하물표 1개. "Y-0158=0982065450, ..." 형태로 저장 ----
 const isBag=v=>/^\d{10}$/.test(String(v||'').trim());   // 수하물표 ITF 바코드는 숫자 10자리
-const bagMap=r=>{const m=new Map();String(r.bag||'').split(',').forEach(x=>{const [a,b]=x.split('=').map(t=>(t||'').trim());if(a&&b)m.set(a,b)});return m};
-const bagText=r=>{const m=bagMap(r);return sealsOf(r).filter(v=>m.has(v)).map(v=>v+'='+m.get(v)).join(', ')};
+const bagMap=r=>{const m=new Map();String(r.bag||'').split(',').forEach(x=>{const [a,b]=x.split(/[#=]/).map(t=>(t||'').trim());if(a&&b)m.set(a,b)});return m};
+const bagText=r=>{const m=bagMap(r);return sealsOf(r).filter(v=>m.has(v)).map(v=>v+'#'+m.get(v)).join(', ')};
 const noBag=r=>{const m=bagMap(r);return sealsOf(r).filter(v=>!m.has(v))};
 function setBag(i,sv,code){   // 성공하면 '', 아니면 사유
   const r=rows[i];code=String(code).trim();
   if(!r||!r.sel)return '먼저 편을 선택(체크)하세요';
   if(!sv||!sealsOf(r).includes(sv))return '씰번호를 먼저 입력하세요';
   if(rows.some(x=>[...bagMap(x).values()].includes(code)))return '이미 입력된 수하물 바코드: '+code;
-  const m=bagMap(r);m.set(sv,code);r.bag=[...m].map(([a,b])=>a+'='+b).join(', ');draw();save();return '';
+  const m=bagMap(r);m.set(sv,code);r.bag=[...m].map(([a,b])=>a+'#'+b).join(', ');draw();save();return '';
 }
 const PFX_COL={Y:'#facc15',R:'#f87171',G:'#4ade80',O:'#fb923c',B:'#60a5fa'};   // 접두 첫 글자: Y 노랑, R 빨강, G 초록, O 주황, B 파랑
 const sealCol=v=>{const q=parseSeal(v);return q?PFX_COL[q.p[0]]||'':''};
-const chips=i=>sealsOf(rows[i]).map((v,j)=>{const q=parseSeal(v),c=sealCol(v);return `<span class="chip" style="background:${c||'#fff'};color:#000;font-weight:bold;border:1px ${q&&q.p.length>1?'dashed':'solid'} #444" title="${esc(typeOf(rows[i].desk,v))}">${esc(v)}${bagMap(rows[i]).has(v)?` <small>🧳${esc(bagMap(rows[i]).get(v).slice(-6))}</small>`:(bagOn()&&rows[i].sel?` <button type="button" data-bag="${i}" data-j="${j}" style="width:auto;margin:0 0 0 4px;padding:0 6px;font-size:13px" title="수하물 바코드 스캔">🧳+</button>`:'')} <b data-del="${i}" data-j="${j}">×</b></span>`}).join('');
+const chips=i=>sealsOf(rows[i]).map((v,j)=>{const q=parseSeal(v),c=sealCol(v);return `<span class="chip" style="background:${c||'#fff'};color:#000;font-weight:bold;border:1px ${q&&q.p.length>1?'dashed':'solid'} #444" title="${esc(typeOf(rows[i].desk,v))}">${esc(v)}${bagMap(rows[i]).has(v)?` <small>🧳${esc(bagMap(rows[i]).get(v))}</small>`:(bagOn()&&rows[i].sel?` <button type="button" data-bag="${i}" data-j="${j}" style="width:auto;margin:0 0 0 4px;padding:0 6px;font-size:13px" title="수하물 바코드 스캔">🧳+</button>`:'')} <b data-del="${i}" data-j="${j}">×</b></span>`}).join('');
 const bagOn=()=>{try{return localStorage.getItem('worklog.bag')==='1'}catch(e){return false}};
 const stkOn=()=>{try{return localStorage.getItem('worklog.stkchk')!=='0'}catch(e){return true}};
 let sealWhy='',pendingFail='';
@@ -687,8 +687,11 @@ function commitSeal(i,text){
   const parts=String(text||'').split(/[,\s;]+/).filter(Boolean);
   if(!parts.length){setSeal(i,'');return}
   let n=0;const fails=[];
-  for(const v of parts.filter(isBag)){const why=setBag(i,noBag(rows[i])[0],v);if(why)fails.push(why);else n++}
-  for(const v of parts.filter(x=>!isBag(x))){const b=sealsOf(rows[i]).length;setSeal(i,v,true);if(sealsOf(rows[i]).length>b)n++;else fails.push(`${v} (${sealWhy.replace(/^입력 불가: [^—]*— /,'')})`)}
+  let last='';
+  for(const v of parts){
+    if(isBag(v)){const open_=noBag(rows[i]),why=setBag(i,last||(open_.length===1?open_[0]:''),v);last='';
+      if(why)fails.push(`${v} (${open_.length>1?'짝을 알 수 없음 — 씰 옆 🧳+ 사용':why})`);else n++;continue}
+    const b=sealsOf(rows[i]).length;setSeal(i,v,true);if(sealsOf(rows[i]).length>b){n++;last=normSeal(v)}else{last='';fails.push(`${v} (${sealWhy.replace(/^입력 불가: [^—]*— /,'')})`)}}
   pendingFail=fails.length?`입력 불가: ${fails.join(' / ')}`:'';
   if(n){autoSave(i,'씰 추가')}else{msg(pendingFail);pendingFail='';draw();seal(i)&&seal(i).focus()}
 }
@@ -1608,7 +1611,9 @@ $('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('바코
     if(!vals.length){msg('바코드를 읽지 못했습니다(초점이 안 맞았을 수 있음). 화면에서 바코드를 눌러 초점을 맞춘 뒤 다시 찍거나, 아래 칸에 직접 입력하세요.');const e=seal(photoI);e&&e.focus();return}
     navigator.vibrate&&navigator.vibrate(100);
     const bags=bagOn()?vals.filter(isBag):[];let added=0,dup=[],bad=vals.filter(v=>!isBag(v)&&!normSeal(v));for(const v of vals.filter(normSeal)){const before=sealsOf(rows[photoI]).length;setSeal(photoI,v,true);if(sealsOf(rows[photoI]).length>before)added++;else dup.push(`${v}: ${sealWhy.replace(/^입력 불가: [^—]*— /,'')}`)}
-    let bagged=0;for(const v of bags){const why=setBag(photoI,noBag(rows[photoI])[0],v);if(why)dup.push(why);else bagged++}
+    let bagged=0;if(bags.length){const ss=vals.filter(normSeal),open_=noBag(rows[photoI]),to=ss.length===1?normSeal(ss[0]):(!ss.length&&open_.length===1?open_[0]:'');
+      if(bags.length===1&&to){const why=setBag(photoI,to,bags[0]);if(why)dup.push(why);else bagged=1}
+      else dup.push('수하물 바코드는 짝을 알 수 없어 넣지 않음 — 씰 옆 🧳+로 하나씩 스캔하세요')}
     if(added||bagged)autoSave(photoI,'씰 추가');
     msg(`사진에서 ${vals.length}개 인식: 씰 ${added}개, 수하물 바코드 ${bagged}개 추가`.replace(/, 수하물 바코드 0개/,bagOn()?'$&':'')+(bad.length?`, 입력 불가 ${bad.join(', ')} (${SEAL_HELP})`:'')+(dup.length?`, ${dup.length}개 제외(${dup.join(' / ')})`:''));
   }catch(err){msg('바코드를 읽지 못했습니다. 다시 찍거나 아래 칸에 직접 입력하세요.');const e=seal(photoI);e&&e.focus()}
@@ -1621,7 +1626,7 @@ $('body').addEventListener('click',async e=>{const b=e.target.closest('[data-sca
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(err){photoI=i;$('photo').value='';$('photo').click();return}   // 카메라 권한/보안 문제 시 사진 촬영 방식으로
   const v=$('cam');v.srcObject=stream;await v.play();$('camwrap').style.display='block';
   const det=new BarcodeDetector();
-  const seen=new Set();scanBad=[];let wait=bagOn()&&noBag(rows[i]).pop()||'',cnt=0;
+  const seen=new Set();scanBad=[];let wait='',cnt=0;
   const guide=()=>{$('camcount').textContent=(wait?`${wait} → 수하물 바코드를 비추세요 (없으면 다음 씰)`:'씰 바코드를 비추세요')+` — 씰 ${cnt}개 인식, 끝나면 닫기`};
   const warn=t=>{scanBad.push(t);msg(t);$('camcount').textContent='⚠ '+t};
   guide();
@@ -1629,7 +1634,7 @@ $('body').addEventListener('click',async e=>{const b=e.target.closest('[data-sca
     // 한 화면에 함께 잡히면 씰을 먼저 처리
     for(const x of [...c].sort((p,q)=>isBag(p.rawValue)-isBag(q.rawValue))){const val=(x.rawValue||'').trim();if(!val||seen.has(val))continue;
       if(isBag(val)){if(!bagOn())continue;const why=setBag(i,wait,val);if(why){if(wait){seen.add(val);warn(why)}else $('camcount').textContent='씰 바코드를 먼저 비추세요';continue}
-        seen.add(val);navigator.vibrate&&navigator.vibrate([80,60,80]);autoSave(i,'수하물 바코드');wait=noBag(rows[i]).pop()||'';guide();continue}
+        seen.add(val);navigator.vibrate&&navigator.vibrate([80,60,80]);autoSave(i,'수하물 바코드');wait='';guide();continue}
       if(x.format==='itf')continue;   // ITF 는 일부만 읽히는 경우가 있어 10자리가 아니면 무시
       seen.add(val);navigator.vibrate&&navigator.vibrate(100);
       if(setSeal(i,val,true)){autoSave(i,'씰 추가');cnt++;wait=bagOn()?normSeal(val):'';guide()}else warn(sealWhy)}
