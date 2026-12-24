@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1223-1610</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-0945</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -541,7 +541,7 @@ function almDelays(){const c=almCfg();if(!c.on||!rows.length)return;const now=Da
 setInterval(almDelays,60000);
 $('refresh').onclick=()=>refresh(false);
 let autoLast=Date.now();
-{const e=$('autoevery');let v='1';try{v=localStorage.getItem('worklog.autoevery')||'1'}catch(x){}if(!['0.5','1','3','5'].includes(v))v='1';e.value=v;e.onchange=()=>{try{localStorage.setItem('worklog.autoevery',e.value)}catch(x){}autoLast=Date.now()}}
+{const e=$('autoevery');let v='0.5';try{v=localStorage.getItem('worklog.autoevery')||'0.5'}catch(x){}if(!['0.5','1','3','5'].includes(v))v='0.5';e.value=v;e.onchange=()=>{try{localStorage.setItem('worklog.autoevery',e.value)}catch(x){}autoLast=Date.now()}}
 setInterval(()=>{if(!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();refresh(true)},5000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
 // 한 편에 씰번호 여러 개: 스캔할 때마다 추가됨(쉼표로 연결되어 저장)
@@ -659,6 +659,7 @@ async function autoSave0(i,what){
   if(!r.sel){msg('먼저 편을 선택(체크)하세요 — 선택한 편만 저장됩니다');return}
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok){if(!autoWarned){autoWarned=true;msg('드라이브 연동 미설정 → 자동 저장되지 않았습니다(⚙️설정에서 입력)')}return}
+  r.dirty=true;save();   // 저장이 확인될 때까지 '미저장'
   try{
     if(!/^씰/.test(what)){const inp=seal(i);if(inp&&inp.value.trim())commitSeal(i,inp.value)}
     if(!verOK){
@@ -669,7 +670,7 @@ async function autoSave0(i,what){
     }
     let j;try{j=await fpost(url,{token:tok,head:HEAD,rows:[line(r).map(v=>String(v??''))]},6)}catch(e){msg('자동 저장 실패(서버 혼잡): '+e.message+' — 잠시 후 다시 입력하면 저장됩니다');return}
     if(!j.ok||!j.files){msg('자동 저장 실패: '+(j.error||'Apps Script 버전 확인'));return}
-    r.drv=true;save();
+    r.drv=true;delete r.dirty;save();
     redrawKeep();   // 저장이 끝나면 곧바로 화면에 반영(씰 재고 재계산을 기다리지 않음)
     msg(`드라이브 자동 저장 ${hmNow()} — ${r.flight} ${r.desk} ${what}`+(pendingFail?' / '+pendingFail:''));pendingFail='';
     refreshBusy();
@@ -756,7 +757,7 @@ $('gsave').onclick=async()=>{
     try{j=JSON.parse(raw)}catch(e){say('드라이브 응답이 올바르지 않습니다(연동 주소/배포 확인). 응답: '+raw.slice(0,120));return}
     if(!j.ok){say('드라이브 오류: '+j.error);return}
     if(!j.files){say('Apps Script가 예전 버전입니다. Code.gs를 새 버전으로 배포하세요.');return}
-    p.forEach(r=>{r.drv=true});for(const k in pend)delete pend[k];draw();save();
+    p.forEach(r=>{delete r.dirty;r.drv=true});for(const k in pend)delete pend[k];draw();save();
     say('드라이브 저장 완료 (선택·입력값 그대로) '+hmNow()+'\n'+j.files.map(f=>`${f.name}: ${f.result} (신규 ${f.added} / 변경 ${f.updated}, 파일 전체 ${f.total}건)`+(f.backup?`\n  백업 생성: ${f.backup}`:'')).join('\n'));
   }catch(e){say('드라이브 연결 실패: '+e.message)}
   finally{btn.disabled=false;btn.textContent='드라이브 저장/업데이트'}
@@ -1703,6 +1704,17 @@ async function flightInfo(fl,sch,est,term,desk){
       probs.push('⚠ '+esc(bareDesk(desk))+' 부착대 '+shName+' 담당 '+(L.length?'전원 결근':'배정 없음'))}
   show(probs);
 }
+// ---- 앱을 시작할 때: 설정·근무일자 확인 → 화면 초기화 → 최신 자료 조회 ----
+if(!/^#add=/.test(location.hash))setTimeout(async()=>{
+  if(!$('gurl').value.trim()||!$('gtok').value.trim()||!$('term').value){msg('설정(터미널·드라이브 연동)을 확인하세요');openWin('win-set');return}
+  const n=new Date();if($('shift').value==='night'&&n.getHours()<9)n.setDate(n.getDate()-1);   // 야간근무는 익일 09:00까지 전날 근무일자
+  $('date').value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+  if(rows.some(r=>r.dirty)){save();msg('드라이브에 저장 안 된 편이 있어 화면을 초기화하지 않았습니다. 다시 저장해 주세요.');return}
+  let prevDate='';try{prevDate=JSON.parse(localStorage.getItem(KEY)).date}catch(e){}
+  const old=rows;rows=[];for(const k in pend)delete pend[k];draw();
+  await $('load').onclick();
+  if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;draw();save()}
+},300);
 // ---- 도착정보·수하물검색 앱에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
 (async function addFromHash(){
   const m=/^#add=(.+)$/.exec(location.hash);if(!m)return;
