@@ -51,7 +51,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet)?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1425</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1750</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -63,7 +63,9 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet)?0:begin();let p;try{p=f
 <div class="flt" id="fltbar"><button type="button" data-flt="all" class="on">전체</button><button type="button" data-flt="wait">작업대기</button><button type="button" data-flt="work">작업시작</button><button type="button" data-flt="done">작업종료</button></div>
 </fieldset>
 <div id="offnote" hidden style="margin:8px 0;padding:10px;border:2px solid #b45309;border-radius:8px;background:#fef3c7;color:#92400e;font-weight:bold"></div><p id="msg"></p>
+<div id="bootnote" hidden style="margin:8px 0;padding:8px;border:2px solid #1e3a8a;border-radius:8px;background:#dbeafe;color:#1e3a8a;font-weight:bold;text-align:center">이전 자료 · 갱신 중 (입력 잠금)</div>
 <div id="body"></div>
+<div id="autosign" hidden style="position:fixed;right:10px;bottom:10px;z-index:90;background:#1e3a8ad0;color:#fff;border-radius:14px;padding:4px 10px;font-size:12px;pointer-events:none">⟳ 갱신 중</div>
 <input type="file" id="photo" accept="image/*" capture="environment" hidden>
 <div id="camwrap"><video id="cam" playsinline muted></video><div id="camcount" style="color:#fff;padding:6px"></div><button id="camx">닫기</button></div>
 <div id="report"></div>
@@ -267,7 +269,7 @@ function sumUpdate(){
     if(L&&w){const M=L.filter(r=>r.name===w&&(!T||r.term===T)),mine=M.find(r=>r.shift===sh);
       if(mine&&wpState(mine)==='abs')off=offWhy(mine);
       else if(!mine&&M.length&&M.every(r=>r.shift==='비'||wpState(r)==='abs'))off='비번'}
-    else if(!L&&w&&date&&!sumUpdate.ld){sumUpdate.ld=date;loadRoster(date).then(()=>{sumUpdate.ld=0;sumUpdate()}).catch(()=>{sumUpdate.ld=0})}
+    else if(!L&&w&&date&&!sumUpdate.ld){sumUpdate.ld=date;window.bgRun(()=>loadRoster(date)).then(()=>{sumUpdate.ld=0;sumUpdate()}).catch(()=>{sumUpdate.ld=0})}
   }catch(e){}
   s.textContent=base;
   if(off){const e=document.createElement('b');e.style.color='#b91c1c';e.textContent=off;s.appendChild(e)}
@@ -571,7 +573,7 @@ setInterval(almDelays,60000);
 $('refresh').onclick=()=>refresh(false);
 let autoLast=Date.now();
 {const e=$('autoevery');let v='0.5';try{v=localStorage.getItem('worklog.autoevery')||'0.5'}catch(x){}if(!['0.5','1','3','5'].includes(v))v='0.5';e.value=v;e.onchange=()=>{try{localStorage.setItem('worklog.autoevery',e.value)}catch(x){}autoLast=Date.now()}}
-setInterval(()=>{if(!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();window.bgRun(()=>refresh(true))},5000);
+setInterval(()=>{if(window.booting||!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();$('autosign').hidden=false;window.bgRun(()=>refresh(true)).finally(()=>{$('autosign').hidden=true})},5000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
 // 한 편에 씰번호 여러 개: 스캔할 때마다 추가됨(쉼표로 연결되어 저장)
 const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -1027,10 +1029,15 @@ function deskSet(spec){
   String(spec||'').replace(/\([^)]*\)/g,'').split(/[\/,\s]+/).forEach(t=>{t=t.trim().toUpperCase();if(!t)return;const m=/^(\d+)([A-Z]?)$/.exec(t);if(m){num=m[1];out.add(m[1]+(m[2]||''))}else if(/^[A-Z]$/.test(t)&&num)out.add(num+t)});
   return out;
 }
+const rosterWait={},RCACHE='worklog.roster';
+const rcKey=date=>[$('worker').value.trim(),$('term').value,date].join('|');
+const rcRead=()=>{try{return JSON.parse(localStorage.getItem(RCACHE))||{}}catch(e){return {}}};
+function rcSave(date,list){try{const name=$('worker').value.trim();if(!name)return;const T=TERM_CODE[$('term').value],L=list.filter(r=>r.name===name),r=L.find(x=>x.term===T)||L[0];const o=rcRead();delete o[rcKey(date)];o[rcKey(date)]=r?r.shift:'';for(const k of Object.keys(o).slice(0,-10))delete o[k];localStorage.setItem(RCACHE,JSON.stringify(o))}catch(e){}}
 async function loadRoster(date){
   if(rosterDB[date])return rosterDB[date];
-  const j=await dpost({action:'roster',date});
+  const j=await (rosterWait[date]||(rosterWait[date]=dpost({action:'roster',date}).finally(()=>{delete rosterWait[date]})));
   rosterDB[date]=j.rows.map(a=>({shift:a[0],term:a[1],team:a[2],rank:a[3],name:a[4],desk:a[5],form:a[6],why:a[7]||'',half:a[8]||'',inT:a[9]||'',outT:a[10]||'',totalH:a[11]||''}));
+  rcSave(date,rosterDB[date]);
   return rosterDB[date];
 }
 const WP_PART=['반차','조퇴','전반차','후반차'],WP_ABS=['연차','병가','경조','무단','대휴','휴직','공가','결근','기타'];
@@ -1571,6 +1578,7 @@ renderDesks();
 const openCards=new Set();
 $('body').addEventListener('click',e=>{const g=e.target.closest('[data-tog]');if(!g)return;const r=rows[+g.dataset.tog];if(!r)return;const c=g.closest('.card'),cb=c.querySelector('.cb'),o=cb.hidden;cb.hidden=!o;g.textContent=o?'▲ 접기':'▼ 펼치기';if(o)openCards.add(r.key);else openCards.delete(r.key)});
 function draw(){
+  if(window.booting&&!rows.length)return;   // 시작 조회 중에는 이전 화면을 지우지 않음
   $('body').innerHTML=grouped((r,i)=>{const dis=r.sel?'':'disabled',open=openCards.has(r.key);
     const t=(k,l)=>`<div class="row"><input data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${l=='시작'?'작업시작':'작업종료'} 시:분(1844)" ${dis}><button data-i="${i}" data-now="${k}" ${dis}>${l}</button></div>`;
     return `<div class="card ${r.sel?'on':''}${stOf(r)==='work'?' work':''}${lateOf(r)?' late':''}"><div class="top"><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}><b>${esc(r.flight)}</b>${badge(r)}<span>부착대 ${esc(r.desk)}</span><button type="button" class="tg" data-tog="${i}">${open?'▲ 접기':'▼ 펼치기'}</button></div>
@@ -1735,40 +1743,60 @@ async function flightInfo(fl,sch,est,term,desk){
 }
 const offNote=t=>{const e=$('offnote');e.textContent=t?'⚠ '+t:'';e.hidden=!t};
 ['date','shift'].forEach(i=>$(i).addEventListener('change',()=>offNote('')));
-// 근무자현황에서 본인 근무를 찾아 근무일자·주간/야간을 맞춤. 확인이 안 되면 주간/야간은 그대로 두고 알림 문구를 돌려줌
-async function fitShift(){
-  const n=new Date(),ymdS=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),early=n.getHours()<9;
-  const prev=new Date(n);prev.setDate(n.getDate()-1);
-  const name=$('worker').value.trim(),T=TERM_CODE[$('term').value];
-  const mine=async date=>{const L=(await loadRoster(date)).filter(r=>r.name===name);return L.find(r=>r.term===T)||L[0]};
-  const set=(d,sh)=>{$('date').value=ymdS(d);if(sh)$('shift').value=sh};
-  set(early&&$('shift').value==='night'?prev:n);   // 현황 확인 전 기본값
-  if(!name)return '근무자(본인)가 없어 주간/야간을 확인하지 못했습니다';
-  try{
-    if(early){const y=await mine(ymdS(prev));if(y&&y.shift==='야'){set(prev,'night');return ''}}   // 전날 야간근무가 09:00까지 이어짐
-    const r=await mine(ymdS(n));
-    if(r&&r.shift==='주'){set(n,'day');return ''}
-    if(r&&r.shift==='야'){set(n,'night');return ''}
-    return r&&r.shift==='비'?'근무자현황: 오늘은 비번입니다 (주간/야간은 그대로)':'근무자현황에서 오늘 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)';
-  }catch(e){return '근무자현황 조회 실패 — 주간/야간을 확인하세요'}
-  finally{try{sumUpdate()}catch(e){}}
+// 본인 근무로 근무일자·주간/야간을 정함. look(일자)=그날 근무구분('주'·'야'·'비'·''), 모르면 undefined
+const ymdD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function pickShift(look,curShift){
+  const n=new Date(),early=n.getHours()<9,prev=new Date(n);prev.setDate(n.getDate()-1);
+  const today=ymdD(n),yest=ymdD(prev),name=$('worker').value.trim();
+  if(early){const y=look(yest);if(y===undefined)return null;if(y==='야')return {date:yest,shift:'night',note:''}}   // 전날 야간근무가 09:00까지 이어짐
+  const r=look(today);if(r===undefined)return null;
+  if(r==='주')return {date:today,shift:'day',note:''};
+  if(r==='야')return {date:today,shift:'night',note:''};
+  return {date:early&&curShift==='night'?yest:today,shift:curShift,note:r==='비'?'근무자현황: 오늘은 비번입니다 (주간/야간은 그대로)':'근무자현황에서 오늘 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)'};
 }
-// ---- 앱을 시작할 때: 설정·근무일자 확인 → 화면 초기화 → 최신 자료 조회 ----
+// 폰에 보관한 근무자현황으로 바로 정함(서버를 기다리지 않음)
+function quickShift(curShift){if(!$('worker').value.trim())return null;const o=rcRead();return pickShift(d=>o[rcKey(d)],curShift)}
+// 서버의 최신 근무자현황으로 정함. 확인이 안 되면 failed
+async function freshShift(curShift){
+  const n=new Date(),early=n.getHours()<9,prev=new Date(n);prev.setDate(n.getDate()-1);
+  const name=$('worker').value.trim(),T=TERM_CODE[$('term').value];
+  const fail=note=>({failed:true,date:ymdD(early&&curShift==='night'?prev:n),shift:curShift,note});
+  if(!name)return fail('근무자(본인)가 없어 주간/야간을 확인하지 못했습니다');
+  try{
+    const got={},need=async d=>{const L=(await loadRoster(d)).filter(r=>r.name===name),r=L.find(x=>x.term===T)||L[0];got[d]=r?r.shift:''};
+    if(early){await need(ymdD(prev));if(got[ymdD(prev)]!=='야')await need(ymdD(n))}else await need(ymdD(n));
+    return pickShift(d=>got[d],curShift);
+  }catch(e){return fail('근무자현황 조회 실패 — 주간/야간을 확인하세요')}
+}
+// ---- 앱을 시작할 때: 같은 근무의 이전 자료는 흐리게 먼저 보여주고(입력 잠금), 뒤에서 최신 자료로 바꿈 ----
+function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opacity=on?'0.45':'';e.hidden=!on}
 if(!/^#add=/.test(location.hash)){
   if(!$('gurl').value.trim()||!$('gtok').value.trim()||!$('term').value)setTimeout(()=>{msg('설정(터미널·드라이브 연동)을 확인하세요');openWin('win-set')},300);
   else{
     const dirty=rows.some(r=>r.dirty),old=rows,prevDate=(()=>{try{return JSON.parse(localStorage.getItem(KEY)).date}catch(e){return ''}})();
-    if(!dirty){   // 이전 자료가 보이지 않도록 첫 화면부터 바로 비움
-      rows=[];draw();window.busyUp()}
+    const cur=$('shift').value,q=dirty?null:quickShift(cur);
+    const preview=!!q&&old.length>0&&q.date===$('date').value&&q.shift===cur;
+    const apply=p=>{$('date').value=p.date;$('shift').value=p.shift;try{sumUpdate()}catch(e){}};
+    if(!dirty){
+      window.booting=true;rows=[];
+      if(preview)bootLock(true);   // 화면은 그대로 두고 흐리게
+      else{$('body').innerHTML='';window.busyUp()}}
     setTimeout(async()=>{ try{
-      const note=await fitShift();offNote(note);
-      if(dirty){save();msg('드라이브에 저장 안 된 편이 있어 화면을 초기화하지 않았습니다. 다시 저장해 주세요.');return}
+      if(dirty){const p=await freshShift(cur);apply(p);offNote(p.note);save();msg('드라이브에 저장 안 된 편이 있어 화면을 초기화하지 않았습니다. 다시 저장해 주세요.');return}
       for(const k in pend)delete pend[k];
-      try{await $('load').onclick()}finally{
-        
-        if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;draw();save()}
-        if(note)msg(note)}
-      }finally{if(!dirty)window.busyDown()}
+      const fresh=preview?window.bgRun(()=>freshShift(cur)):freshShift(cur);
+      let used=q;if(!used)used=await fresh;
+      apply(used);offNote(used.note);
+      const load=()=>preview?window.bgRun(()=>$('load').onclick()):$('load').onclick();
+      await load();
+      const p=await fresh;offNote(p.note);
+      if(!p.failed&&(p.date!==used.date||p.shift!==used.shift)){   // 근무가 바뀌었으면 다시 조회
+        apply(p);rows=[];window.booting=true;bootLock(false);$('body').innerHTML='';await $('load').onclick()}
+      window.booting=false;
+      let kept=false;if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;save();kept=true}
+      draw();
+      if(kept)msg('최신 자료를 받지 못해 이전 자료를 표시합니다 — 🔍 조회로 다시 확인하세요');else if(p.note)msg(p.note);
+      }finally{if(!dirty){window.booting=false;bootLock(false);if(!preview)window.busyDown()}}
     },0);
   }
 }
