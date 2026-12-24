@@ -50,8 +50,8 @@ const man=[];window.busyUp=()=>{man.push(begin())};window.busyDown=()=>{const k=
 window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나면 표시를 확실히 끔
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
-window.fetch=function(){const k=(bg>0||Date.now()<quiet)?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1750</small></h1>
+window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1815</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -65,6 +65,7 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet)?0:begin();let p;try{p=f
 <div id="offnote" hidden style="margin:8px 0;padding:10px;border:2px solid #b45309;border-radius:8px;background:#fef3c7;color:#92400e;font-weight:bold"></div><p id="msg"></p>
 <div id="bootnote" hidden style="margin:8px 0;padding:8px;border:2px solid #1e3a8a;border-radius:8px;background:#dbeafe;color:#1e3a8a;font-weight:bold;text-align:center">이전 자료 · 갱신 중 (입력 잠금)</div>
 <div id="body"></div>
+<button type="button" id="sendsign" hidden style="position:fixed;left:10px;bottom:10px;z-index:91;width:auto;background:#1e3a8a;color:#fff;border:0;border-radius:14px;padding:6px 12px;font-size:13px"></button>
 <div id="autosign" hidden style="position:fixed;right:10px;bottom:10px;z-index:90;background:#1e3a8ad0;color:#fff;border-radius:14px;padding:4px 10px;font-size:12px;pointer-events:none">⟳ 갱신 중</div>
 <input type="file" id="photo" accept="image/*" capture="environment" hidden>
 <div id="camwrap"><video id="cam" playsinline muted></video><div id="camcount" style="color:#fff;padding:6px"></div><button id="camx">닫기</button></div>
@@ -95,7 +96,7 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet)?0:begin();let p;try{p=f
 <p style="font-size:12px;color:#555;margin:4px 0">앱·브라우저를 닫거나 화면이 꺼져 있으면 울리지 않습니다. 같은 알람은 한 번만 울립니다.</p></details>
 <details class="fd" open><summary><b>갱신</b></summary>
 <button id="refresh" type="button" hidden style="display:none">지금 갱신</button>
-<label><input type="checkbox" id="auto" checked style="width:22px;height:22px;display:inline;vertical-align:middle"> 항공정보 변경 자동 갱신 <select id="autoevery" style="width:auto"><option value="0.5">30초</option><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option></select> 마다</label></details>
+<label><input type="checkbox" id="auto" checked style="width:22px;height:22px;display:inline;vertical-align:middle"> 항공정보 변경 자동 갱신 <select id="autoevery" style="width:auto"><option value="0.5">30초</option><option value="1">1분</option><option value="2">2분</option><option value="3">3분</option><option value="5">5분</option></select> 마다</label></details>
 <details class="fd"><summary><b>📲 설치·설치 링크</b></summary>
 <button id="inst" type="button" hidden style="background:#15803d;color:#fff">📲 홈 화면에 설치</button>
 <p id="iosnote" hidden style="font-size:12px;color:#555;margin:4px 0">아이폰: 사파리 하단의 공유 버튼 → "홈 화면에 추가"를 누르세요.</p>
@@ -572,8 +573,8 @@ function almDelays(){const c=almCfg();if(!c.on||!rows.length)return;const now=Da
 setInterval(almDelays,60000);
 $('refresh').onclick=()=>refresh(false);
 let autoLast=Date.now();
-{const e=$('autoevery');let v='0.5';try{v=localStorage.getItem('worklog.autoevery')||'0.5'}catch(x){}if(!['0.5','1','3','5'].includes(v))v='0.5';e.value=v;e.onchange=()=>{try{localStorage.setItem('worklog.autoevery',e.value)}catch(x){}autoLast=Date.now()}}
-setInterval(()=>{if(window.booting||!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();$('autosign').hidden=false;window.bgRun(()=>refresh(true)).finally(()=>{$('autosign').hidden=true})},5000);
+{const e=$('autoevery');let v='2';try{v=localStorage.getItem('worklog.autoevery2')||'2'}catch(x){}if(!['0.5','1','2','3','5'].includes(v))v='2';e.value=v;e.onchange=()=>{try{localStorage.setItem('worklog.autoevery2',e.value)}catch(x){}autoLast=Date.now()}}
+setInterval(()=>{if(document.hidden||window.booting||!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();$('autosign').hidden=false;window.bgRun(()=>refresh(true)).finally(()=>{$('autosign').hidden=true})},5000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
 // 한 편에 씰번호 여러 개: 스캔할 때마다 추가됨(쉼표로 연결되어 저장)
 const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -672,7 +673,19 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('[data-now]');if
 // 작업시작·작업종료 단추를 누르면 그 편을 드라이브에 바로 저장/업데이트
 let verOK=false,autoWarned=false;
 let saveChain=Promise.resolve();
-function autoSave(i,what){saveChain=saveChain.then(()=>autoSave0(i,what)).catch(()=>{});return saveChain}
+const sending=new Map();   // 전송 대기 중인 줄 → 건수
+function sendSign(){const e=$('sendsign');if(!e)return;const n=[...sending.values()].reduce((a,b)=>a+b,0),bad=rows.filter(r=>r.dirty&&!sending.has(r)).length;
+  e.hidden=!n&&!bad;e.textContent=n?'⬆ 전송 중 '+n+'건':'⚠ 미저장 '+bad+'건 · 눌러서 다시 전송';e.style.background=n?'#1e3a8a':'#b91c1c'}
+function autoSave(i,what){
+  const r=rows[i],ok=r&&r.sel&&$('gurl').value.trim()&&$('gtok').value.trim();
+  if(ok){sending.set(r,(sending.get(r)||0)+1);r.dirty=true;save();sendSign()}
+  saveChain=saveChain.then(()=>autoSave0(i,what,ok?r:null)).catch(()=>{}).then(()=>{
+    if(ok){const n=sending.get(r)-1;if(n>0)sending.set(r,n);else sending.delete(r)}sendSign()});
+  return saveChain}
+function resend(){rows.forEach((r,i)=>{if(!r.dirty||sending.has(r))return;
+  sending.set(r,1);sendSign();
+  saveChain=saveChain.then(()=>autoSave0(i,'다시 전송',r,true)).catch(()=>{}).then(()=>{sending.delete(r);sendSign()})})}
+window.addEventListener('online',()=>resend());
 function redrawKeep(){
   const a=document.activeElement,inB=a&&a.tagName==='INPUT'&&$('body').contains(a);
   if(!inB){draw();return}
@@ -685,28 +698,28 @@ function redrawKeep(){
   const n=$('body').querySelector(`input[data-i="${i}"][data-k="${k}"]`);
   if(n){if(k==='seal'&&v&&n.value!==v){n.value=v;pend[i]=v}n.focus();try{n.setSelectionRange(s,e)}catch(_){}}
 }
-async function autoSave0(i,what){
-  const r=rows[i];if(!r)return;
-  if(!r.sel){msg('먼저 편을 선택(체크)하세요 — 선택한 편만 저장됩니다');return}
+async function autoSave0(i,what,row,again){
+  const r=row||rows[i];if(!r)return;
+  if(!r.sel&&!again){msg('먼저 편을 선택(체크)하세요 — 선택한 편만 저장됩니다');return}
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok){if(!autoWarned){autoWarned=true;msg('드라이브 연동 미설정 → 자동 저장되지 않았습니다(⚙️설정에서 입력)')}return}
   r.dirty=true;save();   // 저장이 확인될 때까지 '미저장'
   try{
-    if(!/^씰/.test(what)){const inp=seal(i);if(inp&&inp.value.trim())commitSeal(i,inp.value)}
+    if(!again&&!/^씰/.test(what)&&rows[i]===r){const inp=seal(i);if(inp&&inp.value.trim())commitSeal(i,inp.value)}
     if(!verOK){
-      const pr=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'ping'})});
+      const pr=await fetch(url,{quiet:true,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'ping'})});
       let pj;try{pj=JSON.parse(await pr.text())}catch(e){pj=null}
       if(!pj||!pj.ok||!(pj.ver>=2)){msg('자동 저장 안 됨: Apps Script가 예전 버전이거나 인증 실패입니다(새 Code.gs 배포 확인)');return}
       verOK=true;
     }
-    let j;try{j=await fpost(url,{token:tok,head:HEAD,rows:[line(r).map(v=>String(v??''))]},6)}catch(e){msg('자동 저장 실패(서버 혼잡): '+e.message+' — 잠시 후 다시 입력하면 저장됩니다');return}
+    let j;try{j=await fpost(url,{token:tok,head:HEAD,rows:[line(r).map(v=>String(v??''))]},6,true)}catch(e){msg('자동 저장 실패(서버 혼잡): '+e.message+' — 잠시 후 다시 입력하면 저장됩니다');return}
     if(!j.ok||!j.files){msg('자동 저장 실패: '+(j.error||'Apps Script 버전 확인'));return}
-    r.drv=true;delete r.dirty;save();
+    r.drv=true;if(!(sending.get(r)>1)){delete r.dirty;const now=rows.find(x=>x.key===r.key);if(now&&now!==r&&!sending.has(now)){delete now.dirty;now.drv=true}}save();
     redrawKeep();   // 저장이 끝나면 곧바로 화면에 반영(씰 재고 재계산을 기다리지 않음)
     msg(`드라이브 자동 저장 ${hmNow()} — ${r.flight} ${r.desk} ${what}`+(pendingFail?' / '+pendingFail:''));pendingFail='';
-    refreshBusy();
+    window.bgRun(refreshBusy);
     // 씰 재고·사용 현황은 뒤에서 갱신(느려도 화면을 막지 않음)
-    loadSeals([r.desk]).then(()=>{try{if(!$('win-seal').hidden)renderSeal()}catch(e){}redrawKeep()}).catch(()=>{});
+    window.bgRun(()=>loadSeals([r.desk])).then(()=>{try{if(!$('win-seal').hidden)renderSeal()}catch(e){}redrawKeep()}).catch(()=>{});
   }catch(e){msg('자동 저장 실패: '+e.message)}
 }
 // 스캐너는 번호 뒤에 Enter를 보냄
@@ -840,10 +853,10 @@ function typeOf(desk,v){
   const f=findStock(desk,v);return f?dispType(f.rec.type)+(f.from!==desk?' (공용 '+f.from+')':''):'';
 }
 // 서버가 바쁠 때(동시 실행 한도·저장 줄서기 초과) 잠깐 기다렸다가 자동으로 다시 시도
-async function fpost(url,body,tries){
+async function fpost(url,body,tries,quiet){
   tries=tries||5;let last;
   for(let k=0;k<tries;k++){
-    try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    try{const r=await fetch(url,{quiet,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
       const raw=await r.text();let j;try{j=JSON.parse(raw)}catch(e){throw new Error('응답 형식 이상(서버 혼잡)')}
       if(j&&j.busy)throw new Error(j.error||'서버가 바쁩니다');
       return j}
@@ -1770,6 +1783,8 @@ async function freshShift(curShift){
 }
 // ---- 앱을 시작할 때: 같은 근무의 이전 자료는 흐리게 먼저 보여주고(입력 잠금), 뒤에서 최신 자료로 바꿈 ----
 function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opacity=on?'0.45':'';e.hidden=!on}
+$('sendsign').onclick=resend;
+setTimeout(sendSign,0);
 if(!/^#add=/.test(location.hash)){
   if(!$('gurl').value.trim()||!$('gtok').value.trim()||!$('term').value)setTimeout(()=>{msg('설정(터미널·드라이브 연동)을 확인하세요');openWin('win-set')},300);
   else{
