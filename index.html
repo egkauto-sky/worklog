@@ -45,13 +45,13 @@ const hide=()=>{clearTimeout(t);t=0;clearInterval(w);if(el)el.hidden=true};
 const show=()=>{if(!el){el=document.createElement('div');el.id='busysign';el.innerHTML='<span style="display:block;width:44px;height:44px;margin:0 auto 10px;box-sizing:border-box;border:6px solid #ffffff55;border-top-color:#fff;border-radius:50%"></span>작업 중…';el.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:100000;background:#1e3a8a;color:#fff;padding:16px 26px;border-radius:16px;font-size:16px;font-weight:bold;box-shadow:0 2px 8px #0005;pointer-events:none;white-space:nowrap';document.body.appendChild(el);if(el.firstChild.animate)el.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:900,iterations:Infinity})}
   el.hidden=skip();clearInterval(w);w=setInterval(()=>{if(!count()){hide();return}el.hidden=skip()},300)};
 const begin=()=>{const k=++seq;live.set(k,Date.now());clearTimeout(off);if(!t&&(!el||el.hidden))t=setTimeout(()=>{t=0;if(count())show()},500);return k};
-const end=k=>{live.delete(k);if(!count()){clearTimeout(off);off=setTimeout(()=>{if(!count())hide()},300)}};   // 잇따른 통신은 한 번의 표시로
+const end=k=>{live.delete(k);if(!count()){clearTimeout(off);off=setTimeout(()=>{if(!count())hide()},1500)}};   // 잇따른 통신은 한 번의 표시로
 const man=[];window.busyUp=()=>{man.push(begin())};window.busyDown=()=>{const k=man.pop();if(k)end(k)};
 window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나면 표시를 확실히 끔
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet)?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1410</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1420</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
