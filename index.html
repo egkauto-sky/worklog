@@ -229,11 +229,12 @@ async function refreshBusy(){
   }catch(e){}
 }
 setInterval(()=>{if($('win-desk')&&!$('win-desk').hidden)window.bgRun(refreshBusy)},30000);
+const offWhy=r=>{const f=r.form||'';return r.why||(/\d{1,2}:\d{2}|야간|주간/.test(f)||!f?'비번':f)};   // 사유(연차·대차 등) 우선, 근무시간 문구(야간16:00-09:00)는 '비번'으로
 function offDesks(){   // 오늘 근무자 중 결근(연차 등) 근무자의 부착대 {호기:'이름(사유)'}
   const m={};
   try{
     const t=TERM_CODE[$('term').value],st=$('shift').value==='day'?'주':'야';
-    (rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name&&wpState(r)==='abs').forEach(r=>{deskSet(r.desk).forEach(d=>{m[d]=(m[d]?m[d]+', ':'')+r.name+'('+(r.why||r.form)+')'})});
+    (rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name&&wpState(r)==='abs').forEach(r=>{deskSet(r.desk).forEach(d=>{m[d]=(m[d]?m[d]+', ':'')+r.name+'('+offWhy(r)+')'})});
   }catch(e){}
   try{(DESKS[$('term').value]||[]).forEach(x=>{const k=x.replace(/\([^)]*\)/g,'');if(k!==x&&m[k]&&!m[x])m[x]=m[k]})}catch(e){}   // 7A(PA) 같은 표기도 결근 호기로 인식
   return m;
@@ -1058,7 +1059,7 @@ function renderWorkerPick(){
   }
   const i=wpTarget&&wpTarget.row!=null?wpTarget.row:null,L=wpList(i),box=$('wplist');
   $('wphead').textContent=`${$('date').value} ${L.st==='주'?'주간':'야간'} · ${$('term').value||'터미널 미선택'}${L.team?' · 설정팀 '+L.team:''} · 근무자 ${L.total}명`+(i!=null?` · 부착대 ${rows[i].desk}`:'');
-  const grp=(title,a)=>a.length?`<div style="margin:8px 0 4px;font-weight:bold">${title}</div><div class="wpg">`+a.map(r=>wpState(r)==='abs'?`<button type="button" disabled style="background:#e5e7eb;color:#888;text-decoration:line-through;cursor:not-allowed">${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small style="text-decoration:none">${esc(r.why||r.form)} · 선택불가</small></button>`:`<button type="button" data-wpn="${esc(r.name)}" ${r.form==='야간당번'?'style="background:#fdba74"':''}>${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small>${esc(r.team)} ${esc(r.desk||'')}${r.form==='야간당번'?' 당번':''}</small></button>`).join('')+'</div>':'';
+  const grp=(title,a)=>a.length?`<div style="margin:8px 0 4px;font-weight:bold">${title}</div><div class="wpg">`+a.map(r=>wpState(r)==='abs'?`<button type="button" disabled style="background:#e5e7eb;color:#888;text-decoration:line-through;cursor:not-allowed">${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small style="text-decoration:none;color:#b91c1c">${esc(offWhy(r))} · 선택불가</small></button>`:`<button type="button" data-wpn="${esc(r.name)}" ${r.form==='야간당번'?'style="background:#fdba74"':''}>${esc(r.name)}${r.rank==='팀장'?'(팀장)':''}<small>${esc(r.team)} ${esc(r.desk||'')}${r.form==='야간당번'?' 당번':''}</small></button>`).join('')+'</div>':'';
   box.innerHTML=(i!=null?grp('이 부착대 담당 근무자',L.mine):'')+grp(L.team?`${L.team} 근무자`:'같은 팀 근무자',L.same)+grp(i!=null||L.team?'다른 팀 근무자':'근무자',L.other)||($('term').value?'<div>해당 일자·근무조에 이 터미널 근무자가 없습니다 (근무일 확인)</div>':'<div style="color:#b00;font-weight:bold">먼저 설정에서 터미널을 선택하세요</div>');
 }
 async function openWorkerPick(target){
@@ -1711,7 +1712,7 @@ async function flightInfo(fl,sch,est,term,desk){
   else{
     if(wn&&!list.some(r=>r.name===wn&&allowed.includes(r.shift)&&wpState(r)!=='abs')){
       const M=list.filter(r=>r.name===wn);
-      const txt=r=>r.shift==='비'?'비번':(r.shift==='주'?'주간':'야간')+' '+esc(r.desk||'부착대 미배정')+(wpState(r)==='abs'?' '+esc(r.why||r.form||'결근'):'');
+      const txt=r=>r.shift==='비'?'비번':(r.shift==='주'?'주간':'야간')+' '+esc(r.desk||'부착대 미배정')+(wpState(r)==='abs'?' '+esc(offWhy(r)):'');
       probs.push('⚠ 선택한 비행편을 확인해 주세요 — 설정 근무자('+esc(wn)+')는 이 근무일자·근무조에 근무하지 않습니다 ['+(M.length?M.map(txt).join(' / '):'근무현황에 없음')+']')}
     if(!probs.length&&!list.some(r=>allowed.includes(r.shift)))probs.push('⚠ '+esc(date)+' '+tn+' '+shName+' 근무현황 자료가 없습니다');
     const L=list.filter(r=>allowed.includes(r.shift)&&mine(r));
