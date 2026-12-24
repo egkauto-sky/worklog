@@ -51,7 +51,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-2030</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-2100</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -628,7 +628,19 @@ $('body').addEventListener('change',e=>{
   r.sel=el.checked;
   if(r.sel){r.worker=r.worker||$('worker').value.trim()}else if(!r.drv){r.worker=r.start=r.end=r.seal=r.bag=''}
   draw();save();if(r.sel&&seal(i))seal(i).focus();
+  if(r.sel)selCheck(r);else{const b=$('flinfo');if(b)b.hidden=true}
 });
+// 직접 선택한 편도 근무자현황(연차·결근·근무조)을 확인. 본인이 근무하지 않거나 담당자가 전원 결근이면 창으로 알림
+async function selCheck(r){
+  const d=s=>{const v=String(s||'').replace(/\D/g,'');return v.length===12?v:''},sch=d(r.sch),est=d(r.est);
+  if(!sch&&!est)return;
+  try{await window.bgRun(()=>flightInfo(r.flight,sch||est,est,r.term,r.desk))}catch(e){return}
+  const box=$('flinfo');if(!box||box.hidden||!r.sel||!rows.includes(r))return;
+  const t=[...box.children].map(x=>x.textContent).join('\n');
+  if(!/근무하지 않습니다|전원 결근/.test(t))return;   // 그 밖의 안내는 노란 상자에만 표시
+  if(confirm(t+'\n\n계속 진행을 원하시면 확인해 주세요.'))return;
+  if(!r.drv&&!r.start&&!r.end&&!r.seal){r.sel=false;r.worker='';box.hidden=true;draw();save();msg('선택을 취소했습니다')}
+}
 $('body').addEventListener('input',e=>{const d=e.target.dataset;if(d.k==='seal'){pend[d.i]=e.target.value;return}if(d.k&&d.k!=='sel'){rows[d.i][d.k]=e.target.value;save()}});
 // 수동으로 고친 작업시작·종료(1844 형식 가능)·작업자·메모도 드라이브에 바로 업데이트
 $('body').addEventListener('focusin',e=>{const d=e.target.dataset;if(d&&(d.k==='start'||d.k==='end')&&rows[d.i])e.target.dataset.prev=rows[d.i][d.k]||''});
