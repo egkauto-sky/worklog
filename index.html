@@ -36,11 +36,17 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 @media print{@page{size:A4 landscape;margin:10mm}body>*:not(#report){display:none}body{background:#fff;margin:12px;font-family:"맑은 고딕",sans-serif;font-size:14px}#report{display:block;font-size:11px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #888;padding:4px;text-align:center;white-space:nowrap;font-size:11px}#report th{background:#eee}}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
-details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 작업 중 표시: 드라이브·항공자료와 통신하는 동안(0.3초 넘게 걸릴 때) */
-(function(){const f=window.fetch.bind(window);let n=0,t=0,el=null;
-window.fetch=function(){if(++n===1)t=setTimeout(()=>{if(!el){el=document.createElement('div');el.id='busysign';el.textContent='⏳ 작업 중…';el.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#1e3a8a;color:#fff;padding:6px 16px;border-radius:18px;font-size:14px;font-weight:bold;box-shadow:0 2px 8px #0005;pointer-events:none;white-space:nowrap';document.body.appendChild(el)}el.hidden=false},300);
-  return f.apply(null,arguments).finally(()=>{if(--n===0){clearTimeout(t);if(el)el.hidden=true}})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1050</small></h1>
+details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 작업 중 표시(하나로 통일): 통신이 0.3초 넘게 걸릴 때 중앙에 회전 아이콘. 씰관리·부착대·근태 창에서는 표시 안 함 */
+(function(){const f=window.fetch.bind(window);let n=0,t=0,off=0,w=0,el=null;
+const skip=()=>['win-seal','win-desk','win-att'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden});
+const show=()=>{if(!el){el=document.createElement('div');el.id='busysign';el.innerHTML='<span style="display:block;width:44px;height:44px;margin:0 auto 10px;box-sizing:border-box;border:6px solid #ffffff55;border-top-color:#fff;border-radius:50%"></span>작업 중…';el.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:100000;background:#1e3a8a;color:#fff;padding:16px 26px;border-radius:16px;font-size:16px;font-weight:bold;box-shadow:0 2px 8px #0005;pointer-events:none;white-space:nowrap';document.body.appendChild(el);if(el.firstChild.animate)el.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:900,iterations:Infinity})}
+  el.hidden=skip();clearInterval(w);w=setInterval(()=>{el.hidden=skip()},200)};
+const hide=()=>{clearTimeout(t);t=0;clearInterval(w);if(el)el.hidden=true};
+const up=()=>{n++;clearTimeout(off);if(!t&&(!el||el.hidden))t=setTimeout(()=>{t=0;show()},300)};
+const down=()=>{if(--n===0){clearTimeout(off);off=setTimeout(hide,400)}};   // 잇따른 통신은 한 번의 표시로
+window.busyUp=up;window.busyDown=down;
+window.fetch=function(){up();return f.apply(null,arguments).finally(down)}})();</script>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1125</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -51,7 +57,7 @@ window.fetch=function(){if(++n===1)t=setTimeout(()=>{if(!el){el=document.createE
 <div id="flinfo" hidden style="margin:6px 0;padding:6px 8px;background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;font-size:13px;line-height:1.5"></div>
 <div class="flt" id="fltbar"><button type="button" data-flt="all" class="on">전체</button><button type="button" data-flt="wait">작업대기</button><button type="button" data-flt="work">작업시작</button><button type="button" data-flt="done">작업종료</button></div>
 </fieldset>
-<p id="msg"></p>
+<div id="offnote" hidden style="margin:8px 0;padding:10px;border:2px solid #b45309;border-radius:8px;background:#fef3c7;color:#92400e;font-weight:bold"></div><p id="msg"></p>
 <div id="body"></div>
 <input type="file" id="photo" accept="image/*" capture="environment" hidden>
 <div id="camwrap"><video id="cam" playsinline muted></video><div id="camcount" style="color:#fff;padding:6px"></div><button id="camx">닫기</button></div>
@@ -383,7 +389,7 @@ async function driveRows(desksArg){
   return j.rows;
 }
 async function doLoad(){
-  msg('조회 중...');
+  msg('');
   const wm=viewMode()==='worker',allD=wm?(DESKS[$('term').value]||deskList()):null,meW=($('worker').value||'').trim();   // 조회구분=작업자: 부착대 선택을 무시하고 터미널 전체에서 내 작업(기록·배정)만
   if(wm)await loadPlan().catch(()=>{});
   const drP=driveRows(allD||undefined);drP.catch(()=>{});   // 항공 자료 조회와 드라이브 기록 조회를 동시에
@@ -1707,6 +1713,8 @@ async function flightInfo(fl,sch,est,term,desk){
       probs.push('⚠ '+esc(bareDesk(desk))+' 부착대 '+shName+' 담당 '+(L.length?'전원 결근':'배정 없음'))}
   show(probs);
 }
+const offNote=t=>{const e=$('offnote');e.textContent=t?'⚠ '+t:'';e.hidden=!t};
+['date','shift'].forEach(i=>$(i).addEventListener('change',()=>offNote('')));
 // 근무자현황에서 본인 근무를 찾아 근무일자·주간/야간을 맞춤. 확인이 안 되면 주간/야간은 그대로 두고 알림 문구를 돌려줌
 async function fitShift(){
   const n=new Date(),ymdS=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),early=n.getHours()<9;
@@ -1731,15 +1739,16 @@ if(!/^#add=/.test(location.hash)){
   else{
     const dirty=rows.some(r=>r.dirty),old=rows,prevDate=(()=>{try{return JSON.parse(localStorage.getItem(KEY)).date}catch(e){return ''}})();
     if(!dirty){   // 이전 자료가 보이지 않도록 첫 화면부터 바로 비움
-      rows=[];draw();$('body').insertAdjacentHTML('afterbegin','<div id="booting" style="padding:24px 8px;text-align:center;font-weight:bold;color:#555">⏳ 최신 자료를 불러오는 중입니다…</div>');msg('⏳ 최신 자료를 불러오는 중입니다…')}
-    setTimeout(async()=>{
-      const note=await fitShift();
+      rows=[];draw();window.busyUp()}
+    setTimeout(async()=>{ try{
+      const note=await fitShift();offNote(note);
       if(dirty){save();msg('드라이브에 저장 안 된 편이 있어 화면을 초기화하지 않았습니다. 다시 저장해 주세요.');return}
       for(const k in pend)delete pend[k];
       try{await $('load').onclick()}finally{
-        const el=$('booting');if(el)el.remove();
+        
         if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;draw();save()}
         if(note)msg(note)}
+      }finally{if(!dirty)window.busyDown()}
     },0);
   }
 }
