@@ -257,8 +257,20 @@ function window_(){
 const WIN_CSS=null;
 function sumUpdate(){
   const t=$('term').value,s=$('sumline');if(!s)return;
-  const dk=deskList();
-  s.textContent=(t?t:'터미널 미선택')+' · '+($('team').value||'팀 미선택')+' · '+($('worker').value.trim()||'근무자 미입력')+' · 부착대 '+(dk.length?dk.join(', '):'미선택')+' · '+($('shift').value==='day'?'주간 09:00-20:00':'야간 16:00-익일09:00');
+  const dk=deskList(),w=$('worker').value.trim(),date=$('date').value,T=TERM_CODE[t];
+  const base=(t?t:'터미널 미선택')+' · '+($('team').value||'팀 미선택')+' · '+(w||'근무자 미입력')+' · 부착대 '+(dk.length?dk.join(', '):'미선택')+' · ';
+  const sh=$('shift').value==='day'?'주':'야';
+  let off='';
+  try{
+    const L=rosterDB[date];
+    if(L&&w){const M=L.filter(r=>r.name===w&&(!T||r.term===T)),mine=M.find(r=>r.shift===sh);
+      if(mine&&wpState(mine)==='abs')off=offWhy(mine);
+      else if(!mine&&M.length&&M.every(r=>r.shift==='비'||wpState(r)==='abs'))off='비번'}
+    else if(!L&&w&&date&&!sumUpdate.ld){sumUpdate.ld=date;loadRoster(date).then(()=>{sumUpdate.ld=0;sumUpdate()}).catch(()=>{sumUpdate.ld=0})}
+  }catch(e){}
+  s.textContent=base;
+  if(off){const e=document.createElement('b');e.style.color='#b91c1c';e.textContent='결근: '+off;s.appendChild(e)}
+  else s.appendChild(document.createTextNode($('shift').value==='day'?'주간 09:00-20:00':'야간 16:00-익일09:00'));
 }
 const setSig=()=>JSON.stringify(['term','team','worker','gurl','gtok','apikey'].map(i=>($(i)||{}).value),$('auto').checked,$('autoevery').value);
 let setSig0='';
