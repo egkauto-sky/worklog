@@ -38,7 +38,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 작업 중 표시(하나로 통일): 통신이 0.3초 넘게 걸릴 때 중앙에 회전 아이콘. 씰관리·부착대·근태 창에서는 표시 안 함 */
 (function(){const f=window.fetch.bind(window);const live=new Map();let seq=0,t=0,off=0,w=0,el=null,bg=0;
-const MAXAGE=25000;   // 25초 넘게 끝나지 않는 통신은 멈춘 것으로 보고 '작업 중' 표시에서 제외(표시가 계속 남는 것 방지)
+const MAXAGE=12000;   // 12초 넘게 끝나지 않는 통신은 멈춘 것으로 보고 '작업 중' 표시에서 제외(표시가 계속 남는 것 방지)
 const skip=()=>['win-seal','win-desk','win-att'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden});
 const count=()=>{const now=Date.now();for(const [k,v] of live)if(now-v>MAXAGE)live.delete(k);return live.size};
 const hide=()=>{clearTimeout(t);t=0;clearInterval(w);if(el)el.hidden=true};
@@ -48,9 +48,10 @@ const begin=()=>{const k=++seq;live.set(k,Date.now());clearTimeout(off);if(!t&&(
 const end=k=>{live.delete(k);if(!count()){clearTimeout(off);off=setTimeout(()=>{if(!count())hide()},300)}};   // 잇따른 통신은 한 번의 표시로
 const man=[];window.busyUp=()=>{man.push(begin())};window.busyDown=()=>{const k=man.pop();if(k)end(k)};
 window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나면 표시를 확실히 끔
+let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
-window.fetch=function(){const k=bg>0?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1350</small></h1>
+window.fetch=function(){const k=(bg>0||Date.now()<quiet)?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1410</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -294,7 +295,7 @@ $('deskclr').onclick=()=>setDesks([]);
 $('busyref').onclick=()=>{refreshBusy();$('busylist').textContent='불러오는 중...'};
 document.getElementById('vmode').value=localStorage.getItem('worklog.vmode')||'desk';document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem('worklog.vmode',document.getElementById('vmode').value)}catch(e){}draw();const lb=document.getElementById('load');if(lb&&rows.length)lb.click()});
 ['term','team','worker','shift'].forEach(id=>{$(id).addEventListener('input',sumUpdate);$(id).addEventListener('change',sumUpdate)});
-$('load').onclick=async()=>{try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}finally{setTimeout(()=>window.busyReset&&window.busyReset(),0)}};
+$('load').onclick=async()=>{try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}finally{setTimeout(()=>{window.busyReset&&window.busyReset();window.busyQuiet&&window.busyQuiet(5000)},0)}};
 // ---- PC: 자료 폴더를 연결해 두면 파일이 바뀔 때마다 최신 내용을 다시 읽음 ----
 let dirHandle=null;
 const idb=()=>new Promise((ok,no)=>{const q=indexedDB.open('worklog',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=no});
