@@ -37,7 +37,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1020</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-1045</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1723,16 +1723,23 @@ async function fitShift(){
   finally{try{sumUpdate()}catch(e){}}
 }
 // ---- 앱을 시작할 때: 설정·근무일자 확인 → 화면 초기화 → 최신 자료 조회 ----
-if(!/^#add=/.test(location.hash))setTimeout(async()=>{
-  if(!$('gurl').value.trim()||!$('gtok').value.trim()||!$('term').value){msg('설정(터미널·드라이브 연동)을 확인하세요');openWin('win-set');return}
-  const note=await fitShift();
-  if(rows.some(r=>r.dirty)){save();msg('드라이브에 저장 안 된 편이 있어 화면을 초기화하지 않았습니다. 다시 저장해 주세요.');return}
-  let prevDate='';try{prevDate=JSON.parse(localStorage.getItem(KEY)).date}catch(e){}
-  const old=rows;rows=[];for(const k in pend)delete pend[k];draw();
-  await $('load').onclick();
-  if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;draw();save()}
-  if(note)msg(note);
-},300);
+if(!/^#add=/.test(location.hash)){
+  if(!$('gurl').value.trim()||!$('gtok').value.trim()||!$('term').value)setTimeout(()=>{msg('설정(터미널·드라이브 연동)을 확인하세요');openWin('win-set')},300);
+  else{
+    const dirty=rows.some(r=>r.dirty),old=rows,prevDate=(()=>{try{return JSON.parse(localStorage.getItem(KEY)).date}catch(e){return ''}})();
+    if(!dirty){   // 이전 자료가 보이지 않도록 첫 화면부터 바로 비움
+      rows=[];draw();$('body').insertAdjacentHTML('afterbegin','<div id="booting" style="padding:24px 8px;text-align:center;font-weight:bold;color:#555">⏳ 최신 자료를 불러오는 중입니다…</div>');msg('⏳ 최신 자료를 불러오는 중입니다…')}
+    setTimeout(async()=>{
+      const note=await fitShift();
+      if(dirty){save();msg('드라이브에 저장 안 된 편이 있어 화면을 초기화하지 않았습니다. 다시 저장해 주세요.');return}
+      for(const k in pend)delete pend[k];
+      try{await $('load').onclick()}finally{
+        const el=$('booting');if(el)el.remove();
+        if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;draw();save()}
+        if(note)msg(note)}
+    },0);
+  }
+}
 // ---- 도착정보·수하물검색 앱에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
 (async function addFromHash(){
   const m=/^#add=(.+)$/.exec(location.hash);if(!m)return;
