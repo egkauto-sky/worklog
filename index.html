@@ -57,6 +57,15 @@ body.pc #body input.seal{width:130px}body.pc #body input.t{width:56px}body.pc #b
 body.pc #body input[type=checkbox]{width:20px;height:20px}
 body.pc #body tr.on{background:#fff7d6}body.pc #body tr.work td{background:#ffe14d}body.pc #body tr.late td{background:#fecaca}
 body.pc #refresh{display:block!important}
+body.pc #board .bs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+body.pc #board button{width:auto;margin:0;font-size:13px;text-align:left;cursor:pointer}
+body.pc #board .bs button{padding:8px 14px;font-weight:bold;font-size:14px;background:#fff}
+body.pc #board .bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px}
+body.pc #board .bt{padding:6px 8px;background:#fff;border:1px solid #bbb;border-left:6px solid #cbd5e1;font-weight:normal;line-height:1.35;min-height:78px;overflow:hidden}
+body.pc #board .bt b{font-size:15px}
+body.pc #board .bt.late{background:#fecaca;border-left-color:#dc2626}body.pc #board .bt.work{background:#ffe14d;border-left-color:#e0a800}body.pc #board .bt.miss{background:#ffedd5;border-left-color:#f97316}body.pc #board .bt.wait{border-left-color:#2563eb}body.pc #board .bt.done{border-left-color:#16a34a}body.pc #board .bt.none{color:#6b7280;background:#f8fafc}
+body.pc #board .on{outline:3px solid #2563eb}
+body.pc #board .nx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 관리자 콘솔 여부: 근무자 화면과 임시저장도 따로 둠 */window.CONSOLE=new URLSearchParams(location.search).has('console');if(window.CONSOLE){document.body.classList.add('pc');document.title='근무일지 관리자 콘솔'}</script><script>/* 작업 중 표시(하나로 통일): 통신이 0.3초 넘게 걸릴 때 중앙에 회전 아이콘. 씰관리·부착대·근태 창에서는 표시 안 함 */
 (function(){const f=window.fetch.bind(window);const live=new Map();let seq=0,t=0,off=0,w=0,el=null,bg=0;
 const MAXAGE=12000;   // 12초 넘게 끝나지 않는 통신은 멈춘 것으로 보고 '작업 중' 표시에서 제외(표시가 계속 남는 것 방지)
@@ -72,7 +81,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-1700</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-1800</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -83,6 +92,7 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&argument
 <div id="flinfo" hidden style="margin:6px 0;padding:6px 8px;background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;font-size:13px;line-height:1.5"></div>
 <div class="flt" id="fltbar"><button type="button" data-flt="all" class="on">전체</button><button type="button" data-flt="wait">작업대기</button><button type="button" data-flt="work">작업시작</button><button type="button" data-flt="done">작업종료</button></div>
 </fieldset>
+<div id="board" class="pconly"></div>
 <div id="offnote" hidden style="margin:8px 0;padding:10px;border:2px solid #b45309;border-radius:8px;background:#fef3c7;color:#92400e;font-weight:bold"></div><p id="msg"></p>
 <div id="bootnote" hidden style="margin:8px 0;padding:8px;border:2px solid #1e3a8a;border-radius:8px;background:#dbeafe;color:#1e3a8a;font-weight:bold;text-align:center">이전 자료 · 갱신 중 (입력 잠금)</div>
 <div id="body"></div>
@@ -200,13 +210,19 @@ const DESKS={
 const dnum=x=>Number((String(x).match(/\d+/)||[])[0]);
 let flt='all';
 let soloKey=null;   // X-Ray 화면에서 넘어온 편: 전체 조회 전까지 이 편만 '선택'으로 표시
-const soloOk=r=>!soloKey||r.key===soloKey;
+const soloOk=r=>(!soloKey||r.key===soloKey)&&conOk(r);
 function showRow(key){const i=rows.findIndex(r=>r.key===key);if(i<0)return;
   const cb=document.querySelector('input[data-i="'+i+'"][data-k="sel"]'),h=cb&&cb.closest('tr,.card');if(!h)return;
   h.scrollIntoView({block:'center'});h.style.outline='3px solid #ffd84a';setTimeout(()=>{h.style.outline=''},2500)}
 // 작업대기: 변경시간이 (현재-20분)보다 늦고 작업시작 전 / 작업시작: 시작은 있고 종료 없음 / 작업종료: 종료 있음
 const lateOf=r=>!r.start&&!r.end&&!!r.bagLast;   // 수하물 투입이 끝났는데 작업시작이 없는 편 → 작업대기에 포함하고 색으로 구분
 const stOf=r=>{if(r.end)return 'done';if(r.start)return 'work';if(r.bagLast)return 'wait';const t=r.est||r.sch;if(t&&toDate(t).getTime()>Date.now()-20*60000)return 'wait';return 'miss'};
+// ---- 관리자 콘솔: 터미널 전체 조회 ----
+let conDesk='',conSt='';   // 현황판에서 고른 부착대·상태만 표에 표시
+function conOk(r){return !window.CONSOLE||((!conDesk||r.desk===conDesk)&&(!conSt||(conSt==='late'?lateOf(r):stOf(r)===conSt)))}
+const conAll=()=>!!window.CONSOLE&&viewMode()==='all';
+const scopeDesks=()=>conAll()?(DESKS[$('term').value]||[]):deskList();
+const defWorker=()=>window.CONSOLE?'':$('worker').value.trim();   // 콘솔에서 고친 기록의 작업자에 관리자 이름이 들어가지 않게
 function viewMode(){const e=document.getElementById('vmode');return e?e.value:'desk'}
 function mineOk(r){if(viewMode()!=='worker')return true;const me=($('worker').value||'').trim();if(!me)return true;const p=(typeof planDB!=='undefined')?planDB.get(r.key):null;return (r.worker||'').trim()===me||(!r.worker&&p&&p.worker===me)}
 function grouped(cell){
@@ -272,8 +288,9 @@ function renderDesks(){
   if($('offlist')){const ko=(t&&DESKS[t]?DESKS[t]:Object.keys(off)).filter(x=>off[x]);$('offlist').textContent=ko.length?'결근(연차 등): '+ko.map(k=>k+' '+off[k]).join(' / '):''}
   $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}${off[x]?' off':''}" data-dk="${esc(x)}"${bz[x]||off[x]?` title="${bz[x]?'작업중: '+esc(bz[x]):''}${bz[x]&&off[x]?' / ':''}${off[x]?'결근: '+esc(off[x]):''}"`:''}${bz[x]&&!sel.has(x)&&!busyOwn(x)?' aria-disabled="true" style="opacity:.55;cursor:not-allowed"':''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
 }
-$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;let added=false;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v);added=true}setDesks(a);if(added&&$('autoq')&&$('autoq').checked){dqOnly=v;openWin('win-dq')}});
-$('term').addEventListener('change',()=>{setDesks([])});
+$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;let added=false;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v);added=true}if(conAll()){$('vmode').value='desk';try{localStorage.setItem(VMK,'desk')}catch(x){}}conDesk='';setDesks(a);if(added&&$('autoq')&&$('autoq').checked){dqOnly=v;openWin('win-dq')}});
+$('term').addEventListener('change',()=>{conDesk=conSt='';setDesks([])});
+if(window.CONSOLE)$('shift').addEventListener('change',()=>{conDesk=conSt='';$('load').onclick()});
 function window_(){
   const ds=$('date').value.replace(/-/g,''),y=+ds.slice(0,4),m=+ds.slice(4,6)-1,d=+ds.slice(6,8);
   if($('shift').value==='day')return [ds+'0830',ds+'2000'];
@@ -285,6 +302,7 @@ function sumUpdate(){
   const t=$('term').value,s=$('sumline');if(!s)return;
   const dk=deskList(),w=$('worker').value.trim(),date=$('date').value,T=TERM_CODE[t];
   const base=(t?t:'터미널 미선택')+' · '+($('team').value||'팀 미선택')+' · '+(w||'근무자 미입력')+' · 부착대 '+(dk.length?dk.join(', '):'미선택')+' · ';
+  if(conAll()){s.textContent=(t||'터미널 미선택')+' · 터미널 전체 부착대 '+scopeDesks().length+'개 · '+($('shift').value==='day'?'주간 09:00-20:00':'야간 16:00-익일09:00');return}
   const sh=$('shift').value==='day'?'주':'야';
   let off='';
   try{
@@ -318,7 +336,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 try{$('autoq').checked=localStorage.getItem('worklog.autoq')!=='0'}catch(e){}$('autoq').addEventListener('change',()=>{try{localStorage.setItem('worklog.autoq',$('autoq').checked?'1':'0')}catch(e){}});
 $('deskclr').onclick=()=>setDesks([]);
 $('busyref').onclick=()=>{refreshBusy();$('busylist').textContent='불러오는 중...'};
-document.getElementById('vmode').value=localStorage.getItem('worklog.vmode')||'desk';document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem('worklog.vmode',document.getElementById('vmode').value)}catch(e){}draw();const lb=document.getElementById('load');if(lb&&rows.length)lb.click()});
+const VMK=window.CONSOLE?'worklog.vmode.console':'worklog.vmode';if(window.CONSOLE)$('vmode').insertAdjacentHTML('afterbegin','<option value="all">터미널 전체</option>');
+document.getElementById('vmode').value=localStorage.getItem(VMK)||(window.CONSOLE?'all':'desk');document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem(VMK,document.getElementById('vmode').value)}catch(e){}conDesk=conSt='';sumUpdate();draw();const lb=document.getElementById('load');if(lb&&(rows.length||window.CONSOLE))lb.click()});
 ['term','team','worker','shift'].forEach(id=>{$(id).addEventListener('input',sumUpdate);$(id).addEventListener('change',sumUpdate)});
 $('load').onclick=async()=>{try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}finally{setTimeout(()=>{window.busyReset&&window.busyReset();window.busyQuiet&&window.busyQuiet(5000)},0)}};
 // ---- PC: 자료 폴더를 연결해 두면 파일이 바뀔 때마다 최신 내용을 다시 읽음 ----
@@ -389,8 +408,8 @@ async function snapPush(rows){   // 바뀐 편만 드라이브 스냅샷에 저�
   }catch(e){}finally{snapBusy=false}
 }
 async function collect(desksArg){
-  const term=$('term').value,desks=desksArg||deskList();
-  if(!term||!$('team').value||!$('worker').value.trim()||!$('date').value)throw new Error('터미널, 팀, 근무자, 근무일자를 입력하세요.');
+  const term=$('term').value,desks=desksArg||scopeDesks();
+  if(window.CONSOLE?!term||!$('date').value:!term||!$('team').value||!$('worker').value.trim()||!$('date').value)throw new Error('터미널, 팀, 근무자, 근무일자를 입력하세요.');
   if(!desks.length)throw new Error('부착대를 선택하세요.');
   let rs;try{rs=await readSources()}catch(e){rs={srcs:[],label:'',apiErr:e}}   // 읽기 실패(예: 지난 날짜 API 제한)라도 드라이브 저장본이 있으면 그걸로 이어감
   const [a,b]=window_(),found=new Map(),dg={total:0,inwin:0,car:0,term:0,cars:new Set()};
@@ -429,7 +448,7 @@ async function collect(desksArg){
 async function driveRows(desksArg){
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok)return null;
-  const j=await fpost(url,{token:tok,action:'get',head:HEAD,date:$('date').value,term:$('term').value,desks:desksArg||deskList()},4);
+  const j=await fpost(url,{token:tok,action:'get',head:HEAD,date:$('date').value,term:$('term').value,desks:desksArg||scopeDesks()},4);
   if(!j.ok&&/저장할 내용이 없거나|예전 판/.test(j.error||''))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요');
   if(!j.ok)throw new Error(j.error||'오류');
   if(!j.rows||!(j.ver>=2))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요(예전 버전에서는 작업시작·작업종료 값이 빈칸으로 보입니다)');
@@ -438,7 +457,7 @@ async function driveRows(desksArg){
 const viewCtx=()=>[$('date').value,$('shift').value,$('term').value].join('|');   // 조회 도중 근무일자·근무·터미널이 바뀌었는지 확인용
 async function doLoad(){
   msg('');const c0=viewCtx();
-  const wm=viewMode()==='worker',allD=wm?(DESKS[$('term').value]||deskList()):null,meW=($('worker').value||'').trim();   // 조회구분=작업자: 부착대 선택을 무시하고 터미널 전체에서 내 작업(기록·배정)만
+  const wm=viewMode()==='worker',allD=wm||conAll()?(DESKS[$('term').value]||deskList()):null,meW=($('worker').value||'').trim();   // 조회구분=작업자: 부착대 선택을 무시하고 터미널 전체에서 내 작업(기록·배정)만
   if(wm)await loadPlan().catch(()=>{});
   const drP=driveRows(allD||undefined);drP.catch(()=>{});   // 항공 자료 조회와 드라이브 기록 조회를 동시에
   let found=new Map(),dg={total:0,inwin:0,car:0,cars:new Set(),term:0},rs={label:'항공자료 없음'},cerr='';
@@ -459,7 +478,7 @@ async function doLoad(){
       dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).forEach(a=>{const k=a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')];if(m.has(k)){(alts.get(k)||alts.set(k,[]).get(k)).push(m.get(k))}m.set(k,a)});   // 같은 편의 예전 중복 줄(변경시간만 다름)은 alts에 보관 → 삭제할 때 함께 지움
          // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
       for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.sch));
-        if(a){const L=r.sel||r.dirty?{...r}:{};r.seal=L.seal||a[ix('씰번호')];r.bag=L.bag||a[ix('수하물바코드')]||'';r.start=L.start||a[ix('작업시작')];r.end=L.end||a[ix('작업종료')];r.worker=L.worker||a[ix('작업자')]||r.worker||$('worker').value.trim();r.memo=L.memo||a[ix('메모')]||'';r.author=a[ix('작성자')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
+        if(a){const L=r.sel||r.dirty?{...r}:{};r.seal=L.seal||a[ix('씰번호')];r.bag=L.bag||a[ix('수하물바코드')]||'';r.start=L.start||a[ix('작업시작')];r.end=L.end||a[ix('작업종료')];r.worker=L.worker||a[ix('작업자')]||r.worker||defWorker();r.memo=L.memo||a[ix('메모')]||'';r.author=a[ix('작성자')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
       // 같은 편(부착대·편명·도착시간)의 중복 줄 정리: 기록이 가장 많은 줄 하나만 남기고, 내용 없는 줄·종료/씰 없이 시작만 있는 옛 줄은 삭제. 한 요청에서 '삭제 → 남길 줄 저장' 순서라 서버가 예전 방식(변경시간 키)이든 새 방식(도착시간 키)이든 남길 줄은 그대로 유지됨
       {const keepRows=[],delRows=[];
         for(const r of fresh){if(!r.alt||r.alt.length<2)continue;const main=r.alt[r.alt.length-1];
@@ -481,7 +500,7 @@ async function doLoad(){
         if(!live||true){const still=[...found.values()].some(d=>d._desk===o[ix('부착대번호')]&&d.flightId===o[ix('편명')]&&fmt(d.scheduleDatetime)===o[ix('도착시간')]);if(!still){stale.push(o);m.delete(k)}}}}
       if(stale.length)dpost({head:HEAD,rows:[],del:stale}).catch(()=>{});
       for(const a of m.values()){if(a[ix('근무조')]!==sh)continue;
-        fresh.push({key:'drv|'+a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')],flight:a[ix('편명')],sch:raw(a[ix('도착시간')]),est:raw(a[ix('변경시간')]),land:raw(a[ix('착륙시간')]),bagFirst:raw(a[ix('수하물투입시작')]),bagLast:raw(a[ix('수하물투입종료')]),car:a[ix('캐로셀')],term:a[ix('터미널코드')],desk:a[ix('부착대번호')],sel:false,seal:a[ix('씰번호')],bag:a[ix('수하물바코드')]||'',start:a[ix('작업시작')],end:a[ix('작업종료')],worker:a[ix('작업자')]||$('worker').value.trim(),memo:a[ix('메모')]||'',dw:a[ix('작업자')]||'',drv:true});dn++}}
+        fresh.push({key:'drv|'+a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')],flight:a[ix('편명')],sch:raw(a[ix('도착시간')]),est:raw(a[ix('변경시간')]),land:raw(a[ix('착륙시간')]),bagFirst:raw(a[ix('수하물투입시작')]),bagLast:raw(a[ix('수하물투입종료')]),car:a[ix('캐로셀')],term:a[ix('터미널코드')],desk:a[ix('부착대번호')],sel:false,seal:a[ix('씰번호')],bag:a[ix('수하물바코드')]||'',start:a[ix('작업시작')],end:a[ix('작업종료')],worker:a[ix('작업자')]||defWorker(),memo:a[ix('메모')]||'',dw:a[ix('작업자')]||'',drv:true});dn++}}
   }catch(e){dmsg=' / 드라이브 기록 조회 실패: '+e.message}
   if(wm&&meW){for(let i=fresh.length-1;i>=0;i--){const r=fresh[i],p=planDB.get(r.key);const who=r.dw||(p&&p.worker)||'';if(who!==meW&&!r.dirty)fresh.splice(i,1)}}
   const unsent=[...keep.values()].filter(r=>r.dirty);   // 저장 안 된 편은 이번 조회 범위에 없어도 목록에 남김
@@ -492,7 +511,7 @@ async function doLoad(){
   rows=fresh.concat(unsent).sort(rowCmp);
   const was=soloKey;soloKey=null;
   draw();save();if(was)showRow(was);
-  loadSeals([...new Set(rows.map(r=>r.desk).concat(deskList()))]).then(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()}).catch(()=>{});
+  loadSeals(conAll()?[...new Set(rows.filter(r=>r.sel).map(r=>r.desk))]:[...new Set(rows.map(r=>r.desk).concat(deskList()))]).then(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()}).catch(()=>{});
   if(!fresh.length&&cerr){msg(cerr+dmsg);return}
   if(!fresh.length){msg(`조회 결과 0편 — ${rs.label} 총 ${dg.total}행, 근무시간 안 ${dg.inwin}행, 캐로셀 일치 ${dg.car}행, 터미널 일치 ${dg.term}행. 근무시간 안의 캐로셀: ${[...dg.cars].sort((a,b)=>a-b).join(',')||'없음'}`);return}
   msg(`${fresh.length}편 조회됨 (${$('date').value} ${$('shift').value==='day'?'주간':'야간'}, ${rs.label})`+(cancelled?`, 결항 ${cancelled}편 제외`:'')+(dn?`, 드라이브 기록 ${dn}편 불러옴(선택 표시 없이 값만 표시, 수정하려면 체크)`:'')+(cerr&&dn?' (항공자료 조회 안 됨: '+cerr.slice(0,50)+' → 드라이브 기록만 표시)':'')+dmsg);
@@ -538,10 +557,12 @@ async function refresh(auto){
     const diff=Object.keys(nv).filter(k=>nv[k]&&nv[k]!==(r[k]||''));
     if(diff.length){const old={...r};aChg.push({r,diff,old});diff.forEach(k=>r[k]=nv[k]);r.chgAt=Date.now();r.chgHM=hm;r.chgTxt=diff.map(k=>CHG[k]).join('·');chg++}
   }
+  let cut=0;if(pcUI()&&c.found.size){   // 콘솔: 부착대가 바뀌거나 결항된 편의 기록 없는 옛 줄은 현황에서 뺌
+    const b=rows.length;rows=rows.filter(r=>{if(r.sel||r.dirty||r.start||r.end||r.seal||sending.has(r))return true;const d=c.found.get(r.key);return !!d&&!/결항|CNL/.test(d.remark||'')});cut=b-rows.length}
   if(chg||add)rows.sort(rowCmp);
-  const filled=xrOnly?0:await fillFromDrive();
+  const filled=xrOnly||pcUI()?0:await fillFromDrive();   // 콘솔은 syncDrive가 대신 반영
   const was=soloKey;if(!auto)soloKey=null;   // 자동 갱신은 X-Ray에서 넘어온 '선택' 보기 상태를 유지(수동 조회에서만 전체로 풀림)
-  if(chg||add||filled||(was&&!auto)){const a=document.activeElement;if((was&&!auto)||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
+  if(chg||add||cut||filled||(was&&!auto)){const a=document.activeElement;if((was&&!auto)||!(filled&&!chg&&!add&&a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)))redrawKeep();save()}
   if(was&&!auto)showRow(was);
   try{const van=c.found.size?rows.filter(r=>(!xrOnly||(r.xr&&r.sel))&&!r.end&&!r.drvOnly&&!String(r.key).startsWith('drv|')&&!c.found.has(r.key)&&!aAdd.includes(r)):[];almChanges(aChg,van,aAdd)}catch(e){}
   msg(`${auto?'자동 ':''}갱신 ${hm}: 변경 ${chg}편, 추가 ${add}편`);
@@ -706,9 +727,10 @@ $('body').addEventListener('change',e=>{
   const r=rows[i];
   if(!el.checked&&!r.drv&&(r.start||r.end||r.seal)&&!confirm('입력한 내용을 지우고 선택을 해제할까요?')){el.checked=true;return}
   r.sel=el.checked;
-  if(r.sel){r.worker=r.worker||$('worker').value.trim()}else if(!r.drv){r.worker=r.start=r.end=r.seal=r.bag=''}
+  if(r.sel){r.worker=r.worker||defWorker()}else if(!r.drv){r.worker=r.start=r.end=r.seal=r.bag=''}
   draw();save();if(r.sel)sealFocus(i);
-  if(r.sel)selCheck(r);else{const b=$('flinfo');if(b)b.hidden=true}
+  if(r.sel&&conAll()&&!sealDB[r.desk])window.bgRun(()=>loadSeals([r.desk])).then(()=>redrawKeep()).catch(()=>{});
+  if(r.sel&&!window.CONSOLE)selCheck(r);else{const b=$('flinfo');if(b)b.hidden=true}
 });
 // 직접 선택한 편도 근무자현황(연차·결근·근무조)을 확인. 본인이 근무하지 않거나 담당자가 전원 결근이면 창으로 알림
 async function selCheck(r){
@@ -840,7 +862,7 @@ $('body').addEventListener('change',e=>{const d=e.target.dataset;if(d.k!=='seal'
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-addseal]');if(!b)return;const i=+b.dataset.addseal,inp=seal(i);commitSeal(i,inp?inp.value:'')});
 // 출력(근무일지/CSV)은 화면과 달리 캐로셀·부착대번호를 그대로 포함
 const HEAD=['근무일자','근무조','팀','터미널코드','편명','도착시간','변경시간','착륙시간','수하물투입시작','수하물투입종료','씰번호','캐로셀','부착대번호','작업시작','작업종료','작업자','메모','작성자','수하물바코드'];
-const wk=r=>r.worker||$('worker').value.trim();
+const wk=r=>r.worker||defWorker();
 const me_=()=>($('worker').value||'').trim();   // 작성자 = 이 기기에 지정된 본인(설정 근무자)
 // 저장 전인 편은 입력 당시의 근무일자·근무·팀(dctx)으로 저장 — 그 사이 화면의 날짜가 바뀌어도 원래 날짜로 기록됨
 const ctxNow=()=>({date:$('date').value,shift:$('shift').value,team:$('team').value});
@@ -1736,6 +1758,32 @@ renderDesks();
 const openCards=new Set();
 $('body').addEventListener('click',e=>{const g=e.target.closest('[data-tog]');if(!g)return;const r=rows[+g.dataset.tog];if(!r)return;const c=g.closest('.card'),cb=c.querySelector('.cb'),o=cb.hidden;cb.hidden=!o;g.textContent=o?'▲ 접기':'▼ 펼치기';if(o)openCards.add(r.key);else openCards.delete(r.key)});
 const pcUI=()=>!!window.CONSOLE;   // 관리자 콘솔
+// 부착대 현황판: 화면에 있는 편(항공자료+드라이브 기록)과 근무자현황으로 계산
+let boardHtml='',boardWait='';
+function conBoard(){
+  const el=$('board');if(!el)return;
+  if(!conAll()||!DESKS[$('term').value]){if(boardHtml){el.innerHTML=boardHtml=''}return}
+  const date=$('date').value,T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',all=rosterDB[date];
+  if(!all&&boardWait!==date&&$('gurl').value&&$('gtok').value){boardWait=date;window.bgRun(()=>loadRoster(date)).then(conBoard).catch(()=>{}).finally(()=>{setTimeout(()=>{if(boardWait===date)boardWait=''},60000)})}
+  const L=(all||[]).filter(r=>r.term===T&&r.shift===sh&&r.name).map(r=>({r,ds:deskSet(r.desk),abs:wpState(r)==='abs'}));
+  const tm=v=>(fmt(v)||'').slice(-5),sum={late:0,miss:0,work:0,wait:0,done:0,nobody:0};
+  const tiles=DESKS[$('term').value].map(d=>{
+    const b=bareDesk(d),n=String(dnum(d)),R=rows.filter(r=>r.desk===d),c={late:0,miss:0,work:0,wait:0,done:0};
+    R.forEach(r=>{const k=lateOf(r)?'late':stOf(r);c[k]++;sum[k]++});
+    const W=L.filter(x=>x.ds.has(b)||x.ds.has(n)),on=W.filter(x=>!x.abs),left=c.late+c.wait+c.work>0,nobody=!!all&&L.length>0&&!on.length&&left;if(nobody)sum.nobody++;
+    const cls=c.late?'late':c.work?'work':c.miss?'miss':c.wait?'wait':c.done?'done':'none';
+    const cur=R.find(r=>lateOf(r))||R.find(r=>stOf(r)==='work')||R.find(r=>stOf(r)==='wait');
+    const who=on.map(x=>esc(x.r.name)).concat(W.filter(x=>x.abs).map(x=>`<s style="color:#b91c1c">${esc(x.r.name)}</s>`)).join(', ');
+    const cnt=[['late','지연'],['work','진행'],['wait','대기'],['miss','미기록'],['done','종료']].filter(([k])=>c[k]).map(([k,t])=>t+' '+c[k]).join(' · ');
+    return `<button type="button" class="bt ${cls}${conDesk===d?' on':''}" data-cd="${esc(d)}"><div class="nx"><b>${esc(d)}</b> ${who}${nobody?' <b style="color:#b91c1c;font-size:12px">담당 없음</b>':''}</div><div>${cnt||'편 없음'}</div><div class="nx">${cur?esc(cur.flight)+' '+(lateOf(cur)?'투입끝 '+tm(cur.bagLast):stOf(cur)==='work'?'시작 '+esc(cur.start)+(cur.worker?' '+esc(cur.worker):''):'예정 '+tm(cur.est||cur.sch)):'&nbsp;'}</div></button>`});
+  const chip=(k,t,bg,tip)=>`<button type="button" data-cs="${k}" class="${conSt===k?'on':''}" style="background:${sum[k]?bg:'#fff'}" title="${tip}">${t} ${sum[k]}</button>`;
+  const h='<div class="bs">'+chip('late','🔴 지연','#fecaca','수하물 투입이 끝났는데 작업시작이 없는 편')+chip('work','🟡 진행','#ffe14d','작업시작이 있고 종료가 없는 편')+chip('miss','🟠 미기록','#ffedd5','변경시간이 20분 넘게 지났는데 작업 기록이 없는 편')+chip('wait','🔵 대기','#dbeafe','작업을 기다리는 편')+chip('done','🟢 종료','#dcfce7','작업종료가 입력된 편')+(sum.nobody?`<span style="align-self:center;color:#b91c1c;font-weight:bold">담당 없는 부착대 ${sum.nobody}곳</span>`:'')+(conDesk||conSt?'<button type="button" data-cx="1">✕ 전체 보기'+(conDesk?' ('+esc(conDesk)+')':'')+'</button>':'')+'</div><div class="bg">'+tiles.join('')+'</div>';
+  if(h!==boardHtml)el.innerHTML=boardHtml=h}
+if(window.CONSOLE){
+  $('board').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.cx)conDesk=conSt='';else if(b.dataset.cd)conDesk=conDesk===b.dataset.cd?'':b.dataset.cd;else if(b.dataset.cs)conSt=conSt===b.dataset.cs?'':b.dataset.cs;
+    flt='all';draw()});
+  setInterval(conBoard,30000)}   // 시간이 지나며 바뀌는 지연·미기록 표시
 function drawPc(){   // 표 틀은 그대로 두고 줄만 다시 그림(가로 스크롤 위치 유지)
   let tb=$('body').querySelector('tbody.pcrows');
   if(!tb){$('body').innerHTML='<div class="wrap"><table><thead><tr>'+['선택','편명','부착대번호','도착시간','변경시간','착륙시간','수하물투입시작','수하물투입종료','씰번호','작업시작','작업종료','작업자','메모(특이사항)'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody class="pcrows"></tbody></table></div>';tb=$('body').querySelector('tbody.pcrows')}
@@ -1743,6 +1791,7 @@ function drawPc(){   // 표 틀은 그대로 두고 줄만 다시 그림(가로 
     const t=(k,l)=>`<input class="t" data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="시:분" title="1844처럼 입력해도 됩니다" ${dis}> <button data-i="${i}" data-now="${k}" ${dis}>${l}</button>`;
     const chg=r.chgAt&&Date.now()-r.chgAt<30*60000?`<span class="badge">갱신 ${esc(r.chgHM)} ${esc(r.chgTxt)}</span>`:'';
     return `<tr class="${r.sel?'on':''}${stOf(r)==='work'?' work':''}${lateOf(r)?' late':''}"><td><input type="checkbox" data-i="${i}" data-k="sel" ${r.sel?'checked':''}></td><td>${esc(r.flight)}${badge(r)}${chg}</td><td>${esc(r.desk)}</td><td>${fmt(r.sch)}</td><td>${fmt(r.est)}</td><td>${fmt(r.land)}</td><td>${fmt(r.bagFirst)}</td><td>${fmt(r.bagLast)}</td><td>${chips(i)}<input type="text" class="seal" data-i="${i}" data-k="seal" value="${esc(pend[i]||'')}" placeholder="스캔(여러 개)" ${dis}> <button data-addseal="${i}" ${dis}>추가</button></td><td>${t('start','시작')}</td><td>${t('end','종료')}</td><td><input class="tw" data-i="${i}" data-k="worker" value="${esc(r.worker)}" placeholder="작업자" ${dis}> <button type="button" data-wpick="${i}" ${dis}>👤</button>${r.drv?` <button type="button" data-gedit="${i}" ${dis}>수정</button> <button type="button" data-gdel="${i}" style="color:#b00">드라이브 삭제</button>`:''}${r.author&&r.author!==r.worker?`<br><small style="color:#6b7280">작성: ${esc(r.author)}</small>`:''}</td><td><input class="tm" data-i="${i}" data-k="memo" value="${esc(r.memo||'')}" placeholder="특이사항" ${dis}></td></tr>`});
+  conBoard();
 }
 function draw(){
   if(window.booting&&!rows.length)return;   // 시작 조회 중에는 이전 화면을 지우지 않음
@@ -1923,9 +1972,12 @@ function pickShift(look,curShift){
   return {date:early&&curShift==='night'?yest:today,shift:curShift,note:r==='비'?'근무자현황: 오늘은 비번입니다 (주간/야간은 그대로)':'근무자현황에서 오늘 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)'};
 }
 // 폰에 보관한 근무자현황으로 바로 정함(서버를 기다리지 않음)
-function quickShift(curShift){if(!$('worker').value.trim())return null;return pickShift(keptShift,curShift)}
+function conShift(){const n=new Date(),hm=pad(n.getHours())+pad(n.getMinutes()),y=new Date(n);y.setDate(n.getDate()-1);
+  return hm<'0830'?{date:ymdD(y),shift:'night',note:''}:{date:ymdD(n),shift:hm<'2000'?'day':'night',note:''}}
+function quickShift(curShift){if(window.CONSOLE)return conShift();if(!$('worker').value.trim())return null;return pickShift(keptShift,curShift)}
 // 서버의 최신 근무자현황으로 정함. 확인이 안 되면 failed
 async function freshShift(curShift){
+  if(window.CONSOLE)return conShift();
   const n=new Date(),early=n.getHours()<9,prev=new Date(n);prev.setDate(n.getDate()-1);
   const name=$('worker').value.trim(),T=TERM_CODE[$('term').value];
   const fail=note=>({failed:true,date:ymdD(early&&curShift==='night'?prev:n),shift:curShift,note});
@@ -1984,8 +2036,9 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
       if(!on())return;
       bootLock(true);
       const name=$('worker').value.trim();
-      if(!name||!$('term').value||!$('gurl').value.trim()||!$('gtok').value.trim()){sumUpdate();msg('⚙️설정(터미널·근무자·드라이브 연동)을 입력하면 근무일자에 맞는 근무를 자동으로 찾습니다');return}
+      if((!name&&!window.CONSOLE)||!$('term').value||!$('gurl').value.trim()||!$('gtok').value.trim()){sumUpdate();msg('⚙️설정(터미널·근무자·드라이브 연동)을 입력하면 근무일자에 맞는 근무를 자동으로 찾습니다');return}
       rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save();   // 다른 날짜의 편은 화면에서 비움(드라이브 기록은 그대로)
+      if(window.CONSOLE){conDesk=conSt='';sumUpdate();await $('load').onclick();return}   // 관리자 본인 근무와 상관없이 고른 주간/야간 그대로
       const kept=rfRead()[d],q=(kept&&shiftIn(kept))||keptShift(d);
       const noteOf=(v,src,err)=>v==='주'||v==='야'?'':v==='비'?src+': '+d+'은(는) 비번입니다 (주간/야간은 그대로)':err?d+' 근무자현황 조회 실패 — 주간/야간을 확인하세요':d+' 근무자현황에서 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)';
       const roster=ms=>Promise.race([window.bgRun(()=>loadRoster(d)),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),ms))]);
@@ -2025,7 +2078,7 @@ if(!/^#add=/.test(location.hash)){
     setTimeout(async()=>{ try{
       if(dirty){
         const c=rows.find(r=>r.dirty).dctx||{date:prevDate,shift:cur};
-        apply({date:c.date||$('date').value,shift:c.shift});save();   // 오늘 날짜로 바꾸지 않고 입력했던 근무일자·근무 그대로 보여줌
+        apply({date:c.date||$('date').value,shift:c.shift});draw();save();   // 오늘 날짜로 바꾸지 않고 입력했던 근무일자·근무 그대로 보여줌
         const n=rows.filter(r=>r.dirty).length,c1=viewCtx();
         msg('드라이브에 저장 안 된 편이 '+n+'건 있습니다. 왼쪽 아래 단추로 다시 전송해 주세요.');
         const p=quickShift(c.shift)||await window.bgRun(()=>freshShift(c.shift));
