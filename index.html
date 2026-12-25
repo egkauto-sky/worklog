@@ -51,7 +51,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1225-1330</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1225-1430</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -581,6 +581,18 @@ let autoLast=Date.now();
 {const e=$('autoevery');let v='2';try{v=localStorage.getItem('worklog.autoevery2')||'2'}catch(x){}if(!['0.5','1','2','3','5'].includes(v))v='2';e.value=v;e.onchange=()=>{try{localStorage.setItem('worklog.autoevery2',e.value)}catch(x){}autoLast=Date.now()}}
 setInterval(()=>{if(document.hidden||window.booting||window.dateBusy||!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();$('autosign').hidden=false;window.bgRun(()=>refresh(true)).finally(()=>{$('autosign').hidden=true})},5000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
+// 휴대폰: 사용자가 씰 칸을 직접 눌러 입력하던 중일 때만 커서를 되돌림(편 선택·작업시작·저장·카메라 스캔 뒤에 키보드가 저절로 뜨지 않게). PC는 스캐너 입력을 위해 예전처럼 커서를 둠
+const touchUI=()=>matchMedia('(pointer:coarse)').matches;
+let sealUse=false,vvMax=0,vvW=0;
+document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('.seal')))sealUse=false},true);
+document.addEventListener('focusin',e=>{sealUse=!!(e.target.classList&&e.target.classList.contains('seal'))});
+function kbOpen(){const v=window.visualViewport;return !v||v.height*v.scale<vvMax-120}   // 화면 키보드가 떠 있는지(보이는 높이가 줄었는지)
+{const v=window.visualViewport,m=()=>{const h=v.height*v.scale;if(innerWidth!==vvW){vvW=innerWidth;vvMax=0}vvMax=Math.max(vvMax,h)};if(v){m();v.addEventListener('resize',m)}}
+// 키보드를 닫아 둔 상태면 커서만 두고 키보드는 띄우지 않음(칸을 누르면 다시 뜸)
+function focusKeep(n,open){if(touchUI()&&!open)n.setAttribute('inputmode','none');n.focus()}
+function sealFocus(i){const n=seal(i);if(!n||(touchUI()&&!sealUse))return;focusKeep(n,kbOpen())}
+document.addEventListener('click',e=>{const n=e.target;if(!n||n.tagName!=='INPUT'||n.getAttribute('inputmode')!=='none')return;
+  n.removeAttribute('inputmode');const g=goingElsewhere;goingElsewhere=true;n.blur();n.focus();goingElsewhere=g},true);
 // 한 편에 씰번호 여러 개: 스캔할 때마다 추가됨(쉼표로 연결되어 저장)
 const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
 // ---- 수하물 바코드: 씰 1개 ↔ 수하물표 1개. "Y-0158=0982065450, ..." 형태로 저장 ----
@@ -601,16 +613,16 @@ const chips=i=>sealsOf(rows[i]).map((v,j)=>{const q=parseSeal(v),c=sealCol(v);re
 const bagOn=()=>{try{return localStorage.getItem('worklog.bag')==='1'}catch(e){return false}};
 const stkOn=()=>{try{return localStorage.getItem('worklog.stkchk')!=='0'}catch(e){return true}};
 let sealWhy='',pendingFail='';
-function sealReject(i,why,quiet){sealWhy=why;if(!quiet){msg(why);draw();seal(i)&&seal(i).focus()}return false}
+function sealReject(i,why,quiet){sealWhy=why;if(!quiet){msg(why);draw();sealFocus(i)}return false}
 function setSeal(i,v,quiet){
   v=(v||'').trim();
   if(!rows[i]||!rows[i].sel)return sealReject(i,'먼저 편을 선택(체크)하세요',quiet);
-  if(!v){draw();seal(i)&&seal(i).focus();return true}
+  if(!v){draw();sealFocus(i);return true}
   const nv=normSeal(v);
   if(!nv)return sealReject(i,'입력 불가: '+v+' — '+SEAL_HELP,quiet);
   v=nv;
   if(rows.some(r=>sealsOf(r).includes(v)))return sealReject(i,'이미 입력된 씰번호: '+v,quiet);
-  if(!stkOn()){rows[i].seal=[...sealsOf(rows[i]),v].join(', ');draw();save();if(!quiet)msg(`씰번호 추가: ${v} (재고 확인 안 함 · 이 편 ${sealsOf(rows[i]).length}개)`);seal(i)&&seal(i).focus();return true}
+  if(!stkOn()){rows[i].seal=[...sealsOf(rows[i]),v].join(', ');draw();save();if(!quiet)msg(`씰번호 추가: ${v} (재고 확인 안 함 · 이 편 ${sealsOf(rows[i]).length}개)`);sealFocus(i);return true}
   const dk=rows[i].desk,sd=sealDB[dk];
   if(!sd){loadSeals([dk]).then(()=>draw()).catch(()=>{});return sealReject(i,'입력 불가: '+v+' — 부착대 '+dk+' 재고를 불러오지 못했습니다(드라이브 연동 확인 후 다시 입력)',quiet)}
   const fs=findStock(dk,v);
@@ -618,7 +630,7 @@ function setSeal(i,v,quiet){
   if(isCommon(fs.from)&&!(sealDB[fs.from]&&sealDB[fs.from].usedOK)){loadCommonUsed();return sealReject(i,`공용씰 ${v} — 사용 현황을 확인하는 중입니다. 잠시 후 다시 입력하세요`,quiet)}
   if(usedIn(fs.rec,sealUsedList(fs.from)).has(parseSeal(v).n))return sealReject(i,`입력 불가: ${v} — 이미 부착된 번호입니다`,quiet);
   rows[i].seal=[...sealsOf(rows[i]),v].join(', ');
-  draw();save();if(!quiet)msg(`씰번호 추가: ${v} (이 편 ${sealsOf(rows[i]).length}개)`);seal(i)&&seal(i).focus();return true;
+  draw();save();if(!quiet)msg(`씰번호 추가: ${v} (이 편 ${sealsOf(rows[i]).length}개)`);sealFocus(i);return true;
 }
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
   const i=+b.dataset.del,l=sealsOf(rows[i]);if(!rows[i].sel){msg('먼저 편을 선택(체크)하세요');return}if(!confirm('씰번호 '+l[+b.dataset.j]+' 을(를) 삭제할까요?'))return;
@@ -632,7 +644,7 @@ $('body').addEventListener('change',e=>{
   if(!el.checked&&!r.drv&&(r.start||r.end||r.seal)&&!confirm('입력한 내용을 지우고 선택을 해제할까요?')){el.checked=true;return}
   r.sel=el.checked;
   if(r.sel){r.worker=r.worker||$('worker').value.trim()}else if(!r.drv){r.worker=r.start=r.end=r.seal=r.bag=''}
-  draw();save();if(r.sel&&seal(i))seal(i).focus();
+  draw();save();if(r.sel)sealFocus(i);
   if(r.sel)selCheck(r);else{const b=$('flinfo');if(b)b.hidden=true}
 });
 // 직접 선택한 편도 근무자현황(연차·결근·근무조)을 확인. 본인이 근무하지 않거나 담당자가 전원 결근이면 창으로 알림
@@ -684,7 +696,7 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('[data-now]');if
   if(r[k]&&r[k]!==v&&!confirm('이미 입력된 시각을 바꿀까요?'))return;
   r[k]=v;draw();save();
   msg((k==='start'?'작업시작 ':'작업종료 ')+v);
-  if(k==='start'&&!r.seal&&seal(i))seal(i).focus();
+  if(k==='start'&&!r.seal)sealFocus(i);
   autoSave(+i,k==='start'?'작업시작':'작업종료');
 });
 // 작업시작·작업종료 단추를 누르면 그 편을 드라이브에 바로 저장/업데이트
@@ -709,13 +721,13 @@ function redrawKeep(){
   const a=document.activeElement,inB=a&&a.tagName==='INPUT'&&$('body').contains(a);
   if(!inB){draw();return}
   const k=a.dataset.k,i=a.dataset.i,v=a.value,s=a.selectionStart,e=a.selectionEnd;
-  const gw=goingElsewhere;goingElsewhere=true;   // 다시 그리는 동안 '칸을 벗어날 때 자동 추가'가 동작하지 않게
+  const kb=kbOpen(),gw=goingElsewhere;goingElsewhere=true;   // 다시 그리는 동안 '칸을 벗어날 때 자동 추가'가 동작하지 않게
   try{a.blur()}catch(_){}
   draw();
   goingElsewhere=gw;
   if(!k||i==null)return;
   const n=$('body').querySelector(`input[data-i="${i}"][data-k="${k}"]`);
-  if(n){if(k==='seal'&&v&&n.value!==v){n.value=v;pend[i]=v}n.focus();try{n.setSelectionRange(s,e)}catch(_){}}
+  if(n){if(k==='seal'&&v&&n.value!==v){n.value=v;pend[i]=v}focusKeep(n,kb);try{n.setSelectionRange(s,e)}catch(_){}}
 }
 async function autoSave0(i,what,row,again){
   const r=row||rows[i];if(!r)return;
@@ -757,7 +769,7 @@ function commitSeal(i,text){
       if(why)fails.push(`${v} (${open_.length>1?'짝을 알 수 없음 — 씰 옆 🧳+ 사용':why})`);else n++;continue}
     const b=sealsOf(rows[i]).length;setSeal(i,v,true);if(sealsOf(rows[i]).length>b){n++;last=normSeal(v)}else{last='';fails.push(`${v} (${sealWhy.replace(/^입력 불가: [^—]*— /,'')})`)}}
   pendingFail=fails.length?`입력 불가: ${fails.join(' / ')}`:'';
-  if(n){autoSave(i,'씰 추가')}else{msg(pendingFail);pendingFail='';draw();seal(i)&&seal(i).focus()}
+  if(n){autoSave(i,'씰 추가')}else{msg(pendingFail);pendingFail='';draw();sealFocus(i)}
 }
 $('body').addEventListener('change',e=>{const d=e.target.dataset;if(d.k!=='seal'||!e.target.value.trim()||goingElsewhere)return;
   const i=+d.i,vals=e.target.value.split(/[,\s;]+/).filter(Boolean);
@@ -901,7 +913,7 @@ async function loadSeals(desks,scan){   // scan=true: 공용씰(99E·99W) 사용
   if(com.length){const p=dpost({action:'seals',term:COMMON_TERM,desks:com,head:HEAD,scanUsed:!!scan}).then(j=>applySeals(j.desks,com));jobs.push(own.length?p:p.catch(()=>{}))}
   await Promise.all(jobs);
 }
-const loadCommonUsed=()=>loadSeals(COMMON,true).then(()=>draw()).catch(()=>{});
+const loadCommonUsed=()=>loadSeals(COMMON,true).then(()=>redrawKeep()).catch(()=>{});
 const applyList=(list,specs)=>(list||[]).forEach((m,i)=>specs[i]&&applySeals(m,specs[i].desks));
 const sealT={};
 function applySeals(m,desks){for(const dk of desks){const o=(m||{})[dk]||{stock:[],used:[]},prev=sealDB[dk];
@@ -1729,7 +1741,7 @@ $('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('바코
     const sc=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     const vals=decodeAll(c).filter(v=>!/^\d+$/.test(v)||isBag(v));   // 숫자만인데 10자리가 아니면 바코드 일부만 읽힌 것
     if(photoCb){const cb=photoCb;photoCb=null;vals.sort((p,q)=>isBag(q)-isBag(p));if(!vals.length){msg('바코드를 읽지 못했습니다. 다시 찍거나 직접 입력하세요.');return}cb(vals[0]);msg('인식: '+vals[0]);return}
-    if(!vals.length){msg('바코드를 읽지 못했습니다(초점이 안 맞았을 수 있음). 화면에서 바코드를 눌러 초점을 맞춘 뒤 다시 찍거나, 아래 칸에 직접 입력하세요.');const e=seal(photoI);e&&e.focus();return}
+    if(!vals.length){msg('바코드를 읽지 못했습니다(초점이 안 맞았을 수 있음). 화면에서 바코드를 눌러 초점을 맞춘 뒤 다시 찍거나, 아래 칸에 직접 입력하세요.');sealFocus(photoI);return}
     navigator.vibrate&&navigator.vibrate(100);
     const bags=bagOn()?vals.filter(isBag):[];let added=0,dup=[],bad=vals.filter(v=>!isBag(v)&&!normSeal(v));for(const v of vals.filter(normSeal)){const before=sealsOf(rows[photoI]).length;setSeal(photoI,v,true);if(sealsOf(rows[photoI]).length>before)added++;else dup.push(`${v}: ${sealWhy.replace(/^입력 불가: [^—]*— /,'')}`)}
     let bagged=0;if(bags.length){const ss=vals.filter(normSeal),open_=noBag(rows[photoI]),to=ss.length===1?normSeal(ss[0]):(!ss.length&&open_.length===1?open_[0]:'');
@@ -1737,7 +1749,7 @@ $('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('바코
       else dup.push('수하물 바코드는 짝을 알 수 없어 넣지 않음 — 씰 옆 🧳+로 하나씩 스캔하세요')}
     if(added||bagged)autoSave(photoI,'씰 추가');
     msg(`사진에서 ${vals.length}개 인식: 씰 ${added}개, 수하물 바코드 ${bagged}개 추가`.replace(/, 수하물 바코드 0개/,bagOn()?'$&':'')+(bad.length?`, 입력 불가 ${bad.join(', ')} (${SEAL_HELP})`:'')+(dup.length?`, ${dup.length}개 제외(${dup.join(' / ')})`:''));
-  }catch(err){msg('바코드를 읽지 못했습니다. 다시 찍거나 아래 칸에 직접 입력하세요.');const e=seal(photoI);e&&e.focus()}
+  }catch(err){msg('바코드를 읽지 못했습니다. 다시 찍거나 아래 칸에 직접 입력하세요.');sealFocus(photoI)}
 };
 let scanBad=[];
 function stopScan(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camwrap').style.display='none'}
