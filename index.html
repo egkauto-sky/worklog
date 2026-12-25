@@ -51,7 +51,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1225-1030</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1225-1130</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1061,10 +1061,49 @@ function deskSet(spec){
 const rosterWait={},RCACHE='worklog.roster';
 const rcKey=date=>[$('worker').value.trim(),$('term').value,date].join('|');
 const rcRead=()=>{try{return JSON.parse(localStorage.getItem(RCACHE))||{}}catch(e){return {}}};
-function rcSave(date,list){try{const name=$('worker').value.trim();if(!name)return;const T=TERM_CODE[$('term').value],L=list.filter(r=>r.name===name),r=L.find(x=>x.term===T)||L[0];const o=rcRead();delete o[rcKey(date)];o[rcKey(date)]=r?r.shift:'';for(const k of Object.keys(o).slice(0,-10))delete o[k];localStorage.setItem(RCACHE,JSON.stringify(o))}catch(e){}}
+function rcSave(date,list){try{const name=$('worker').value.trim();if(!name)return;const T=TERM_CODE[$('term').value],L=list.filter(r=>r.name===name),r=L.find(x=>x.term===T)||L[0];const o=rcRead();delete o[rcKey(date)];o[rcKey(date)]=r?r.shift:'';if(r)mcDay(name,date,r.shift);for(const k of Object.keys(o).slice(0,-10))delete o[k];localStorage.setItem(RCACHE,JSON.stringify(o))}catch(e){}}
 const RFULL='worklog.rosterfull';   // 근무자현황 전체(최근 4일치) 보관: X-Ray에서 넘어온 편을 기다리지 않고 추가
 const rfRead=()=>{try{return JSON.parse(localStorage.getItem(RFULL))||{}}catch(e){return {}}};
 function rfSave(date,list){try{const o=rfRead();delete o[date];o[date]=list;for(const k of Object.keys(o).slice(0,-4))delete o[k];localStorage.setItem(RFULL,JSON.stringify(o))}catch(e){}}
+// 본인의 한 달 근무편성(주/야/비) 보관: 처음 여는 날짜도 서버를 기다리지 않게. 근태 화면을 열거나 근태를 바꾸면 갱신
+const MCACHE='worklog.month',monthWait={};
+const mcRead=()=>{try{return JSON.parse(localStorage.getItem(MCACHE))||{}}catch(e){return {}}};
+const mcKey=(name,ym)=>name+'|'+ym;
+function mcSave(name,ym,days){
+  try{const o=mcRead(),k=mcKey(name,ym);delete o[k];o[k]={at:Date.now(),days};for(const x of Object.keys(o).slice(0,-4))delete o[x];localStorage.setItem(MCACHE,JSON.stringify(o));
+    // 월간 편성과 어긋나는 예전 일자별 보관분은 버림
+    const c=rcRead(),f=rfRead();let cc=0,ff=0;
+    for(const x of Object.keys(c)){const p=x.split('|'),v=days[p[2]];if(p[0]===name&&v&&c[x]!==v){delete c[x];cc++}}
+    for(const d of Object.keys(f)){const v=days[d],L=f[d].filter(r=>r.name===name);if(v&&!L.some(r=>r.shift===v)){delete f[d];ff++}}
+    if(cc)localStorage.setItem(RCACHE,JSON.stringify(c));if(ff)localStorage.setItem(RFULL,JSON.stringify(f))}catch(e){}}
+function mcDay(name,d,v){try{const o=mcRead(),m=o[mcKey(name,d.slice(0,7).replace('-',''))];if(!m||!v||m.days[d]===v)return;m.days[d]=v;localStorage.setItem(MCACHE,JSON.stringify(o))}catch(e){}}   // 일자별 최신 조회에서 바뀐 근무를 월간 보관분에도 반영
+// 이 기기에 보관된 본인 근무: '주'·'야'·'비', 확인했지만 없으면 '', 모르면 undefined
+function keptShift(d){
+  const v=rcRead()[rcKey(d)];if(v)return v;
+  const m=mcRead()[mcKey($('worker').value.trim(),d.slice(0,7).replace('-',''))];
+  return (m&&m.days[d])||v}
+function monthFetch(y,m){   // 서버에서 한 달치를 받아 보관
+  const name=$('worker').value.trim(),ym=y+pad(m),k=mcKey(name,ym);
+  return monthWait[k]||(monthWait[k]=dpost({action:'roster_get',month:ym}).then(j=>{
+    const H=j.head,di=H.indexOf('일자'),ni=H.indexOf('근무자'),si=H.indexOf('근무(주야비)'),days={};
+    j.rows.forEach(r=>{if(r[ni]===name)days[r[di]]=r[si]});
+    if(Object.keys(days).length)mcSave(name,ym,days);
+    return days}).finally(()=>{delete monthWait[k]}))}
+// 오래된(12시간) 월간 편성을 뒤에서 갱신. 25일부터는 다음 달도
+async function monthKeep(){
+  const name=$('worker').value.trim();if(!name||!$('gurl').value.trim()||!$('gtok').value.trim())return;
+  const n=new Date(),L=[[n.getFullYear(),n.getMonth()+1]];if(n.getDate()>=25){const x=new Date(n.getFullYear(),n.getMonth()+1,1);L.push([x.getFullYear(),x.getMonth()+1])}
+  for(const [y,m] of L){const c=mcRead()[mcKey(name,y+pad(m))];if(!c||Date.now()-c.at>12*3600000)await window.bgRun(()=>monthFetch(y,m)).catch(()=>{})}}
+setTimeout(monthKeep,8000);
+// 근태(결근 신청·취소, 배정 부착대)를 바꾼 날짜: 보관분을 버리고 최신으로 다시 받아 보관
+function rosterTouched(dates){
+  rosterDB={};
+  try{const f=rfRead();dates.forEach(d=>{delete f[d];delete rosterWait[d]});localStorage.setItem(RFULL,JSON.stringify(f))}catch(e){}
+  window.bgRun(async()=>{
+    for(const ym of [...new Set(dates.map(d=>d.slice(0,7)))])await monthFetch(+ym.slice(0,4),+ym.slice(5,7)).then(days=>{if(attSchedFor===attName())attSched[ym.replace('-','')]=days}).catch(()=>{});
+    const cur=$('date').value;
+    for(const d of [...new Set([cur,...dates])].filter(d=>dates.includes(d)).slice(0,4))await loadRoster(d).catch(()=>{});
+    sumUpdate()}).catch(()=>{})}
 async function loadRoster(date){
   if(rosterDB[date])return rosterDB[date];
   const j=await (rosterWait[date]||(rosterWait[date]=dpost({action:'roster',date}).finally(()=>{delete rosterWait[date]})));
@@ -1478,12 +1517,18 @@ async function attLoad(y,force){
   j.rows.forEach(r=>{const [d,c,k,i,u,w]=r;if(c==='시간')o.time[d]={in:i,out:u};else if(c==='결근')o.leave[d]={kind:k,why:w};else if(c==='설정'&&k==='연차총수'&&w!=='')o.total=+w;else if(c==='부착대')o.desk[d]=w});
   return attDB[y]=o;
 }
-async function attSchedLoad(y,m){
-  const key=y+pad(m);if(attSched[key]!==undefined)return;
-  try{
-    const j=await dpost({action:'roster_get',month:key}),H=j.head,di=H.indexOf('일자'),ni=H.indexOf('근무자'),si=H.indexOf('근무(주야비)'),mp={};
-    j.rows.forEach(r=>{if(r[ni]===attName())mp[r[di]]=r[si]});attSched[key]=mp;
-  }catch(e){attSched[key]=null}
+let attSchedFor='';
+async function attSchedLoad(y,m,renew){   // 보관분이 있으면 바로 쓰고, renew면 뒤에서 최신으로 갱신
+  const key=y+pad(m),me=attName();if(attSchedFor!==me){attSched={};attSchedFor=me}
+  const c=mcRead()[mcKey(me,key)];
+  if(c&&!attSched[key])attSched[key]=c.days;
+  const put=days=>{if(attSchedFor===me)attSched[key]=days};
+  if(attSched[key]){
+    if(renew||!c)window.bgRun(()=>monthFetch(y,m)).then(days=>{
+      const was=JSON.stringify(attSched[key]);put(days);const a=document.activeElement;
+      if(JSON.stringify(days)!==was&&attSchedFor===me&&attY===y&&attM===m&&!$('win-att').hidden&&!(a&&/INPUT|SELECT/.test(a.tagName)&&$('attbody').contains(a)))renderAtt()}).catch(()=>{});
+    return}
+  try{put(await monthFetch(y,m))}catch(e){put(null)}
 }
 function attUsed(o){let u=0;for(const d in o.leave){const k=o.leave[d].kind;u+=k==='연차'?1:k==='반차'?0.5:0}return u}
 async function openAtt(){
@@ -1491,7 +1536,7 @@ async function openAtt(){
   if(!attY){const n=new Date();attY=n.getFullYear();attM=n.getMonth()+1;attSel=attY+'-'+pad(attM)+'-'+pad(n.getDate())}
   if(!attName()){box.innerHTML='<div style="color:#b00;font-weight:bold">⚙️설정의 근무자를 먼저 입력(또는 👤 명단에서 선택)하세요</div>';return}
   box.textContent='불러오는 중...';
-  try{await Promise.all([attLoad(attY,true),attSchedLoad(attY,attM)]);renderAtt()}
+  try{await Promise.all([attLoad(attY,true),attSchedLoad(attY,attM,true)]);renderAtt()}
   catch(e){box.innerHTML='<div style="color:#b00;font-weight:bold">근태 조회 실패: '+esc(e.message)+' (새 Code.gs 배포 필요)</div>'}
 }
 function renderAtt(){
@@ -1560,7 +1605,7 @@ async function attDeskAuto(){
   catch(e){el.textContent='근무현황을 읽지 못했습니다(직접 입력 가능)'}
 }
 async function attWrite(rows,okMsg){
-  try{await dpost({action:'att_put',name:attName(),rows});const ys=[...new Set(rows.map(r=>+r[0].slice(0,4)))];for(const y of ys)await attLoad(y,true);renderAtt();msg(okMsg);rosterDB={};if(autoCfg.on)setTimeout(()=>{autoRun('dirty',true,{}).then(r=>autoNote(r,'근태 변경 재배정')).catch(()=>{})},800)}
+  try{await dpost({action:'att_put',name:attName(),rows});const ys=[...new Set(rows.map(r=>+r[0].slice(0,4)))];for(const y of ys)await attLoad(y,true);renderAtt();msg(okMsg);rosterDB={};{const ds=rows.filter(r=>r[1]==='결근').map(r=>r[0]);if(ds.length)rosterTouched(ds)}if(autoCfg.on)setTimeout(()=>{autoRun('dirty',true,{}).then(r=>autoNote(r,'근태 변경 재배정')).catch(()=>{})},800)}
   catch(e){msg('근태 저장 실패: '+e.message)}
 }
 document.addEventListener('click',async e=>{
@@ -1569,7 +1614,7 @@ document.addEventListener('click',async e=>{
   if(c){attSel=c.dataset.ad;renderAtt();return}
   const id=(T.closest('button')||{}).id;if(!id)return;
   const o=attDB[attY];
-  if(id==='attprev'||id==='attnext'){attM+=id==='attnext'?1:-1;if(attM<1){attM=12;attY--}if(attM>12){attM=1;attY++}attSel=attY+'-'+pad(attM)+'-01';$('attbody').textContent='불러오는 중...';try{await Promise.all([attLoad(attY),attSchedLoad(attY,attM)]);renderAtt()}catch(err){$('attbody').textContent='조회 실패: '+err.message}return}
+  if(id==='attprev'||id==='attnext'){attM+=id==='attnext'?1:-1;if(attM<1){attM=12;attY--}if(attM>12){attM=1;attY++}attSel=attY+'-'+pad(attM)+'-01';$('attbody').textContent='불러오는 중...';try{await Promise.all([attLoad(attY),attSchedLoad(attY,attM,true)]);renderAtt()}catch(err){$('attbody').textContent='조회 실패: '+err.message}return}
   if(!o)return;
   if(id==='attin'||id==='attout'){
     const n=new Date(),ds=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()),hm=pad(n.getHours())+':'+pad(n.getMinutes());
@@ -1584,7 +1629,7 @@ document.addEventListener('click',async e=>{
   if(id==='atdsave'){const v=normDeskSpec($('atdk').value);if(!v.length){msg('부착대 형식: 7A, 7B (숫자+문자)');return}
     try{const j=await dpost({action:'roster_desk',date:attSel,name:attName(),desk:fmtDeskSpec(v)});if(!j.ok||!(j.ver>=4)){msg('저장 실패: '+(j.error||'새 Code.gs 배포 필요'));return}
       try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'부착대'}]})}catch(e){}   // 예전 지정값이 있으면 지워 근태현황 값이 적용되게
-      rosterDB={};await attLoad(attY,true);renderAtt();deskAssign(false).catch(()=>{});msg(attSel+' 근태현황 배정 부착대 '+v.join(', ')+' 저장 ('+j.changed+'줄)')}
+      rosterTouched([attSel]);await attLoad(attY,true);renderAtt();deskAssign(false).catch(()=>{});msg(attSel+' 근태현황 배정 부착대 '+v.join(', ')+' 저장 ('+j.changed+'줄)')}
     catch(err){msg('근태현황 저장 실패: '+err.message+' (새 Code.gs 배포 필요)')}return}
   if(id==='atdreset'){try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'부착대'}]});await attLoad(attY,true);renderAtt();msg(attSel+' 지정값 삭제 → 근무현황 배정 사용')}catch(err){msg('삭제 실패: '+err.message)}return}
   if(id==='attreq'){
@@ -1596,7 +1641,7 @@ document.addEventListener('click',async e=>{
     await attWrite(ds.map(d=>[d,'결근',k,'','',w]),`${k} ${ds.length}일 신청 완료`);return}
   if(id==='attcancel'){
     if(!confirm(attSel+' 결근 신청을 취소할까요?'))return;
-    try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'결근'}]});await attLoad(attY,true);renderAtt();msg('신청 취소: '+attSel);rosterDB={};if(autoCfg.on)setTimeout(()=>{autoRun('full',true,{}).then(r=>autoNote(r,'근태 취소 재배정')).catch(()=>{})},800)}catch(err){msg('취소 실패: '+err.message)}return}
+    try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'결근'}]});await attLoad(attY,true);renderAtt();msg('신청 취소: '+attSel);rosterTouched([attSel]);if(autoCfg.on)setTimeout(()=>{autoRun('full',true,{}).then(r=>autoNote(r,'근태 취소 재배정')).catch(()=>{})},800)}catch(err){msg('취소 실패: '+err.message)}return}
   if(id==='attset'){
     const v=prompt('올해('+attY+') 총 연차 일수',attNum(o.total));if(v===null)return;
     if(!/^\d+(\.5)?$/.test(v.trim())){msg('숫자(예: 15, 16.5)로 입력하세요');return}
@@ -1787,7 +1832,7 @@ function pickShift(look,curShift){
   return {date:early&&curShift==='night'?yest:today,shift:curShift,note:r==='비'?'근무자현황: 오늘은 비번입니다 (주간/야간은 그대로)':'근무자현황에서 오늘 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)'};
 }
 // 폰에 보관한 근무자현황으로 바로 정함(서버를 기다리지 않음)
-function quickShift(curShift){if(!$('worker').value.trim())return null;const o=rcRead();return pickShift(d=>o[rcKey(d)],curShift)}
+function quickShift(curShift){if(!$('worker').value.trim())return null;return pickShift(keptShift,curShift)}
 // 서버의 최신 근무자현황으로 정함. 확인이 안 되면 failed
 async function freshShift(curShift){
   const n=new Date(),early=n.getHours()<9,prev=new Date(n);prev.setDate(n.getDate()-1);
@@ -1812,9 +1857,7 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
   se.addEventListener('change',()=>{shiftTouched=true});   // 사용자가 주간/야간을 직접 고르면 그 선택을 우선
   const shiftIn=list=>{const n=$('worker').value.trim(),T=TERM_CODE[$('term').value],L=list.filter(r=>r.name===n),r=L.find(x=>x.term===T)||L[0];return r?r.shift:''};
   const setShift=v=>{if(!shiftTouched&&(v==='주'||v==='야'))se.value=v==='주'?'day':'night'};
-  async function monthShift(d){
-    const y=+d.slice(0,4),m=+d.slice(5,7);delete attSched[y+pad(m)];
-    await attSchedLoad(y,m);const mp=attSched[y+pad(m)];return mp?(mp[d]||''):undefined}
+  const monthShift=async d=>(await monthFetch(+d.slice(0,4),+d.slice(5,7)))[d]||'';
   de.addEventListener('change',()=>{
     const d=de.value;
     if(d!==good&&(rows.some(r=>r.dirty)||sending.size)){   // 저장 전인 편은 줄에 날짜가 없어 새 날짜로 저장될 수 있음 → 날짜를 바꾸지 않음
@@ -1838,6 +1881,7 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
         else{const n=++run;window.dateBusy=true;bootLock(true);go(n,d);return}   // 보관분이 새 값으로 바뀌었으므로 다시 처리
       }
     }
+    if(!mcRead()[mcKey($('worker').value.trim(),d.slice(0,7).replace('-',''))])window.bgRun(()=>monthShift(d)).catch(()=>{});   // 이 달을 처음 열면 한 달치를 보관
     if(viewMode()==='worker')return;
     const a=await asgP(),cur=deskList();
     if(same()&&a.length&&!a.some(x=>cur.includes(x)))msg($('msg').textContent+' · 이 날 배정 부착대는 '+a.join(', ')+'입니다(현재 선택: '+cur.join(', ')+')');
@@ -1851,7 +1895,7 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
       const name=$('worker').value.trim();
       if(!name||!$('term').value||!$('gurl').value.trim()||!$('gtok').value.trim()){sumUpdate();msg('⚙️설정(터미널·근무자·드라이브 연동)을 입력하면 근무일자에 맞는 근무를 자동으로 찾습니다');return}
       rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save();   // 다른 날짜의 편은 화면에서 비움(드라이브 기록은 그대로)
-      const kept=rfRead()[d],q=kept?shiftIn(kept):rcRead()[rcKey(d)];
+      const kept=rfRead()[d],q=(kept&&shiftIn(kept))||keptShift(d);
       const noteOf=(v,src,err)=>v==='주'||v==='야'?'':v==='비'?src+': '+d+'은(는) 비번입니다 (주간/야간은 그대로)':err?d+' 근무자현황 조회 실패 — 주간/야간을 확인하세요':d+' 근무자현황에서 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)';
       const roster=ms=>Promise.race([window.bgRun(()=>loadRoster(d)),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),ms))]);
       if(q){setShift(q);offNote(noteOf(q,'근무자현황',''))}
@@ -1886,22 +1930,31 @@ if(!/^#add=/.test(location.hash)){
       window.booting=true;rows=[];
       if(preview)bootLock(true);   // 화면은 그대로 두고 흐리게
       else{$('body').innerHTML='';window.busyUp()}}
+    let opened=false;
     setTimeout(async()=>{ try{
       if(dirty){const p=await freshShift(cur);apply(p);offNote(p.note);save();msg('드라이브에 저장 안 된 편이 있어 화면을 초기화하지 않았습니다. 다시 저장해 주세요.');return}
       for(const k in pend)delete pend[k];
-      const fresh=preview?window.bgRun(()=>freshShift(cur)):freshShift(cur);
+      const fresh=q?window.bgRun(()=>freshShift(cur)):freshShift(cur);
       let used=q;if(!used)used=await fresh;
       apply(used);offNote(used.note);
       const load=()=>preview?window.bgRun(()=>$('load').onclick()):$('load').onclick();
       await load();
-      const p=await fresh;if(!window.dateTouched)offNote(p.note);
-      if(!window.dateTouched&&!p.failed&&(p.date!==used.date||p.shift!==used.shift)){   // 근무가 바뀌었으면 다시 조회
-        apply(p);rows=[];window.booting=true;bootLock(false);$('body').innerHTML='';await $('load').onclick()}
-      window.booting=false;
-      let kept=false;if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;save();kept=true}
-      draw();
-      if(kept)msg('최신 자료를 받지 못해 이전 자료를 표시합니다 — 🔍 조회로 다시 확인하세요');else if(p.note)msg(p.note);
-      }finally{if(!dirty){window.booting=false;bootLock(false);if(!preview)window.busyDown()}}
+      const settle=()=>{window.booting=false;
+        let kept=false;if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;save();kept=true}
+        draw();
+        if(kept)msg('최신 자료를 받지 못해 이전 자료를 표시합니다 — 🔍 조회로 다시 확인하세요');else if(used.note)msg(used.note)};
+      settle();
+      if(!q)return;
+      // 보관된 근무로 연 경우: 입력 잠금을 바로 풀고, 최신 근무자현황 확인은 뒤에서
+      bootLock(false);if(!preview)window.busyDown();opened=true;
+      const c0=viewCtx(),p=await fresh;
+      if(window.dateTouched||viewCtx()!==c0)return;   // 그 사이 사용자가 근무일자·근무를 바꿈
+      offNote(p.note);
+      if(p.failed||(p.date===used.date&&p.shift===used.shift))return;
+      if(rows.some(r=>r.sel||r.dirty)||sending.size){offNote('최신 근무자현황에서 근무가 '+p.date+' '+(p.shift==='day'?'주간':'야간')+'으로 바뀌었습니다 — 입력을 마친 뒤 바꿔서 다시 조회하세요');return}
+      window.dateBusy=true;bootLock(true);
+      try{apply(p);rows=[];draw();await load()}finally{if(!window.dateTouched){window.dateBusy=false;bootLock(false)}}
+      }finally{if(!dirty&&!opened){window.booting=false;bootLock(false);if(!preview)window.busyDown()}}
     },0);
   }
 }
