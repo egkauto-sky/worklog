@@ -59,7 +59,7 @@ body.pc #body tr.on{background:#fff7d6}body.pc #body tr.work td{background:#ffe1
 body.locked>*:not(#gate){display:none!important}
 body:not(.locked) #gate{display:none}
 #gate{max-width:360px;margin:12vh auto;padding:20px;border:1px solid #bbb;border-radius:10px;background:#fff}#gate input{display:block;width:100%;box-sizing:border-box;margin:4px 0 12px}
-body.pc #refresh{display:block!important}
+body.pc #refresh{display:block!important}body.pc .notpc{display:none}
 body.pc #board .bs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
 body.pc #board button{width:auto;margin:0;font-size:13px;text-align:left;cursor:pointer}
 body.pc #board .bs button{padding:8px 14px;font-weight:bold;font-size:14px;background:#fff}
@@ -68,6 +68,15 @@ body.pc #board .bt{padding:6px 8px;background:#fff;border:1px solid #bbb;border-
 body.pc #board .bt b{font-size:15px}
 body.pc #board .bt.late{background:#fecaca;border-left-color:#dc2626}body.pc #board .bt.work{background:#ffe14d;border-left-color:#e0a800}body.pc #board .bt.miss{background:#ffedd5;border-left-color:#f97316}body.pc #board .bt.wait{border-left-color:#2563eb}body.pc #board .bt.done{border-left-color:#16a34a}body.pc #board .bt.none{color:#6b7280;background:#f8fafc}
 body.pc #attadm table{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:13px}body.pc #attadm th,body.pc #attadm td{border:1px solid #bbb;padding:5px 7px;text-align:left}body.pc #attadm th{background:#eee}body.pc #attadm button{width:auto;margin:0 2px;padding:5px 12px}body.pc #attadm input{width:auto}body.pc #win-att .wbox{max-width:980px}
+body.pc #win-seal .wbox,body.pc #win-auto .wbox{max-width:1180px}
+body.pc #win-seal .wbody{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+body.pc .sov{max-height:62vh;overflow:auto}body.pc .sov table,body.pc #autowk table{border-collapse:collapse;width:100%;font-size:13px}
+body.pc .sov th,body.pc .sov td,body.pc #autowk th,body.pc #autowk td{border:1px solid #ccc;padding:3px 6px;text-align:center}body.pc .sov th{position:sticky;top:0;background:#eee}
+body.pc #sealover button,body.pc #sealover input,body.pc #autowk button{width:auto;margin:0;padding:3px 8px;font-size:13px}
+body.pc .sov tr.low td{background:#fecaca}body.pc .sov tr.non td{color:#9ca3af}body.pc .sov tr.cur td,body.pc #autowk tr.cur td{box-shadow:inset 0 0 0 9px #dbeafe55;font-weight:bold}
+body.pc #autogrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}body.pc #autotbl{max-height:58vh;overflow:auto}body.pc #autotbl select{width:auto}
+body.pc #autopre,body.pc #autook,body.pc #autoload{width:auto;margin:0;padding:8px 14px}body.pc #sealdet .mobonly{display:none!important}
+body.pc .caf{display:flex;gap:6px;margin-bottom:6px}body.pc .caf .on{background:#2563eb;color:#fff!important}
 body.pc #board .on{outline:3px solid #2563eb}
 body.pc #board .nx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 관리자 콘솔 여부: 근무자 화면과 임시저장도 따로 둠 */window.CONSOLE=new URLSearchParams(location.search).has('console');window.conLocked=false;if(window.CONSOLE){try{window.conLocked=!sessionStorage.getItem('worklog.adm')}catch(e){window.conLocked=true}window.rawFetch=window.fetch.bind(window);window.fetch=(u,o)=>window.conLocked?new Promise(()=>{}):window.rawFetch(u,o);if(window.conLocked)document.body.classList.add('locked')}if(window.CONSOLE){document.body.classList.add('pc');document.title='근무일지 관리자 콘솔'}</script><script>/* 작업 중 표시(하나로 통일): 통신이 0.3초 넘게 걸릴 때 중앙에 회전 아이콘. 씰관리·부착대·근태 창에서는 표시 안 함 */
@@ -85,7 +94,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2100</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2200</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -139,7 +148,7 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&argument
 <p id="iosnote" hidden style="font-size:12px;color:#555;margin:4px 0">아이폰: 사파리 하단의 공유 버튼 → "홈 화면에 추가"를 누르세요.</p>
 <button id="share" type="button" style="background:#7c3aed;color:#fff">🔗 설치 링크 만들기·보내기</button>
 <p style="font-size:12px;color:#555;margin:4px 0">터미널·드라이브 연동 설정이 담긴 링크를 만듭니다. 받는 사람은 <b>사파리/크롬으로 열어</b> 설정이 들어왔는지 확인한 뒤 설치하면 됩니다. 근무자·팀은 개인별이라 링크에 들어가지 않습니다. 링크에 드라이브 비밀번호가 들어 있으니 근무자에게만 보내세요.</p></details>
-<p style="font-size:12px;color:#555">① ⚙️설정(터미널·팀·근무자) → ② 📍부착대 선택 → ③ 근무일자·근무조 확인 후 조회 → ④ 작업한 편을 체크하고 씰번호·시작·종료 입력 → ⑤ 🖨️출력 또는 💾저장(드라이브)</p>
+<p class="notpc" style="font-size:12px;color:#555">① ⚙️설정(터미널·팀·근무자) → ② 📍부착대 선택 → ③ 근무일자·근무조 확인 후 조회 → ④ 작업한 편을 체크하고 씰번호·시작·종료 입력 → ⑤ 🖨️출력 또는 💾저장(드라이브)</p>
 <div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-seal" hidden><div class="wbox"><div class="wbar"><b>🏷️ 씰관리</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
@@ -224,7 +233,14 @@ const lateOf=r=>!r.start&&!r.end&&!!r.bagLast;   // 수하물 투입이 끝났�
 const stOf=r=>{if(r.end)return 'done';if(r.start)return 'work';if(r.bagLast)return 'wait';const t=r.est||r.sch;if(t&&toDate(t).getTime()>Date.now()-20*60000)return 'wait';return 'miss'};
 // ---- 관리자 콘솔: 터미널 전체 조회 ----
 let conDesk='',conSt='';   // 현황판에서 고른 부착대·상태만 표에 표시
-function conOk(r){return !window.CONSOLE||((!conDesk||r.desk===conDesk)&&(!conSt||(conSt==='late'?lateOf(r):stOf(r)===conSt)))}
+// 고른 팀: 그 근무에 팀원이 배정된 부착대의 편, 또는 팀원이 작업자로 기록된 편
+function teamCtx(){
+  const team=window.CONSOLE?$('team').value:'',all=rosterDB[$('date').value];if(!team||!all)return null;
+  const k=[$('term').value,$('shift').value,team].join('|');if(teamCtx.all===all&&teamCtx.k===k)return teamCtx.v;
+  const T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',L=all.filter(r=>r.term===T&&r.shift===sh&&r.name&&r.team===team),ds=new Set(L.flatMap(r=>[...deskSet(r.desk)]));
+  teamCtx.all=all;teamCtx.k=k;return teamCtx.v={n:L.length,names:new Set(L.map(r=>r.name)),desk:d=>ds.has(bareDesk(d))||ds.has(String(dnum(d)))}}
+const teamOk=r=>{const c=teamCtx();return !c||c.desk(r.desk)||c.names.has((r.worker||'').trim())};
+function conOk(r){return !window.CONSOLE||(teamOk(r)&&(!conDesk||r.desk===conDesk)&&(!conSt||(conSt==='late'?lateOf(r):stOf(r)===conSt)))}
 const conAll=()=>!!window.CONSOLE&&viewMode()==='all';
 const scopeDesks=()=>conAll()?(DESKS[$('term').value]||[]):deskList();
 const defWorker=()=>window.CONSOLE?'':$('worker').value.trim();   // 콘솔에서 고친 기록의 작업자에 관리자 이름이 들어가지 않게
@@ -293,8 +309,16 @@ function renderDesks(){
   if($('offlist')){const ko=(t&&DESKS[t]?DESKS[t]:Object.keys(off)).filter(x=>off[x]);$('offlist').textContent=ko.length?'결근(연차 등): '+ko.map(k=>k+' '+off[k]).join(' / '):''}
   $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}${off[x]?' off':''}" data-dk="${esc(x)}"${bz[x]||off[x]?` title="${bz[x]?'작업중: '+esc(bz[x]):''}${bz[x]&&off[x]?' / ':''}${off[x]?'결근: '+esc(off[x]):''}"`:''}${bz[x]&&!sel.has(x)&&!busyOwn(x)?' aria-disabled="true" style="opacity:.55;cursor:not-allowed"':''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
 }
-$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;let added=false;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)&&!window.CONSOLE){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v);added=true}if(conAll()){$('vmode').value='desk';try{localStorage.setItem(VMK,'desk')}catch(x){}}conDesk='';setDesks(a);if(added&&!window.CONSOLE&&$('autoq')&&$('autoq').checked){dqOnly=v;openWin('win-dq')}});
+$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;let added=false;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v);added=true}setDesks(a);if(added&&$('autoq')&&$('autoq').checked){dqOnly=v;openWin('win-dq')}});
 $('term').addEventListener('change',()=>{conDesk=conSt='';setDesks([])});
+if(window.CONSOLE){
+  const r1=document.querySelector('.r1'),t=$('term'),m=$('team'),fd=t.closest('details');
+  r1.prepend(t.closest('label'),m.closest('label'));m.options[0].textContent='전체';
+  ['.r1 #vmode','#worker'].forEach(q=>document.querySelector(q).closest('label').style.display='none');fd.style.display='none';
+  document.querySelector('[data-win="win-desk"]').style.display='none';
+  t.addEventListener('change',()=>{sealDesk='';sealFilter='';planDB.clear();autoPreview=null;autoWorkers=[];sumUpdate();$('load').onclick()});
+  m.addEventListener('change',()=>{conDesk='';sumUpdate();draw()});
+}
 if(window.CONSOLE)$('shift').addEventListener('change',()=>{conDesk=conSt='';$('load').onclick()});
 function window_(){
   const ds=$('date').value.replace(/-/g,''),y=+ds.slice(0,4),m=+ds.slice(4,6)-1,d=+ds.slice(6,8);
@@ -307,7 +331,7 @@ function sumUpdate(){
   const t=$('term').value,s=$('sumline');if(!s)return;
   const dk=deskList(),w=$('worker').value.trim(),date=$('date').value,T=TERM_CODE[t];
   const base=(t?t:'터미널 미선택')+' · '+($('team').value||'팀 미선택')+' · '+(w||'근무자 미입력')+' · 부착대 '+(dk.length?dk.join(', '):'미선택')+' · ';
-  if(conAll()){s.textContent=(t||'터미널 미선택')+' · 터미널 전체 부착대 '+scopeDesks().length+'개 · '+($('shift').value==='day'?'주간 09:00-20:00':'야간 16:00-익일09:00');return}
+  if(conAll()){s.textContent=(t||'터미널 미선택')+' · '+($('team').value||'전체 팀')+' · 터미널 전체 부착대 '+scopeDesks().length+'개 · '+($('shift').value==='day'?'주간 09:00-20:00':'야간 16:00-익일09:00');return}
   const sh=$('shift').value==='day'?'주':'야';
   let off='';
   try{
@@ -341,13 +365,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 try{$('autoq').checked=localStorage.getItem('worklog.autoq')!=='0'}catch(e){}$('autoq').addEventListener('change',()=>{try{localStorage.setItem('worklog.autoq',$('autoq').checked?'1':'0')}catch(e){}});
 $('deskclr').onclick=()=>setDesks([]);
 $('busyref').onclick=()=>{refreshBusy();$('busylist').textContent='불러오는 중...'};
-const VMK=window.CONSOLE?'worklog.vmode.console':'worklog.vmode';if(window.CONSOLE)$('vmode').insertAdjacentHTML('afterbegin','<option value="all">터미널 전체</option>');
-document.getElementById('vmode').value=localStorage.getItem(VMK)||(window.CONSOLE?'all':'desk');document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem(VMK,document.getElementById('vmode').value)}catch(e){}conDesk=conSt='';sumUpdate();draw();if(window.CONSOLE&&viewMode()==='desk'&&!deskList().length){openWin('win-desk');return}const lb=document.getElementById('load');if(lb&&(rows.length||window.CONSOLE))lb.click()});
+if(window.CONSOLE){$('vmode').insertAdjacentHTML('afterbegin','<option value="all">터미널 전체</option>');$('vmode').value='all'}   // 콘솔은 항상 터미널 전체
+else $('vmode').value=localStorage.getItem('worklog.vmode')||'desk';document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem('worklog.vmode',document.getElementById('vmode').value)}catch(e){}draw();const lb=document.getElementById('load');if(lb&&rows.length)lb.click()});
 ['term','team','worker','shift'].forEach(id=>{$(id).addEventListener('input',sumUpdate);$(id).addEventListener('change',sumUpdate)});
-// 콘솔: 부착대를 하나도 고르지 않은 상태면 터미널 전체로 되돌려 조회
-function conScopeFix(){if(window.CONSOLE&&viewMode()==='desk'&&!deskList().length){$('vmode').value='all';try{localStorage.setItem(VMK,'all')}catch(e){}conDesk=conSt='';sumUpdate()}}
-if(window.CONSOLE)$('win-desk').addEventListener('click',e=>{if(e.target.closest('[data-close]')&&viewMode()!=='worker')setTimeout(()=>$('load').onclick(),0)});   // 고르고 닫으면 바로 조회
-$('load').onclick=async()=>{conScopeFix();try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}finally{setTimeout(()=>{window.busyReset&&window.busyReset();window.busyQuiet&&window.busyQuiet(5000)},0)}};
+$('load').onclick=async()=>{try{await doLoad()}catch(e){if(/^터미널/.test(e.message)){if(window.CONSOLE)$('term').focus();else openWin('win-set')}else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}finally{setTimeout(()=>{window.busyReset&&window.busyReset();window.busyQuiet&&window.busyQuiet(5000)},0)}};
 // ---- PC: 자료 폴더를 연결해 두면 파일이 바뀔 때마다 최신 내용을 다시 읽음 ----
 // 시각 순, 같은 시각이면 편명·부착대 번호 순(16A → 16B)
 const rowCmp=(x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch)||String(x.flight).localeCompare(String(y.flight))||String(x.desk).localeCompare(String(y.desk),undefined,{numeric:true});
@@ -417,7 +438,7 @@ async function snapPush(rows){   // 바뀐 편만 드라이브 스냅샷에 저�
 }
 async function collect(desksArg){
   const term=$('term').value,desks=desksArg||scopeDesks();
-  if(window.CONSOLE?!term||!$('date').value:!term||!$('team').value||!$('worker').value.trim()||!$('date').value)throw new Error('터미널, 팀, 근무자, 근무일자를 입력하세요.');
+  if(window.CONSOLE?!term||!$('date').value:!term||!$('team').value||!$('worker').value.trim()||!$('date').value)throw new Error(window.CONSOLE?'터미널과 근무일자를 선택하세요.':'터미널, 팀, 근무자, 근무일자를 입력하세요.');
   if(!desks.length)throw new Error('부착대를 선택하세요.');
   let rs;try{rs=await readSources()}catch(e){rs={srcs:[],label:'',apiErr:e}}   // 읽기 실패(예: 지난 날짜 API 제한)라도 드라이브 저장본이 있으면 그걸로 이어감
   const [a,b]=window_(),found=new Map(),dg={total:0,inwin:0,car:0,term:0,cars:new Set()};
@@ -460,8 +481,14 @@ async function driveRows(desksArg){
   if(!j.ok&&/저장할 내용이 없거나|예전 판/.test(j.error||''))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요');
   if(!j.ok)throw new Error(j.error||'오류');
   if(!j.rows||!(j.ver>=2))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요(예전 버전에서는 작업시작·작업종료 값이 빈칸으로 보입니다)');
+  if(window.CONSOLE){const x=n=>HEAD.indexOf(n);j.rows.forEach(a=>{if(a[x('팀')])recTeam.set([a[x('근무일자')],a[x('부착대번호')],a[x('편명')],a[x('도착시간')]].join('|'),a[x('팀')])})}
   return j.rows;
 }
+const recTeam=new Map();   // 콘솔: 드라이브 기록에 적힌 팀
+function conTeamOf(r,c){   // 기록의 팀 → 작업자의 팀 → 부착대 배정자의 팀 → 화면에서 고른 팀
+  const old=recTeam.get([c.date,r.desk,r.flight,fmt(r.sch)].join('|'));if(old)return old;
+  const T=TERM_CODE[r.term]||TERM_CODE[$('term').value],L=(rosterDB[c.date]||[]).filter(x=>x.name&&x.team&&x.term===T&&x.shift===(c.shift==='day'?'주':'야')),w=(r.worker||'').trim();
+  const m=(w&&L.find(x=>x.name===w))||L.find(x=>{const d=deskSet(x.desk);return d.has(bareDesk(r.desk))||d.has(String(dnum(r.desk)))});return m?m.team:c.team||''}
 const viewCtx=()=>[$('date').value,$('shift').value,$('term').value].join('|');   // 조회 도중 근무일자·근무·터미널이 바뀌었는지 확인용
 async function doLoad(){
   msg('');const c0=viewCtx();
@@ -469,7 +496,7 @@ async function doLoad(){
   if(wm)await loadPlan().catch(()=>{});
   const drP=driveRows(allD||undefined);drP.catch(()=>{});   // 항공 자료 조회와 드라이브 기록 조회를 동시에
   let found=new Map(),dg={total:0,inwin:0,car:0,cars:new Set(),term:0},rs={label:'항공자료 없음'},cerr='';
-  try{({found,dg,rs}=await collect(allD||undefined))}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;if(!/오늘~내일|자료가 없습니다/.test(e.message))openWin('win-set')}
+  try{({found,dg,rs}=await collect(allD||undefined))}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;if(!/오늘~내일|자료가 없습니다/.test(e.message)&&!window.CONSOLE)openWin('win-set')}
   if(viewCtx()!==c0)return;   // 옛 근무일자 조회 결과로 화면·드라이브를 건드리지 않음
   let cancelled=0;const keep=new Map(rows.map(r=>[r.key,r])),fresh=[];
   for(const [key,d] of found){
@@ -871,11 +898,11 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('[data-addseal]'
 // 출력(근무일지/CSV)은 화면과 달리 캐로셀·부착대번호를 그대로 포함
 const HEAD=['근무일자','근무조','팀','터미널코드','편명','도착시간','변경시간','착륙시간','수하물투입시작','수하물투입종료','씰번호','캐로셀','부착대번호','작업시작','작업종료','작업자','메모','작성자','수하물바코드'];
 const wk=r=>r.worker||defWorker();
-const me_=()=>($('worker').value||'').trim();   // 작성자 = 이 기기에 지정된 본인(설정 근무자)
+const me_=()=>window.CONSOLE?'관리자':($('worker').value||'').trim();   // 작성자 = 이 기기에 지정된 본인(설정 근무자)
 // 저장 전인 편은 입력 당시의 근무일자·근무·팀(dctx)으로 저장 — 그 사이 화면의 날짜가 바뀌어도 원래 날짜로 기록됨
 const ctxNow=()=>({date:$('date').value,shift:$('shift').value,team:$('team').value});
 const line=r=>line0(r,r.dctx||ctxNow());
-const line0=(r,c)=>[c.date,c.shift==='day'?'주간':'야간',c.team,r.term,r.flight,fmt(r.sch),fmt(r.est),fmt(r.land),fmt(r.bagFirst),fmt(r.bagLast),r.seal,r.car,r.desk,r.start,r.end,wk(r),r.memo||'',me_(),bagText(r)];
+const line0=(r,c)=>[c.date,c.shift==='day'?'주간':'야간',window.CONSOLE?conTeamOf(r,c):c.team,r.term,r.flight,fmt(r.sch),fmt(r.est),fmt(r.land),fmt(r.bagFirst),fmt(r.bagLast),r.seal,r.car,r.desk,r.start,r.end,wk(r),r.memo||'',me_(),bagText(r)];
 // 시각 입력: 1844 · 844 · 18:44 · 18.44 → 18:44
 function normHM(v){v=String(v||'').trim();if(!v)return '';const m=/^([0-9]{1,2})[:.]?([0-9]{2})$/.exec(v);if(!m)return null;const h=+m[1],n=+m[2];if(h>23||n>59)return null;return String(h).padStart(2,'0')+':'+m[2]}
 function picked(){
@@ -891,7 +918,7 @@ function picked(){
 }
 const shiftName=()=>$('shift').value==='day'?'주간(09:00-20:00)':'야간(16:00-익일09:00)';
 $('make').onclick=()=>{const p=picked();if(!p)return;
-  $('report').innerHTML=`<h2 style="text-align:center">인천공항세관전자택 근무일지</h2><p>근무일자: ${esc($('date').value)} ${shiftName()} / 팀: ${esc($('team').value)} / 터미널: ${esc($('term').value)} / 부착대: ${esc($('desk').value)} / 근무자: ${esc($('worker').value)} / 작성: ${esc(new Date().toLocaleString('ko-KR'))} / ${p.length}건</p><table><thead><tr>${HEAD.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${p.map(r=>`<tr>${line(r).map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><p style="margin-top:20px">작업자 서명: ______________ &nbsp;&nbsp; 확인자 서명: ______________</p>`;
+  $('report').innerHTML=`<h2 style="text-align:center">인천공항세관전자택 근무일지</h2><p>근무일자: ${esc($('date').value)} ${shiftName()} / 팀: ${esc($('team').value||'전체')} / 터미널: ${esc($('term').value)}${window.CONSOLE?conDesk?' / 부착대: '+esc(conDesk):'':` / 부착대: ${esc($('desk').value)} / 근무자: ${esc($('worker').value)}`} / 작성: ${esc(new Date().toLocaleString('ko-KR'))} / ${p.length}건</p><table><thead><tr>${HEAD.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${p.map(r=>`<tr>${line(r).map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><p style="margin-top:20px">작업자 서명: ______________ &nbsp;&nbsp; 확인자 서명: ______________</p>`;
   print()};
 function csvBody(p){
   const q=v=>'"'+String(v??'').replace(/^(?=[=+\-@])/,"'").replace(/"/g,'""')+'"';
@@ -1013,7 +1040,30 @@ function applySeals(m,desks){for(const dk of desks){const o=(m||{})[dk]||{stock:
   const skipped=!!o.usedSkipped;sealDB[dk]={stock:o.stock.map(recOf).filter(Boolean),used:skipped?(prev?prev.used:[]):(o.used||[]),usedOK:skipped?!!(prev&&prev.usedOK):true};sealT[dk]=Date.now()}}
 function sealUsedList(desk){const sd=sealDB[desk];return (sd?sd.used:[]).map(u=>typeof u==='string'?{v:u,d:''}:u)}
 const usedIn=(r,list)=>{const o=new Set();list.forEach(u=>{const q=parseSeal(u.v);if(q&&pm(q.p,r.fp)&&q.n>=r.fn&&q.n<=r.tn&&(!r.re||!u.d||!r.date||u.d>=r.date))o.add(q.n)});return o};
+// 콘솔: 터미널 전체 부착대의 씰 재고를 한 표로
+let sealLow=10,sealLowOnly=false,sealLoading='';try{sealLow=Math.max(1,+localStorage.getItem('worklog.seallow')||10)}catch(e){}
+function sealLeft(d){const sd=sealDB[d];if(!sd)return null;const ul=sealUsedList(d),o={by:{},qty:0,u:0,ok:sd.usedOK!==false};
+  sd.stock.forEach(r=>{const q=r.tn-r.fn+1,u=usedIn(r,ul).size,b=o.by[r.type]=o.by[r.type]||{left:0};b.left+=q-u;o.qty+=q;o.u+=u});o.left=o.qty-o.u;return o}
+function sealOver(){
+  const el=$('sealover');if(!el)return;const t=$('term').value;if(!DESKS[t]){el.innerHTML='<b>메인 화면에서 터미널을 먼저 선택하세요</b>';return}
+  const L=[...DESKS[t],...SPECIAL].map(d=>({d,o:sealLeft(d)})),ts=SEAL_TYPES.filter(k=>L.some(x=>x.o&&x.o.by[k])),low=x=>x.o&&x.o.ok&&x.o.qty>0&&x.o.left<sealLow&&!isBad(x.d),none=x=>x.o&&!x.o.qty;
+  const nl=L.filter(low).length,V=L.filter(x=>!sealLowOnly||low(x)||x.d===sealDesk),sum=k=>L.reduce((a,x)=>a+(x.o&&!isBad(x.d)?(k?(x.o.by[k]||{left:0}).left:x.o.left):0),0);
+  el.innerHTML=`<div><b>${esc(t)} 전체 재고</b> ${sealLoading?'<span style="color:#1e3a8a">'+esc(sealLoading)+'</span>':''} <button type="button" data-so="re">새로고침</button></div><div style="margin:6px 0">부족 기준 <input id="seallow" type="number" min="1" value="${sealLow}" style="width:64px"> 개 미만 · <b style="color:${nl?'#b91c1c':'#15803d'}">부족 ${nl}곳</b> <label style="display:inline"><input type="checkbox" id="seallowonly" ${sealLowOnly?'checked':''}> 부족한 곳만</label></div>`+
+  `<div class="sov"><table><tr><th>부착대</th>${ts.map(k=>`<th style="background:${PFX_COL[k[0]]||'#eee'}">${esc(dispType(k))}</th>`).join('')}<th>남음</th><th>부착</th></tr>`+
+  V.map(({d,o})=>`<tr class="${d===sealDesk?'cur':''}${low({d,o})?' low':''}${none({o})?' non':''}"><td><button type="button" data-sd="${esc(d)}">${esc(d)}${COMMON_NAME[d]?' '+COMMON_NAME[d]:''}</button></td>${ts.map(k=>`<td>${o&&o.by[k]?o.by[k].left:''}</td>`).join('')}<td><b>${!o?'…':none({o})?'등록 없음':!o.ok?'확인 중':o.left}</b></td><td>${o&&o.ok&&o.qty?o.u:''}</td></tr>`).join('')+
+  `<tr><th>합계(불량 제외)</th>${ts.map(k=>`<th>${sum(k)}</th>`).join('')}<th>${sum()}</th><th></th></tr></table></div>`}
+async function sealLoadAll(){
+  const t=$('term').value;if(!DESKS[t]||sealLoading)return;sealLoading='불러오는 중...';sealOver();
+  try{await loadSeals([...DESKS[t],...SPECIAL],true)}catch(e){msg('씰 재고 조회 실패: '+e.message)}finally{sealLoading='';renderSeal()}
+}
+if(window.CONSOLE){
+  const wb=document.querySelector('#win-seal .wbody'),L=document.createElement('div'),R=document.createElement('div');L.id='sealover';R.id='sealdet';R.append(...wb.childNodes);wb.append(L,R);
+  const h=$('sealdesks').previousElementSibling;h.id='sealcur';$('sealdesks').style.display='none';$('bagopt').closest('label').style.display='none';
+  L.addEventListener('click',e=>{if(e.target.closest('[data-so]'))sealLoadAll()});
+  L.addEventListener('change',e=>{if(e.target.id==='seallow'){sealLow=Math.max(1,+e.target.value||10);try{localStorage.setItem('worklog.seallow',sealLow)}catch(x){}}else if(e.target.id==='seallowonly')sealLowOnly=e.target.checked;else return;sealOver()});
+}
 function renderSeal(){
+  if(window.CONSOLE){sealOver();$('sealcur').textContent=sealDesk?'부착대 '+sealDesk+(COMMON_NAME[sealDesk]?' '+COMMON_NAME[sealDesk]:'')+' — 재고 등록·정리':'왼쪽 표에서 부착대를 누르면 재고 등록·이동·정리를 할 수 있습니다'}
   const t=$('term').value,box=$('sealdesks');
   const cbtn=SPECIAL.map(x=>`<button type="button" class="dk${x===sealDesk?' on':''}" data-sd="${x}" style="grid-column:span 2${isBad(x)?';border-color:#b91c1c;color:#b91c1c':''}">${x} ${COMMON_NAME[x]}</button>`).join('');
   if(!t||!DESKS[t]){box.innerHTML='<span style="grid-column:1/-1">⚙️설정에서 터미널을 먼저 선택하세요</span>'+cbtn;if(!isCommon(sealDesk)){$('seallist').innerHTML='';$('sealsum').textContent='';return}}
@@ -1033,6 +1083,7 @@ function renderSeal(){
   $('seallist').innerHTML=trs.length?'<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>구분</th><th>번호(시작~끝)</th><th>상태</th><th>수량</th><th>설정일</th><th></th></tr>'+trs.join('')+'</table>':'';
 }
 async function openSeal(){
+  if(window.CONSOLE){renderSeal();await sealLoadAll();return}
   if(!sealDesk){const d=deskList()[0];if(d)sealDesk=d}
   renderSeal();
   if(sealDesk){try{await loadSeals([sealDesk],isCommon(sealDesk));renderSeal()}catch(e){$('sealsum').textContent='';msg('씰 재고 조회 실패: '+e.message)}}
@@ -1138,7 +1189,7 @@ $('sealadd').onclick=async()=>{
     const n=new Date(),today=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
     const row=HEAD.map(()=>'');const set=(k,v)=>row[HEAD.indexOf(k)]=v;
     const ov=sealUsedList(sealDesk).some(u=>{const q=parseSeal(u.v);return q&&q.p===f.p&&q.n>=f.n&&q.n<=Q.n}),fd=$('date').value,sd0=(!ov&&fd&&fd<today)?fd:today;
-    set('근무일자',sd0);if(ov)set('도착시간','재입고');set('근무조','재고');set('팀',$('team').value);set('터미널코드',t);set('편명',type);set('변경시간',from);set('씰번호',sealTxt(from,to));set('캐로셀',String(dnum(sealDesk)));set('부착대번호',sealDesk);set('작업자',$('worker').value.trim());
+    set('근무일자',sd0);if(ov)set('도착시간','재입고');set('근무조','재고');set('팀',$('team').value);set('터미널코드',t);set('편명',type);set('변경시간',from);set('씰번호',sealTxt(from,to));set('캐로셀',String(dnum(sealDesk)));set('부착대번호',sealDesk);set('작업자',$('worker').value.trim());if(window.CONSOLE)set('작성자',me_());
     // 화면은 바로 갱신하고(낙관적 표시), 저장은 왕복 1회로 처리: 저장 응답에 최신 재고 현황이 함께 옴
     const dk=sealDesk,rec=recOf(row),t0=Date.now(),btn=$('sealadd');
     if(!rec)throw new Error('등록할 번호를 확인하세요');
@@ -1492,7 +1543,7 @@ function planRedraw(){try{const a=document.activeElement;if(a&&a.tagName==='INPU
 // ---- 정기 실행: 출근 30분 전부터 간격마다 + 변경·호기이동 감지 ----
 function autoSlots(){const def=SHIFT_DEF(),a=def.in-autoCfg.pre,out=[];for(let m=a;m<=def.out;m+=Math.max(10,autoCfg.int))out.push(m);return out}
 async function autoTick(){
-  if(!autoCfg.on||autoBusy||!$('term').value||!$('gurl').value||!$('gtok').value||!$('team').value||!$('worker').value.trim())return;
+  if(!autoCfg.on||autoBusy||!$('term').value||!$('gurl').value||!$('gtok').value||!window.CONSOLE&&(!$('team').value||!$('worker').value.trim()))return;
   const d=new Date(),today=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if($('date').value!==today)return;
   try{
     const nowMin=Math.round((Date.now()-dayStart())/60000),slots=autoSlots().filter(m=>m<=nowMin),cur=slots.length?slots[slots.length-1]:null;
@@ -1511,7 +1562,8 @@ async function autoTick(){
 function autoNote(r,label){if(!r)return;const n=r.res.items.filter(x=>x.worker).length,u=r.res.items.filter(x=>!x.worker).length;autoMsgTxt=`${label} ${hmNow()} — 배정 ${n}편${u?`, 미배정 ${u}편`:''}`;try{msg('🤖 '+autoMsgTxt)}catch(e){}autoRender()}
 setInterval(()=>window.bgRun(autoTick),60000);
 // ---- 화면 ----
-async function openAuto(){autoRender();try{await loadPlan();autoWorkers=await autoWorkersNow();autoRender()}catch(e){$('autosum').textContent='불러오기 실패: '+e.message}}
+let conAuto='';   // 콘솔 배정 표에서 고른 근무자('-'=미배정, '!'=고정)
+async function openAuto(){conAuto='';autoRender();try{await loadPlan();autoWorkers=await autoWorkersNow();autoRender()}catch(e){$('autosum').textContent='불러오기 실패: '+e.message}}
 function autoRender(){
   const el=$('autoset');if(!el)return;
   $('autosum').innerHTML=`${esc($('date').value)} ${$('shift').value==='day'?'주간':'야간'} · ${esc($('term').value||'터미널 미선택')} · 근무자 ${autoWorkers.filter(w=>w.present).length}명(출근 가능) / 전체 ${autoWorkers.length}명`+(autoMsgTxt?`<br><b>${esc(autoMsgTxt)}</b>`:'');
@@ -1520,12 +1572,19 @@ function autoRender(){
   const opts=w=>autoWorkers.filter(x=>x.present).map(x=>`<option ${x.name===w?'selected':''}>${esc(x.name)}</option>`).join('');
   $('autotbl').innerHTML=(pv?`<div style="background:#fef3c7;padding:6px;border-radius:6px;margin-bottom:6px"><b>미리보기</b> — 아래 배정안은 아직 저장되지 않았습니다. "확정 적용"을 누르면 저장됩니다.</div>`:'')+
    (items.length?`<table style="width:100%;font-size:13px"><tr><th>편명</th><th>호기</th><th>변경</th><th>작업자</th><th>사유</th><th>고정</th></tr>`+items.map((it,i)=>{const f=it.f,sel=it.worker;const tm=fmt(f.est||f.sch)||(f.est||f.sch||'');
-     return `<tr style="${sel===mine&&mine?'background:#ede9fe':!sel?'background:#fee2e2':''}"><td>${esc(f.flight)}</td><td>${esc(f.desk)}</td><td>${esc(String(tm).slice(-5))}</td><td><select data-ap="${i}"><option value="">(미배정)</option>${opts(sel)}</select></td><td style="font-size:12px">${esc(it.reason||'')}</td><td><input type="checkbox" data-al="${i}" ${it.lock?'checked':''}></td></tr>`}).join('')+`</table>`:'<div style="color:#666">배정된 편이 없습니다. "지금 배정"을 눌러 계산하세요.</div>');
+     return `<tr${conAuto&&!(conAuto==='-'?!sel:conAuto==='!'?it.lock:sel===conAuto)?' hidden':''} style="${sel===mine&&mine?'background:#ede9fe':!sel?'background:#fee2e2':''}"><td>${esc(f.flight)}</td><td>${esc(f.desk)}</td><td>${esc(String(tm).slice(-5))}</td><td><select data-ap="${i}"><option value="">(미배정)</option>${opts(sel)}</select></td><td style="font-size:12px">${esc(it.reason||'')}</td><td><input type="checkbox" data-al="${i}" ${it.lock?'checked':''}></td></tr>`}).join('')+`</table>`:'<div style="color:#666">배정된 편이 없습니다. "지금 배정"을 눌러 계산하세요.</div>');
   window.__autoItems=items;
   const ld=pv?pv.load:[];
   $('autowk').innerHTML=ld.length?'<b>근무자별 배정 작업량</b><br>'+ld.map(w=>`<span class="chip" style="${w.present?'':'background:#e5e7eb;text-decoration:line-through'}">${esc(w.name)} ${(w.load/60).toFixed(1)}h${w.cap!=null?'/'+(w.cap/60)+'h':''}</span>`).join(''):'';
+  if(window.CONSOLE){   // 관리자: 근무자 전체의 배정 현황과 미배정
+    const cnt={};items.forEach(it=>{if(it.worker)cnt[it.worker]=(cnt[it.worker]||0)+1});const H=new Map(ld.map(w=>[w.name,w.load])),un=items.filter(it=>!it.worker).length,lk=items.filter(it=>it.lock).length,nop=pv?0:rows.filter(r=>stOf(r)==='wait'&&!r.worker&&!planDB.has(r.key)).length;
+    const W=[...autoWorkers].sort((a,b)=>b.present-a.present||(cnt[b.name]||0)-(cnt[a.name]||0)||a.name.localeCompare(b.name,'ko')),fb=(k,t,c)=>`<button type="button" data-ca="${esc(k)}" class="${conAuto===k?'on':''}" style="${c?'color:#b91c1c':''}">${t}</button>`;
+    $('autowk').innerHTML=`<div class="caf">${fb('','전체 '+items.length)}${fb('-','미배정 '+un,un)}${fb('!','고정 '+lk)}</div>`+(nop?`<div style="color:#b91c1c;font-weight:bold;margin:4px 0">아직 배정하지 않은 대기 편 ${nop}편 — "지금 배정"을 누르세요</div>`:'')+
+    (W.length?`<table><tr><th>근무자</th><th>팀</th><th>부착대</th><th>편수</th>${H.size?'<th>작업량</th>':''}</tr>${W.map(w=>`<tr class="${conAuto===w.name?'cur':''}"${w.present?'':' style="color:#9ca3af"'}><td><button type="button" data-ca="${esc(w.name)}">${esc(w.name)}</button>${w.state==='abs'?' <b style="color:#b91c1c">결근</b>':w.state?' <b style="color:#b45309">반차·조퇴</b>':''}</td><td>${esc(w.team)}</td><td>${esc([...w.desks].join(', '))}${w.moved?' <small>(이동)</small>':''}</td><td>${cnt[w.name]||0}</td>${H.size?`<td>${((H.get(w.name)||0)/60).toFixed(1)}h${w.cap!=null?' / '+attNum(w.cap/60)+'h':''}</td>`:''}</tr>`).join('')}</table>`:'')}
   $('automv').innerHTML=`<option value="">근무자 선택</option>`+autoWorkers.map(w=>`<option>${esc(w.name)}</option>`).join('');
 }
+if(window.CONSOLE){const g=document.createElement('div');g.id='autogrid';$('autotbl').before(g);g.append($('autotbl'),$('autowk'))}
+if(window.CONSOLE)$('autowk').addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(b){conAuto=conAuto===b.dataset.ca?'':b.dataset.ca;autoRender()}});
 async function autoManual(i,worker,lock){
   const it=(window.__autoItems||[])[i];if(!it)return;
   const t=$('term').value,sh=autoShiftName(),date=$('date').value,p=String(it.f.key).split('|'),at=hmNow();
@@ -1869,6 +1928,7 @@ document.addEventListener('click',async e=>{
 $('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저장하지 않은 내용은 복구할 수 없습니다.')){rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save()}};
 ['worker','term','team','date','shift'].forEach(id=>$(id).addEventListener('input',save));
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){rows=s.rows||[];rows.forEach(r=>{r.sel=false;if(r.dirty&&!r.dctx&&s.date)r.dctx={date:s.date,shift:s.shift||'day',team:s.team||''}});['desk','car','worker','term','team','date','shift'].forEach(k=>$(k).value=s[k]||$(k).value);draw()}}catch(e){}
+if(window.CONSOLE){$('worker').value='';$('desk').value=$('car').value='';try{if(!localStorage.getItem('worklog.con2')){localStorage.setItem('worklog.con2','1');$('team').value=''}}catch(e){}}   // 처음 한 번: 예전 설정의 팀 대신 전체
 renderDesks();
 
 const openCards=new Set();
@@ -1880,11 +1940,11 @@ function conBoard(){
   const el=$('board');if(!el)return;
   if(!conAll()||!DESKS[$('term').value]){if(boardHtml){el.innerHTML=boardHtml=''}return}
   const date=$('date').value,T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',all=rosterDB[date];
-  if(!all&&boardWait!==date&&$('gurl').value&&$('gtok').value){boardWait=date;window.bgRun(()=>loadRoster(date)).then(conBoard).catch(()=>{}).finally(()=>{setTimeout(()=>{if(boardWait===date)boardWait=''},60000)})}
+  if(!all&&boardWait!==date&&$('gurl').value&&$('gtok').value){boardWait=date;window.bgRun(()=>loadRoster(date)).then(()=>$('team').value?redrawKeep():conBoard()).catch(()=>{}).finally(()=>{setTimeout(()=>{if(boardWait===date)boardWait=''},60000)})}
   const L=(all||[]).filter(r=>r.term===T&&r.shift===sh&&r.name).map(r=>({r,ds:deskSet(r.desk),abs:wpState(r)==='abs'}));
   const tm=v=>(fmt(v)||'').slice(-5),sum={late:0,miss:0,work:0,wait:0,done:0,nobody:0};
-  const tiles=DESKS[$('term').value].map(d=>{
-    const b=bareDesk(d),n=String(dnum(d)),R=rows.filter(r=>r.desk===d),c={late:0,miss:0,work:0,wait:0,done:0};
+  const tc=teamCtx(),RR=tc?rows.filter(teamOk):rows,tiles=DESKS[$('term').value].filter(d=>!tc||tc.desk(d)||RR.some(r=>r.desk===d)).map(d=>{
+    const b=bareDesk(d),n=String(dnum(d)),R=RR.filter(r=>r.desk===d),c={late:0,miss:0,work:0,wait:0,done:0};
     R.forEach(r=>{const k=lateOf(r)?'late':stOf(r);c[k]++;sum[k]++});
     const W=L.filter(x=>x.ds.has(b)||x.ds.has(n)),on=W.filter(x=>!x.abs),left=c.late+c.wait+c.work>0,nobody=!!all&&L.length>0&&!on.length&&left;if(nobody)sum.nobody++;
     const cls=c.late?'late':c.work?'work':c.miss?'miss':c.wait?'wait':c.done?'done':'none';
@@ -1893,7 +1953,7 @@ function conBoard(){
     const cnt=[['late','지연'],['work','진행'],['wait','대기'],['miss','미기록'],['done','종료']].filter(([k])=>c[k]).map(([k,t])=>t+' '+c[k]).join(' · ');
     return `<button type="button" class="bt ${cls}${conDesk===d?' on':''}" data-cd="${esc(d)}"><div class="nx"><b>${esc(d)}</b> ${who}${nobody?' <b style="color:#b91c1c;font-size:12px">담당 없음</b>':''}</div><div>${cnt||'편 없음'}</div><div class="nx">${cur?esc(cur.flight)+' '+(lateOf(cur)?'투입끝 '+tm(cur.bagLast):stOf(cur)==='work'?'시작 '+esc(cur.start)+(cur.worker?' '+esc(cur.worker):''):'예정 '+tm(cur.est||cur.sch)):'&nbsp;'}</div></button>`});
   const chip=(k,t,bg,tip)=>`<button type="button" data-cs="${k}" class="${conSt===k?'on':''}" style="background:${sum[k]?bg:'#fff'}" title="${tip}">${t} ${sum[k]}</button>`;
-  const h='<div class="bs">'+chip('late','🔴 지연','#fecaca','수하물 투입이 끝났는데 작업시작이 없는 편')+chip('work','🟡 진행','#ffe14d','작업시작이 있고 종료가 없는 편')+chip('miss','🟠 미기록','#ffedd5','변경시간이 20분 넘게 지났는데 작업 기록이 없는 편')+chip('wait','🔵 대기','#dbeafe','작업을 기다리는 편')+chip('done','🟢 종료','#dcfce7','작업종료가 입력된 편')+(sum.nobody?`<span style="align-self:center;color:#b91c1c;font-weight:bold">담당 없는 부착대 ${sum.nobody}곳</span>`:'')+(conDesk||conSt?'<button type="button" data-cx="1">✕ 전체 보기'+(conDesk?' ('+esc(conDesk)+')':'')+'</button>':'')+'</div><div class="bg">'+tiles.join('')+'</div>';
+  const h='<div class="bs">'+chip('late','🔴 지연','#fecaca','수하물 투입이 끝났는데 작업시작이 없는 편')+chip('work','🟡 진행','#ffe14d','작업시작이 있고 종료가 없는 편')+chip('miss','🟠 미기록','#ffedd5','변경시간이 20분 넘게 지났는데 작업 기록이 없는 편')+chip('wait','🔵 대기','#dbeafe','작업을 기다리는 편')+chip('done','🟢 종료','#dcfce7','작업종료가 입력된 편')+(sum.nobody?`<span style="align-self:center;color:#b91c1c;font-weight:bold">담당 없는 부착대 ${sum.nobody}곳</span>`:'')+(conDesk||conSt?'<button type="button" data-cx="1">✕ 전체 보기'+(conDesk?' ('+esc(conDesk)+')':'')+'</button>':'')+'</div>'+(tc&&!tc.n?`<div style="margin:8px 0;color:#92400e;font-weight:bold">이 근무(${$('shift').value==='day'?'주간':'야간'})에 배정된 ${esc($('team').value)} 근무자가 없습니다 — 팀을 "전체"로 바꾸면 모두 보입니다</div>`:'')+'<div class="bg">'+tiles.join('')+'</div>';
   if(h!==boardHtml)el.innerHTML=boardHtml=h}
 if(window.CONSOLE){
   $('board').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -2180,7 +2240,7 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
 $('sendsign').onclick=resend;
 setTimeout(sendSign,0);
 if(!/^#add=/.test(location.hash)){
-  if(!$('gurl').value.trim()||!$('gtok').value.trim()||!$('term').value)setTimeout(()=>{msg('설정(터미널·드라이브 연동)을 확인하세요');openWin('win-set')},300);
+  if(!$('gurl').value.trim()||!$('gtok').value.trim()||!$('term').value)setTimeout(()=>{if(window.CONSOLE){msg('터미널을 선택하세요');$('term').focus();return}msg('설정(터미널·드라이브 연동)을 확인하세요');openWin('win-set')},300);
   else{
     const dirty=rows.some(r=>r.dirty),old=rows,prevDate=(()=>{try{return JSON.parse(localStorage.getItem(KEY)).date}catch(e){return ''}})();
     const cur=$('shift').value,q=dirty?null:quickShift(cur);
