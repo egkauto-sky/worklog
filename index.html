@@ -82,7 +82,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-1900</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2000</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -289,7 +289,7 @@ function renderDesks(){
   if($('offlist')){const ko=(t&&DESKS[t]?DESKS[t]:Object.keys(off)).filter(x=>off[x]);$('offlist').textContent=ko.length?'결근(연차 등): '+ko.map(k=>k+' '+off[k]).join(' / '):''}
   $('deskbox').innerHTML=t&&DESKS[t]?DESKS[t].map(x=>`<button type="button" class="dk${sel.has(x)?' on':''}${bz[x]?' busy':''}${off[x]?' off':''}" data-dk="${esc(x)}"${bz[x]||off[x]?` title="${bz[x]?'작업중: '+esc(bz[x]):''}${bz[x]&&off[x]?' / ':''}${off[x]?'결근: '+esc(off[x]):''}"`:''}${bz[x]&&!sel.has(x)&&!busyOwn(x)?' aria-disabled="true" style="opacity:.55;cursor:not-allowed"':''}>${esc(x)}</button>`).join(''):'<span>터미널을 먼저 선택하세요</span>';
 }
-$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;let added=false;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v);added=true}if(conAll()){$('vmode').value='desk';try{localStorage.setItem(VMK,'desk')}catch(x){}}conDesk='';setDesks(a);if(added&&$('autoq')&&$('autoq').checked){dqOnly=v;openWin('win-dq')}});
+$('deskbox').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;let added=false;const v=b.dataset.dk,a=deskList(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else{const bz=busyMap();if(bz[v]&&!busyOwn(v)&&!window.CONSOLE){msg(`부착대 ${v}는 작업중이라 선택할 수 없습니다 (${bz[v].trim()}) — 작업종료 후 선택하세요`);return}a.push(v);added=true}if(conAll()){$('vmode').value='desk';try{localStorage.setItem(VMK,'desk')}catch(x){}}conDesk='';setDesks(a);if(added&&!window.CONSOLE&&$('autoq')&&$('autoq').checked){dqOnly=v;openWin('win-dq')}});
 $('term').addEventListener('change',()=>{conDesk=conSt='';setDesks([])});
 if(window.CONSOLE)$('shift').addEventListener('change',()=>{conDesk=conSt='';$('load').onclick()});
 function window_(){
@@ -338,9 +338,12 @@ try{$('autoq').checked=localStorage.getItem('worklog.autoq')!=='0'}catch(e){}$('
 $('deskclr').onclick=()=>setDesks([]);
 $('busyref').onclick=()=>{refreshBusy();$('busylist').textContent='불러오는 중...'};
 const VMK=window.CONSOLE?'worklog.vmode.console':'worklog.vmode';if(window.CONSOLE)$('vmode').insertAdjacentHTML('afterbegin','<option value="all">터미널 전체</option>');
-document.getElementById('vmode').value=localStorage.getItem(VMK)||(window.CONSOLE?'all':'desk');document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem(VMK,document.getElementById('vmode').value)}catch(e){}conDesk=conSt='';sumUpdate();draw();const lb=document.getElementById('load');if(lb&&(rows.length||window.CONSOLE))lb.click()});
+document.getElementById('vmode').value=localStorage.getItem(VMK)||(window.CONSOLE?'all':'desk');document.getElementById('vmode').addEventListener('change',()=>{try{localStorage.setItem(VMK,document.getElementById('vmode').value)}catch(e){}conDesk=conSt='';sumUpdate();draw();if(window.CONSOLE&&viewMode()==='desk'&&!deskList().length){openWin('win-desk');return}const lb=document.getElementById('load');if(lb&&(rows.length||window.CONSOLE))lb.click()});
 ['term','team','worker','shift'].forEach(id=>{$(id).addEventListener('input',sumUpdate);$(id).addEventListener('change',sumUpdate)});
-$('load').onclick=async()=>{try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}finally{setTimeout(()=>{window.busyReset&&window.busyReset();window.busyQuiet&&window.busyQuiet(5000)},0)}};
+// 콘솔: 부착대를 하나도 고르지 않은 상태면 터미널 전체로 되돌려 조회
+function conScopeFix(){if(window.CONSOLE&&viewMode()==='desk'&&!deskList().length){$('vmode').value='all';try{localStorage.setItem(VMK,'all')}catch(e){}conDesk=conSt='';sumUpdate()}}
+if(window.CONSOLE)$('win-desk').addEventListener('click',e=>{if(e.target.closest('[data-close]')&&viewMode()!=='worker')setTimeout(()=>$('load').onclick(),0)});   // 고르고 닫으면 바로 조회
+$('load').onclick=async()=>{conScopeFix();try{await doLoad()}catch(e){if(/^터미널/.test(e.message))openWin('win-set');else if(/^부착대를/.test(e.message))openWin('win-desk');msg('조회 오류: '+e.message)}finally{setTimeout(()=>{window.busyReset&&window.busyReset();window.busyQuiet&&window.busyQuiet(5000)},0)}};
 // ---- PC: 자료 폴더를 연결해 두면 파일이 바뀔 때마다 최신 내용을 다시 읽음 ----
 // 시각 순, 같은 시각이면 편명·부착대 번호 순(16A → 16B)
 const rowCmp=(x,y)=>(x.est||x.sch).localeCompare(y.est||y.sch)||String(x.flight).localeCompare(String(y.flight))||String(x.desk).localeCompare(String(y.desk),undefined,{numeric:true});
