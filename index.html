@@ -98,7 +98,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2340</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2350</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1330,11 +1330,12 @@ async function openWorkerPick(target){
   catch(e){$('wplist').innerHTML='<div style="color:#b00;font-weight:bold">근무자 명단 조회 실패: '+esc(e.message)+'</div>'}
 }
 // ======== 작업자 자동배정 ========
+// 담당호기는 시간이 겹쳐도 담당자가 복수로 맡고, 담당자가 결근·미배치인 호기만 다른 근무자에게 배정(2026-12-25)
 // 우선순위: ① 부착대 배정자 → ② 당일 총 작업량이 적은 사람 → ③ 인접 호기. 사용자가 직접 고른 배정(고정)은 자동배정이 바꾸지 않음.
 const AUTO_DEF={on:false,pre:30,int:60,dur:40,gap:5,cap:true};
 let autoCfg={...AUTO_DEF};try{autoCfg={...AUTO_DEF,...JSON.parse(localStorage.getItem('worklog.auto')||'{}')}}catch(e){}
 const autoSaveCfg=()=>{try{localStorage.setItem('worklog.auto',JSON.stringify(autoCfg))}catch(e){}};
-let autoView=[],autoPreview=null,autoBusy=false,autoLastHash='',autoWorkers=[],autoMsgTxt='';
+let autoView=[],autoPreview=null,autoBusy=false,autoLastHash='',autoLastDesk='',autoWorkers=[],autoMsgTxt='';
 const SHIFT_DEF=()=>$('shift').value==='day'?{in:540,out:1200}:{in:960,out:1980};   // 주간 09:00-20:00 / 야간 16:00-익일 09:00 (자정 이후는 +1440)
 const hmToMin=(s,base)=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||'').trim());if(!m)return null;let v=+m[1]*60+(+m[2]);if(base!=null&&v<base-720)v+=1440;return v};
 const minToHM=v=>{v=Math.round(v);const d=v>=1440;v%=1440;return pad(Math.floor(v/60))+':'+pad(v%60)+(d?'+1':'')};
@@ -1394,9 +1395,11 @@ function autoPlan(inp){
   const free=(w,s,e)=>!w.busy.some(([x,y])=>s<y+cfg.gap&&x<e+cfg.gap);
   const valid=(w,s,e)=>w&&w.present&&w.inMin<e&&e<=w.outMin&&free(w,s,e)&&(!cfg.cap||w.cap==null||w.load+(e-s)<=w.cap);
   const rest=[];
+  const owns=(w,d)=>{const b=String(d).replace(/\([^)]*\)/g,'').toUpperCase();return [...w.desks].some(x=>x.toUpperCase()===b)},duty=d=>[...byName.values()].some(w=>w.present&&owns(w,d));   // 출근한 담당자
   todo.forEach(t=>{   // 'dirty' 모드: 기존 배정이 여전히 유효하면 유지
     const f=t.f,p=f.plan?byName.get(f.plan):null;
-    if(mode==='dirty'&&p&&f.planEst===(f.est||f.sch)&&!dirtyWorkers.has(p.name)&&!dirtyDesks.has(f.desk)&&valid(p,t.s,t.e)){addBusy(p,f,t.s,t.e);out.push({f,worker:p.name,reason:f.planWhy||'유지',keep:true});return}
+    if(mode==='dirty'&&p&&p.present&&owns(p,f.desk)&&!dirtyWorkers.has(p.name)&&!dirtyDesks.has(f.desk)){addBusy(p,f,t.s,t.e);out.push({f,worker:p.name,reason:f.planWhy||'부착대 배정자',keep:f.planEst===(f.est||f.sch)});return}   // 담당자 배정은 겹쳐도 유지
+    if(mode==='dirty'&&p&&!duty(f.desk)&&f.planEst===(f.est||f.sch)&&!dirtyWorkers.has(p.name)&&!dirtyDesks.has(f.desk)&&valid(p,t.s,t.e)){addBusy(p,f,t.s,t.e);out.push({f,worker:p.name,reason:f.planWhy||'유지',keep:true});return}
     rest.push(t);
   });
   const groups=new Map();rest.forEach(t=>{const k=gk(t.f);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
@@ -1409,7 +1412,9 @@ function autoPlan(inp){
   const p1=ts=>{
     // 본인 부착대 편은 시간이 겹쳐도(추정 작업시간이 길어 겹쳐 보이는 경우 포함) 그 부착대 담당자가 맡음 — 비어 있는 담당자를 우선, 모두 바쁘면 겹침 허용
     const t=ts[0],c=[...byName.values()].filter(w=>w.present&&w.inMin<t.e&&t.e<=w.outMin&&hnOf(w,ts)>0);
-    if(!c.length){later.push(ts);return}
+    if(!c.length){   // 담당자가 출근했으면 근무시간을 벗어나도 담당자에게, 결근·미배치면 다른 근무자에게
+      const o=[...byName.values()].filter(w=>w.present&&hnOf(w,ts)>0).sort((a,b)=>hnOf(b,ts)-hnOf(a,ts)||a.load-b.load||a.name.localeCompare(b.name,'ko'));
+      if(o.length)give(ts,o[0],'부착대 배정자 · 근무시간 밖(확인 필요)');else later.push(ts);return}
     const fr=w=>valid(w,t.s,t.e)?0:1;
     c.sort((a,b)=>fr(a)-fr(b)||hnOf(b,ts)-hnOf(a,ts)||adjOf(a,ts)-adjOf(b,ts)||a.load-b.load||a.name.localeCompare(b.name,'ko'));
     give(ts,c[0],(fr(c[0])?'부착대 배정자(동시작업)':hnOf(c[0],ts)<ts.length?'부착대 배정자(일부 호기)':'부착대 배정자'));
@@ -1564,9 +1569,9 @@ async function autoTick(){
     const [workers,flights]=await Promise.all([autoWorkersNow(),autoFlights()]);
     const h=flights.map(f=>f.key+f.est).join(',')+'#'+workers.map(w=>w.name+[...w.desks].sort().join('/')+w.present).join(',');
     if(h===autoLastHash)return;
-    const first=autoLastHash==='',prevW=(autoLastHash.split('#')[1]||'');autoLastHash=h;if(first)return;   // 처음 본 상태는 기준만 저장
-    const rosterChanged=h.split('#')[1]!==prevW;   // 근무자 배치·결근이 바뀌면 처음부터 다시 배정(고정 제외)
-    const r=await autoRun(rosterChanged?'full':'dirty',true,{});autoNote(r,rosterChanged?'근무자 배치 변경 → 전체 재배정':'변경 감지 재배정');
+    const first=autoLastHash==='',prevW=(autoLastHash.split('#')[1]||''),dk=workers.map(w=>w.name+[...w.desks].sort().join('/')).sort().join(','),deskCh=dk!==autoLastDesk;autoLastHash=h;autoLastDesk=dk;if(first)return;   // 처음 본 상태는 기준만 저장
+    const rosterChanged=h.split('#')[1]!==prevW;   // 호기 배치가 바뀌면 전체, 결근만 바뀌면 결근자 호기만 다시 배정
+    const r=await autoRun(deskCh?'full':'dirty',true,{});autoNote(r,deskCh?'근무자 배치 변경 → 전체 재배정':rosterChanged?'결근 변경 → 결근자 호기만 재배정':'변경 감지 재배정');
   }catch(e){autoMsgTxt='자동배정 오류: '+e.message;autoRender()}
 }
 function autoNote(r,label){if(!r)return;const n=r.res.items.filter(x=>x.worker).length,u=r.res.items.filter(x=>!x.worker).length;autoMsgTxt=`${label} ${hmNow()} — 배정 ${n}편${u?`, 미배정 ${u}편`:''}`;try{msg('🤖 '+autoMsgTxt)}catch(e){}autoRender()}
