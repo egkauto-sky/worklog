@@ -51,7 +51,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1225-0930</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1225-1030</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1803,7 +1803,7 @@ async function freshShift(curShift){
 // ---- 앱을 시작할 때: 같은 근무의 이전 자료는 흐리게 먼저 보여주고(입력 잠금), 뒤에서 최신 자료로 바꿈 ----
 function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opacity=on?'0.45':'';e.hidden=!on}
 // ---- 근무일자를 직접 바꿨을 때: 그 날짜의 근무자현황으로 주간/야간을 맞추고 다시 조회 ----
-// 순서: ① 이 기기에 보관한 근무자현황(바로) → ② 서버의 최신 근무자현황 → ③ 월간 근무편성(근태 달력의 주/야/비)
+// 순서: ① 이 기기에 보관한 근무자현황이 있으면 기다리지 않고 바로 조회(최신 여부는 뒤에서 확인) → ② 없으면 서버의 근무자현황 → ③ 월간 근무편성(근태 달력의 주/야/비)
 (()=>{
   const de=$('date'),se=$('shift');let good=de.value,run=0,timer=0,shiftTouched=false;
   const okDate=v=>/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(v);
@@ -1823,8 +1823,25 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
     if(!okDate(d))return;   // PC에서 연도를 입력하는 중
     window.dateTouched=true;window.dateBusy=true;shiftTouched=false;good=d;
     const my=++run;bootLock(true);$('bootnote').textContent=d+' 근무 확인 중 (입력 잠금)';
-    clearTimeout(timer);timer=setTimeout(()=>go(my,d),600);   // PC에서 월·일을 이어서 입력할 때 한 번만 조회
+    clearTimeout(timer);timer=setTimeout(()=>go(my,d),matchMedia('(pointer:coarse)').matches?50:600);   // PC는 월·일을 이어서 입력하므로 잠깐 기다렸다 한 번만 조회, 휴대폰은 달력에서 고르므로 바로
   });
+  // 조회를 보여준 뒤 뒤에서: 보관분이 최신과 다른지, 배정 부착대가 선택과 다른지 확인
+  async function after(my,d,q,st,asgP,roster,noteOf){
+    const same=()=>my===run&&de.value===d&&!shiftTouched;
+    if(q){
+      let v;try{v=shiftIn(await roster(25000))}catch(e){return}
+      if(!same())return;
+      if(v&&v!==q){
+        const want=v==='주'?'day':v==='야'?'night':se.value;
+        if(want===se.value)offNote(noteOf(v,'근무자현황',''));
+        else if(rows.some(r=>r.sel||r.dirty)||sending.size)offNote('최신 근무자현황에서 '+d+' 근무가 '+(v==='주'?'주간':'야간')+'으로 바뀌었습니다 — 입력을 마친 뒤 근무를 바꿔 다시 조회하세요');   // 입력 중인 내용은 지우지 않음
+        else{const n=++run;window.dateBusy=true;bootLock(true);go(n,d);return}   // 보관분이 새 값으로 바뀌었으므로 다시 처리
+      }
+    }
+    if(viewMode()==='worker')return;
+    const a=await asgP(),cur=deskList();
+    if(same()&&a.length&&!a.some(x=>cur.includes(x)))msg($('msg').textContent+' · 이 날 배정 부착대는 '+a.join(', ')+'입니다(현재 선택: '+cur.join(', ')+')');
+  }
   async function go(my,d){
     const on=()=>my===run,note0='이전 자료 · 갱신 중 (입력 잠금)';
     try{
@@ -1835,23 +1852,23 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
       if(!name||!$('term').value||!$('gurl').value.trim()||!$('gtok').value.trim()){sumUpdate();msg('⚙️설정(터미널·근무자·드라이브 연동)을 입력하면 근무일자에 맞는 근무를 자동으로 찾습니다');return}
       rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save();   // 다른 날짜의 편은 화면에서 비움(드라이브 기록은 그대로)
       const kept=rfRead()[d],q=kept?shiftIn(kept):rcRead()[rcKey(d)];
-      if(q){setShift(q);save()}
-      sumUpdate();
-      let v,err='',src='근무자현황';
-      try{v=shiftIn(await Promise.race([window.bgRun(()=>loadRoster(d)),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),q?8000:25000))]))}catch(e){err=e.message}
-      if(!on())return;
-      if(!v){const mv=await window.bgRun(()=>monthShift(d)).catch(()=>undefined);if(!on())return;if(mv){v=mv;src='월간 근무편성'}}
-      if(!v&&err&&q){v=q;src='보관된 근무자현황'}
-      setShift(v);save();sumUpdate();
-      offNote(v==='주'||v==='야'?'':v==='비'?src+': '+d+'은(는) 비번입니다 (주간/야간은 그대로)':err?d+' 근무자현황 조회 실패 — 주간/야간을 확인하세요':d+' 근무자현황에서 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)');
-      const st=se.value==='day'?'주':'야',asg=(await window.bgRun(()=>assignedDesks(d,name,$('term').value,st)).catch(()=>({list:[]}))).list;
-      if(!on())return;
-      if(!deskList().length&&asg.length)setDesks(asg);else renderDesks();
+      const noteOf=(v,src,err)=>v==='주'||v==='야'?'':v==='비'?src+': '+d+'은(는) 비번입니다 (주간/야간은 그대로)':err?d+' 근무자현황 조회 실패 — 주간/야간을 확인하세요':d+' 근무자현황에서 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)';
+      const roster=ms=>Promise.race([window.bgRun(()=>loadRoster(d)),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),ms))]);
+      if(q){setShift(q);offNote(noteOf(q,'근무자현황',''))}
+      else{
+        let v,err='',src='근무자현황';
+        try{v=shiftIn(await roster(25000))}catch(e){err=e.message}
+        if(!on())return;
+        if(!v){const mv=await window.bgRun(()=>monthShift(d)).catch(()=>undefined);if(!on())return;if(mv){v=mv;src='월간 근무편성'}}
+        setShift(v);offNote(noteOf(v,src,err))}
+      save();sumUpdate();
+      const st=se.value==='day'?'주':'야',asgP=()=>window.bgRun(()=>assignedDesks(d,name,$('term').value,st)).then(a=>a.list).catch(()=>[]);
+      if(!deskList().length){const a=await asgP();if(!on())return;if(a.length)setDesks(a)}   // 선택한 부착대가 있으면 배정 확인을 기다리지 않음
+      else renderDesks();
       if(!deskList().length&&viewMode()!=='worker'){msg(d+' '+(st==='주'?'주간':'야간')+' — 📍부착대를 선택한 뒤 조회하세요');return}
       await $('load').onclick();
       if(!on())return;
-      const cur=deskList();
-      if(viewMode()!=='worker'&&asg.length&&!asg.some(x=>cur.includes(x)))msg($('msg').textContent+' · 이 날 배정 부착대는 '+asg.join(', ')+'입니다(현재 선택: '+cur.join(', ')+')');
+      after(my,d,q,st,asgP,roster,noteOf);
     }catch(e){if(on())msg('근무일자 변경 처리 오류: '+e.message)}
     finally{if(on()){window.dateBusy=false;bootLock(false);$('bootnote').textContent=note0}}
   }
