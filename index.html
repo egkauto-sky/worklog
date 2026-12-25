@@ -78,6 +78,7 @@ body.pc #autogrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1f
 body.pc #autopre,body.pc #autook,body.pc #autoload{width:auto;margin:0;padding:8px 14px}body.pc #sealdet .mobonly{display:none!important}
 body.pc .caf{display:flex;gap:6px;margin-bottom:6px}body.pc .caf .on{background:#2563eb;color:#fff!important}
 body.pc #board .on{outline:3px solid #2563eb}
+body.pc #board .bt{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}body.pc #board .wh{white-space:normal;word-break:keep-all}
 body.pc #board .nx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 관리자 콘솔 여부: 근무자 화면과 임시저장도 따로 둠 */window.CONSOLE=new URLSearchParams(location.search).has('console');window.conLocked=false;if(window.CONSOLE){try{window.conLocked=!sessionStorage.getItem('worklog.adm')}catch(e){window.conLocked=true}window.rawFetch=window.fetch.bind(window);window.fetch=(u,o)=>window.conLocked?new Promise(()=>{}):window.rawFetch(u,o);if(window.conLocked)document.body.classList.add('locked')}if(window.CONSOLE){document.body.classList.add('pc');document.title='근무일지 관리자 콘솔'}</script><script>/* 작업 중 표시(하나로 통일): 통신이 0.3초 넘게 걸릴 때 중앙에 회전 아이콘. 씰관리·부착대·근태 창에서는 표시 안 함 */
 (function(){const f=window.fetch.bind(window);const live=new Map();let seq=0,t=0,off=0,w=0,el=null,bg=0;
@@ -94,7 +95,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2300</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2310</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -240,7 +241,8 @@ function teamCtx(){
   const T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',L=all.filter(r=>r.term===T&&r.shift===sh&&r.name&&r.team===team),ds=new Set(L.flatMap(r=>[...deskSet(r.desk)]));
   teamCtx.all=all;teamCtx.k=k;return teamCtx.v={n:L.length,names:new Set(L.map(r=>r.name)),desk:d=>ds.has(bareDesk(d))||ds.has(String(dnum(d)))}}
 const asgOf=r=>(r.worker||'').trim()||((planDB.get(r.key)||{}).worker||'');   // 기록된 작업자, 없으면 AI·수동 배정자
-const teamOk=r=>{const c=teamCtx();return !c||c.desk(r.desk)||c.names.has(asgOf(r))};
+const asgList=r=>asgOf(r).split(/[,\/·]+/).map(x=>x.trim()).filter(Boolean);   // 한 편에 여러 명을 적은 경우
+const teamOk=r=>{const c=teamCtx();return !c||c.desk(r.desk)||asgList(r).some(n=>c.names.has(n))};
 function conOk(r){return !window.CONSOLE||(teamOk(r)&&(!conDesk||r.desk===conDesk)&&(!conSt||(conSt==='late'?lateOf(r):stOf(r)===conSt)))}
 const conAll=()=>!!window.CONSOLE&&viewMode()==='all';
 const scopeDesks=()=>conAll()?(DESKS[$('term').value]||[]):deskList();
@@ -1951,12 +1953,14 @@ function conBoard(){
     const b=bareDesk(d),n=String(dnum(d)),R=RR.filter(r=>r.desk===d),c={late:0,miss:0,work:0,wait:0,done:0};
     R.forEach(r=>{const k=lateOf(r)?'late':stOf(r);c[k]++;sum[k]++});
     const W=L.filter(x=>x.ds.has(b)||x.ds.has(n)),on=W.filter(x=>!x.abs),LR=R.filter(r=>lateOf(r)||['wait','work'].includes(stOf(r))),un=LR.filter(r=>!asgOf(r)).length,nobody=!!all&&L.length>0&&!on.length&&un>0;if(nobody)sum.nobody++;
-    const as=on.length?[]:[...new Set(LR.map(asgOf).filter(Boolean))];
+    const busy=new Set(R.filter(r=>stOf(r)==='work').flatMap(asgList)),ros=new Set(W.map(x=>x.r.name)),as=[...new Set(LR.flatMap(asgList))].filter(n=>!ros.has(n)||!on.some(x=>x.r.name===n));   // 담당자 외에 배정·작업 중인 사람 모두
+    const nm=n=>busy.has(n)?`<u title="작업 중">${esc(n)}</u>`:esc(n);
     const cls=c.late?'late':c.work?'work':c.miss?'miss':c.wait?'wait':c.done?'done':'none';
-    const cur=R.find(r=>lateOf(r))||R.find(r=>stOf(r)==='work')||R.find(r=>stOf(r)==='wait');
-    const who=on.map(x=>esc(x.r.name)).concat(W.filter(x=>x.abs).map(x=>`<s style="color:#b91c1c">${esc(x.r.name)}</s>`)).concat(as.length?[`<span style="color:#6d28d9" title="배정: ${esc(as.join(', '))}">${esc(as.slice(0,2).join(', '))}${as.length>2?' 외 '+(as.length-2):''}</span>`]:[]).join(', ');
+    const act=R.filter(r=>lateOf(r)||stOf(r)==='work'),wt=R.find(r=>stOf(r)==='wait'),curs=act.length?act:wt?[wt]:[];   // 지연·진행 중인 편은 모두, 없으면 다음 편
+    const curTx=cur=>`<div class="wh">${esc(cur.flight)} ${lateOf(cur)?'투입끝 '+tm(cur.bagLast):stOf(cur)==='work'?'시작 '+esc(cur.start):'예정 '+tm(cur.est||cur.sch)}${asgOf(cur)?' '+esc(asgOf(cur)):''}</div>`;
+    const who=on.map(x=>nm(x.r.name)).concat(W.filter(x=>x.abs).map(x=>`<s style="color:#b91c1c">${esc(x.r.name)}</s>`)).concat(as.map(n=>`<span style="color:#5b21b6;font-weight:bold" title="배정·작업 중인 근무자">${nm(n)}</span>`)).join(', ');
     const cnt=[['late','지연'],['work','진행'],['wait','대기'],['miss','미기록'],['done','종료']].filter(([k])=>c[k]).map(([k,t])=>t+' '+c[k]).join(' · ');
-    return `<button type="button" class="bt ${cls}${conDesk===d?' on':''}" data-cd="${esc(d)}"><div class="nx"><b>${esc(d)}</b> ${who}${nobody?' <b style="color:#b91c1c;font-size:12px">'+(un===LR.length?'담당 없음':'미배정 '+un+'편')+'</b>':''}</div><div>${cnt||'편 없음'}</div><div class="nx">${cur?esc(cur.flight)+' '+(lateOf(cur)?'투입끝 '+tm(cur.bagLast):stOf(cur)==='work'?'시작 '+esc(cur.start):'예정 '+tm(cur.est||cur.sch))+(asgOf(cur)?' '+esc(asgOf(cur)):''):'&nbsp;'}</div></button>`});
+    return `<button type="button" class="bt ${cls}${conDesk===d?' on':''}" data-cd="${esc(d)}"><div class="wh"><b>${esc(d)}</b> ${who}${nobody?' <b style="color:#b91c1c;font-size:12px">'+(un===LR.length?'담당 없음':'미배정 '+un+'편')+'</b>':''}</div><div>${cnt||'편 없음'}</div>${curs.slice(0,4).map(curTx).join('')||'<div>&nbsp;</div>'}${curs.length>4?`<div>외 ${curs.length-4}편</div>`:''}</button>`});
   const chip=(k,t,bg,tip)=>`<button type="button" data-cs="${k}" class="${conSt===k?'on':''}" style="background:${sum[k]?bg:'#fff'}" title="${tip}">${t} ${sum[k]}</button>`;
   const h='<div class="bs">'+chip('late','🔴 지연','#fecaca','수하물 투입이 끝났는데 작업시작이 없는 편')+chip('work','🟡 진행','#ffe14d','작업시작이 있고 종료가 없는 편')+chip('miss','🟠 미기록','#ffedd5','변경시간이 20분 넘게 지났는데 작업 기록이 없는 편')+chip('wait','🔵 대기','#dbeafe','작업을 기다리는 편')+chip('done','🟢 종료','#dcfce7','작업종료가 입력된 편')+(sum.nobody?`<span style="align-self:center;color:#b91c1c;font-weight:bold">담당·배정 없는 부착대 ${sum.nobody}곳</span>`:'')+(conDesk||conSt?'<button type="button" data-cx="1">✕ 전체 보기'+(conDesk?' ('+esc(conDesk)+')':'')+'</button>':'')+'</div>'+(tc&&!tc.n?`<div style="margin:8px 0;color:#92400e;font-weight:bold">이 근무(${$('shift').value==='day'?'주간':'야간'})에 배정된 ${esc($('team').value)} 근무자가 없습니다 — 팀을 "전체"로 바꾸면 모두 보입니다</div>`:'')+'<div class="bg">'+tiles.join('')+'</div>';
   if(h!==boardHtml)el.innerHTML=boardHtml=h}
