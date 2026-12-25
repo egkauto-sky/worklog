@@ -51,7 +51,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1224-2100</small></h1>
+<h1>세관전자택 근무일지 <small style="font-size:11px;color:#888">v1225-0930</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -411,13 +411,15 @@ async function driveRows(desksArg){
   if(!j.rows||!(j.ver>=2))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요(예전 버전에서는 작업시작·작업종료 값이 빈칸으로 보입니다)');
   return j.rows;
 }
+const viewCtx=()=>[$('date').value,$('shift').value,$('term').value].join('|');   // 조회 도중 근무일자·근무·터미널이 바뀌었는지 확인용
 async function doLoad(){
-  msg('');
+  msg('');const c0=viewCtx();
   const wm=viewMode()==='worker',allD=wm?(DESKS[$('term').value]||deskList()):null,meW=($('worker').value||'').trim();   // 조회구분=작업자: 부착대 선택을 무시하고 터미널 전체에서 내 작업(기록·배정)만
   if(wm)await loadPlan().catch(()=>{});
   const drP=driveRows(allD||undefined);drP.catch(()=>{});   // 항공 자료 조회와 드라이브 기록 조회를 동시에
   let found=new Map(),dg={total:0,inwin:0,car:0,cars:new Set(),term:0},rs={label:'항공자료 없음'},cerr='';
   try{({found,dg,rs}=await collect(allD||undefined))}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;if(!/오늘~내일|자료가 없습니다/.test(e.message))openWin('win-set')}
+  if(viewCtx()!==c0)return;   // 옛 근무일자 조회 결과로 화면·드라이브를 건드리지 않음
   let cancelled=0;const keep=new Map(rows.map(r=>[r.key,r])),fresh=[];
   for(const [key,d] of found){
     if(/결항|CNL/.test(d.remark||'')){cancelled++;keep.delete(key);continue}
@@ -427,6 +429,7 @@ async function doLoad(){
   }
   let dn=0,dmsg='';
   try{const dr=await drP;
+    if(viewCtx()!==c0)return;
     if(dr===null)dmsg=' / 드라이브 연동 미설정(기록 불러오지 않음)';
     else{const ix=n=>HEAD.indexOf(n),sc=a=>(a[ix('작업시작')]?1:0)+(a[ix('작업종료')]?2:0)+(a[ix('씰번호')]?1:0),alts=new Map(),m=new Map();
       dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).forEach(a=>{const k=a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')];if(m.has(k)){(alts.get(k)||alts.set(k,[]).get(k)).push(m.get(k))}m.set(k,a)});   // 같은 편의 예전 중복 줄(변경시간만 다름)은 alts에 보관 → 삭제할 때 함께 지움
@@ -497,8 +500,9 @@ async function fillFromDrive(){
 async function refresh(auto){
   const act=document.activeElement;
   if(auto&&act&&act.tagName==='INPUT'&&act.type!=='checkbox'&&$('body').contains(act)&&act.value)return;   // 입력 중이면 다음 주기로
-  const hm=hmNow();let c;
+  const hm=hmNow(),c0=viewCtx();let c;
   try{c=await collect()}catch(e){msg((auto?'자동 갱신 실패 ':'갱신 오류 ')+hm+': '+e.message);return}
+  if(viewCtx()!==c0||window.dateBusy)return;   // 갱신 도중 근무일자·근무가 바뀜
   const xrOnly=!!auto&&rows.some(r=>r.xr&&r.sel);   // 직접 근무일지 작성에서 선택한 경우는 제한 없음
   const idx=new Map(rows.map(r=>[r.key,r]));let chg=0,add=0;const aChg=[],aAdd=[];
   for(const [key,d] of c.found){
@@ -574,7 +578,7 @@ setInterval(almDelays,60000);
 $('refresh').onclick=()=>refresh(false);
 let autoLast=Date.now();
 {const e=$('autoevery');let v='2';try{v=localStorage.getItem('worklog.autoevery2')||'2'}catch(x){}if(!['0.5','1','2','3','5'].includes(v))v='2';e.value=v;e.onchange=()=>{try{localStorage.setItem('worklog.autoevery2',e.value)}catch(x){}autoLast=Date.now()}}
-setInterval(()=>{if(document.hidden||window.booting||!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();$('autosign').hidden=false;window.bgRun(()=>refresh(true)).finally(()=>{$('autosign').hidden=true})},5000);
+setInterval(()=>{if(document.hidden||window.booting||window.dateBusy||!$('auto').checked||!rows.length)return;if(Date.now()-autoLast<+$('autoevery').value*60000-3000)return;autoLast=Date.now();$('autosign').hidden=false;window.bgRun(()=>refresh(true)).finally(()=>{$('autosign').hidden=true})},5000);
 const seal=i=>document.querySelector(`.seal[data-i="${i}"]`);
 // 한 편에 씰번호 여러 개: 스캔할 때마다 추가됨(쉼표로 연결되어 저장)
 const sealsOf=r=>(r.seal||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -1798,6 +1802,60 @@ async function freshShift(curShift){
 }
 // ---- 앱을 시작할 때: 같은 근무의 이전 자료는 흐리게 먼저 보여주고(입력 잠금), 뒤에서 최신 자료로 바꿈 ----
 function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opacity=on?'0.45':'';e.hidden=!on}
+// ---- 근무일자를 직접 바꿨을 때: 그 날짜의 근무자현황으로 주간/야간을 맞추고 다시 조회 ----
+// 순서: ① 이 기기에 보관한 근무자현황(바로) → ② 서버의 최신 근무자현황 → ③ 월간 근무편성(근태 달력의 주/야/비)
+(()=>{
+  const de=$('date'),se=$('shift');let good=de.value,run=0,timer=0,shiftTouched=false;
+  const okDate=v=>/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(v);
+  const mark=()=>{if(okDate(de.value)&&!window.dateBusy)good=de.value};
+  de.addEventListener('focus',mark);de.addEventListener('pointerdown',mark);
+  se.addEventListener('change',()=>{shiftTouched=true});   // 사용자가 주간/야간을 직접 고르면 그 선택을 우선
+  const shiftIn=list=>{const n=$('worker').value.trim(),T=TERM_CODE[$('term').value],L=list.filter(r=>r.name===n),r=L.find(x=>x.term===T)||L[0];return r?r.shift:''};
+  const setShift=v=>{if(!shiftTouched&&(v==='주'||v==='야'))se.value=v==='주'?'day':'night'};
+  async function monthShift(d){
+    const y=+d.slice(0,4),m=+d.slice(5,7);delete attSched[y+pad(m)];
+    await attSchedLoad(y,m);const mp=attSched[y+pad(m)];return mp?(mp[d]||''):undefined}
+  de.addEventListener('change',()=>{
+    const d=de.value;
+    if(d!==good&&(rows.some(r=>r.dirty)||sending.size)){   // 저장 전인 편은 줄에 날짜가 없어 새 날짜로 저장될 수 있음 → 날짜를 바꾸지 않음
+      if(okDate(good)){de.value=good;save()}
+      msg('아직 드라이브에 저장되지 않은 편이 있어 근무일자를 바꾸지 않았습니다. 저장이 끝난 뒤 다시 바꿔 주세요.');return}
+    if(!okDate(d))return;   // PC에서 연도를 입력하는 중
+    window.dateTouched=true;window.dateBusy=true;shiftTouched=false;good=d;
+    const my=++run;bootLock(true);$('bootnote').textContent=d+' 근무 확인 중 (입력 잠금)';
+    clearTimeout(timer);timer=setTimeout(()=>go(my,d),600);   // PC에서 월·일을 이어서 입력할 때 한 번만 조회
+  });
+  async function go(my,d){
+    const on=()=>my===run,note0='이전 자료 · 갱신 중 (입력 잠금)';
+    try{
+      while(window.booting&&on())await new Promise(z=>setTimeout(z,100));
+      if(!on())return;
+      bootLock(true);
+      const name=$('worker').value.trim();
+      if(!name||!$('term').value||!$('gurl').value.trim()||!$('gtok').value.trim()){sumUpdate();msg('⚙️설정(터미널·근무자·드라이브 연동)을 입력하면 근무일자에 맞는 근무를 자동으로 찾습니다');return}
+      rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save();   // 다른 날짜의 편은 화면에서 비움(드라이브 기록은 그대로)
+      const kept=rfRead()[d],q=kept?shiftIn(kept):rcRead()[rcKey(d)];
+      if(q){setShift(q);save()}
+      sumUpdate();
+      let v,err='',src='근무자현황';
+      try{v=shiftIn(await Promise.race([window.bgRun(()=>loadRoster(d)),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),q?8000:25000))]))}catch(e){err=e.message}
+      if(!on())return;
+      if(!v){const mv=await window.bgRun(()=>monthShift(d)).catch(()=>undefined);if(!on())return;if(mv){v=mv;src='월간 근무편성'}}
+      if(!v&&err&&q){v=q;src='보관된 근무자현황'}
+      setShift(v);save();sumUpdate();
+      offNote(v==='주'||v==='야'?'':v==='비'?src+': '+d+'은(는) 비번입니다 (주간/야간은 그대로)':err?d+' 근무자현황 조회 실패 — 주간/야간을 확인하세요':d+' 근무자현황에서 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)');
+      const st=se.value==='day'?'주':'야',asg=(await window.bgRun(()=>assignedDesks(d,name,$('term').value,st)).catch(()=>({list:[]}))).list;
+      if(!on())return;
+      if(!deskList().length&&asg.length)setDesks(asg);else renderDesks();
+      if(!deskList().length&&viewMode()!=='worker'){msg(d+' '+(st==='주'?'주간':'야간')+' — 📍부착대를 선택한 뒤 조회하세요');return}
+      await $('load').onclick();
+      if(!on())return;
+      const cur=deskList();
+      if(viewMode()!=='worker'&&asg.length&&!asg.some(x=>cur.includes(x)))msg($('msg').textContent+' · 이 날 배정 부착대는 '+asg.join(', ')+'입니다(현재 선택: '+cur.join(', ')+')');
+    }catch(e){if(on())msg('근무일자 변경 처리 오류: '+e.message)}
+    finally{if(on()){window.dateBusy=false;bootLock(false);$('bootnote').textContent=note0}}
+  }
+})();
 $('sendsign').onclick=resend;
 setTimeout(sendSign,0);
 if(!/^#add=/.test(location.hash)){
@@ -1806,7 +1864,7 @@ if(!/^#add=/.test(location.hash)){
     const dirty=rows.some(r=>r.dirty),old=rows,prevDate=(()=>{try{return JSON.parse(localStorage.getItem(KEY)).date}catch(e){return ''}})();
     const cur=$('shift').value,q=dirty?null:quickShift(cur);
     const preview=!!q&&old.length>0&&q.date===$('date').value&&q.shift===cur;
-    const apply=p=>{$('date').value=p.date;$('shift').value=p.shift;try{sumUpdate()}catch(e){}};
+    const apply=p=>{if(window.dateTouched)return;$('date').value=p.date;$('shift').value=p.shift;try{sumUpdate()}catch(e){}};
     if(!dirty){
       window.booting=true;rows=[];
       if(preview)bootLock(true);   // 화면은 그대로 두고 흐리게
@@ -1819,8 +1877,8 @@ if(!/^#add=/.test(location.hash)){
       apply(used);offNote(used.note);
       const load=()=>preview?window.bgRun(()=>$('load').onclick()):$('load').onclick();
       await load();
-      const p=await fresh;offNote(p.note);
-      if(!p.failed&&(p.date!==used.date||p.shift!==used.shift)){   // 근무가 바뀌었으면 다시 조회
+      const p=await fresh;if(!window.dateTouched)offNote(p.note);
+      if(!window.dateTouched&&!p.failed&&(p.date!==used.date||p.shift!==used.shift)){   // 근무가 바뀌었으면 다시 조회
         apply(p);rows=[];window.booting=true;bootLock(false);$('body').innerHTML='';await $('load').onclick()}
       window.booting=false;
       let kept=false;if(!rows.length&&old.length&&prevDate===$('date').value){rows=old;save();kept=true}
