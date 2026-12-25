@@ -56,6 +56,9 @@ body.pc #body button{padding:5px 8px;font-weight:normal}
 body.pc #body input.seal{width:130px}body.pc #body input.t{width:56px}body.pc #body input.tw{width:80px}body.pc #body input.tm{width:130px}
 body.pc #body input[type=checkbox]{width:20px;height:20px}
 body.pc #body tr.on{background:#fff7d6}body.pc #body tr.work td{background:#ffe14d}body.pc #body tr.late td{background:#fecaca}
+body.locked>*:not(#gate){display:none!important}
+body:not(.locked) #gate{display:none}
+#gate{max-width:360px;margin:12vh auto;padding:20px;border:1px solid #bbb;border-radius:10px;background:#fff}#gate input{display:block;width:100%;box-sizing:border-box;margin:4px 0 12px}
 body.pc #refresh{display:block!important}
 body.pc #board .bs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
 body.pc #board button{width:auto;margin:0;font-size:13px;text-align:left;cursor:pointer}
@@ -67,7 +70,7 @@ body.pc #board .bt.late{background:#fecaca;border-left-color:#dc2626}body.pc #bo
 body.pc #attadm table{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:13px}body.pc #attadm th,body.pc #attadm td{border:1px solid #bbb;padding:5px 7px;text-align:left}body.pc #attadm th{background:#eee}body.pc #attadm button{width:auto;margin:0 2px;padding:5px 12px}body.pc #attadm input{width:auto}body.pc #win-att .wbox{max-width:980px}
 body.pc #board .on{outline:3px solid #2563eb}
 body.pc #board .nx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 관리자 콘솔 여부: 근무자 화면과 임시저장도 따로 둠 */window.CONSOLE=new URLSearchParams(location.search).has('console');if(window.CONSOLE){document.body.classList.add('pc');document.title='근무일지 관리자 콘솔'}</script><script>/* 작업 중 표시(하나로 통일): 통신이 0.3초 넘게 걸릴 때 중앙에 회전 아이콘. 씰관리·부착대·근태 창에서는 표시 안 함 */
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e25"></head><body><script>/* 관리자 콘솔 여부: 근무자 화면과 임시저장도 따로 둠 */window.CONSOLE=new URLSearchParams(location.search).has('console');window.conLocked=false;if(window.CONSOLE){try{window.conLocked=!sessionStorage.getItem('worklog.adm')}catch(e){window.conLocked=true}window.rawFetch=window.fetch.bind(window);window.fetch=(u,o)=>window.conLocked?new Promise(()=>{}):window.rawFetch(u,o);if(window.conLocked)document.body.classList.add('locked')}if(window.CONSOLE){document.body.classList.add('pc');document.title='근무일지 관리자 콘솔'}</script><script>/* 작업 중 표시(하나로 통일): 통신이 0.3초 넘게 걸릴 때 중앙에 회전 아이콘. 씰관리·부착대·근태 창에서는 표시 안 함 */
 (function(){const f=window.fetch.bind(window);const live=new Map();let seq=0,t=0,off=0,w=0,el=null,bg=0;
 const MAXAGE=12000;   // 12초 넘게 끝나지 않는 통신은 멈춘 것으로 보고 '작업 중' 표시에서 제외(표시가 계속 남는 것 방지)
 const skip=()=>['win-seal','win-desk','win-att'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden});
@@ -82,7 +85,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2000</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2100</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -94,6 +97,7 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&argument
 <div class="flt" id="fltbar"><button type="button" data-flt="all" class="on">전체</button><button type="button" data-flt="wait">작업대기</button><button type="button" data-flt="work">작업시작</button><button type="button" data-flt="done">작업종료</button></div>
 </fieldset>
 <div id="board" class="pconly"></div>
+<div id="attnews" hidden style="margin:8px 0;padding:10px;border:2px solid #2563eb;border-radius:8px;background:#eff6ff"></div>
 <div id="offnote" hidden style="margin:8px 0;padding:10px;border:2px solid #b45309;border-radius:8px;background:#fef3c7;color:#92400e;font-weight:bold"></div><p id="msg"></p>
 <div id="bootnote" hidden style="margin:8px 0;padding:8px;border:2px solid #1e3a8a;border-radius:8px;background:#dbeafe;color:#1e3a8a;font-weight:bold;text-align:center">이전 자료 · 갱신 중 (입력 잠금)</div>
 <div id="body"></div>
@@ -1670,7 +1674,7 @@ function renderAtt(){
     cells+=`<div class="ac${ds===attSel?' sel':''}${ds===today?' today':''}" data-ad="${ds}"><div class="an" style="color:${dw===0?'#dc2626':dw===6?'#2563eb':'#111'}">${d}${s?`<span class="as as${s}">${s}</span>`:''}</div>${l?`<div class="al" style="background:${ATT_COL[l.kind]||'#6b7280'}">${esc(l.kind)}</div>`:''}${reqTag(o.req[ds])}${t&&(t.in||t.out)?`<div class="at">${esc(t.in||'--')}<br>${esc(t.out||'--')}</div>`:''}</div>`;
   }
   const t=o.time[attSel]||{},l=o.leave[attSel],dt=new Date(attSel+'T00:00:00');
-  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b>${esc(attName())}</b><span id="attrem" style="background:#fee2e2;padding:2px 8px;border-radius:10px;font-weight:bold">연차(반차) 남은 ${attNum(rem)} / ${attNum(o.total)}일${wq?` · 결재 대기 ${wq}건`:''}</span><button type="button" id="attset">총연차 설정</button></div>
+  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b>${esc(attName())}</b><span id="attrem" style="background:#fee2e2;padding:2px 8px;border-radius:10px;font-weight:bold">연차(반차) 남은 ${attNum(rem)} / ${attNum(o.total)}일${wq?` · 결재 대기 ${wq}건`:''}</span>${o.appr&&!adm?'':'<button type="button" id="attset">총연차 설정</button>'}</div>
 ${window.CONSOLE?'':`<div class="btns" style="margin:8px 0"><button type="button" id="attin">▶ 출근 기록 (지금)</button><button type="button" id="attout">■ 퇴근 기록 (지금)</button></div>`}
 <div id="attnav"><button type="button" id="attprev">◀</button><b>${attY}년 ${attM}월</b><button type="button" id="attnext">▶</button></div>
 <div id="attcal"><div class="ah" style="color:#dc2626">일</div><div class="ah">월</div><div class="ah">화</div><div class="ah">수</div><div class="ah">목</div><div class="ah">금</div><div class="ah" style="color:#2563eb">토</div>${cells}</div>
@@ -1681,18 +1685,40 @@ ${window.CONSOLE?'':`<div class="btns" style="margin:8px 0"><button type="button
 <div class="attrow">${adm&&o.appr?'결근 등록':'결근신청'} <select id="atk">${ATT_KINDS.map(k=>`<option${l&&l.kind===k?' selected':''}>${k}</option>`).join('')}</select> ~ <input type="date" id="ate" value="${attSel}"> <input id="atw" placeholder="사유(선택)" value="${esc(l?l.why:'')}" style="flex:1;min-width:90px"><button type="button" id="attreq">${adm&&o.appr?'등록(바로 승인)':'신청'}</button>${cancelBtn(o,attSel,adm)}</div>${o.appr&&!adm?'<div style="font-size:12px;color:#555">신청하면 관리자 결재 후 근무현황에 반영됩니다</div>':''}</div>`;
   attDeskAuto().catch(()=>{});
 }
+// ---- 근무자: 결재 결과 알림(앱을 열거나 다시 볼 때, 확인을 누를 때까지 표시) ----
+const NEWSK='worklog.attseen';let newsAt=0,newsFor='',newsKeys=[],newsSig='';
+async function attNews(force){
+  if(window.CONSOLE)return;const me=attName(),box=$('attnews');
+  if(newsFor!==me){newsFor=me;box.hidden=true;newsSig='';newsAt=0}
+  if(!me||!$('gurl').value.trim()||!$('gtok').value.trim()||document.hidden||!force&&Date.now()-newsAt<300000)return;
+  newsAt=Date.now();const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  try{
+    const O=await window.bgRun(()=>Promise.all([y,...(m>10?[y+1]:m<1?[y-1]:[])].map(k=>attLoad(k,true))));if(attName()!==me)return;
+    let seen={};try{seen=JSON.parse(localStorage.getItem(NEWSK))||{}}catch(e){}
+    const old=seen[me],lim=ymdD(new Date(Date.now()-14*86400000)),L=[];newsKeys=[];
+    O.forEach(o=>Object.entries(o.req).forEach(([d,q])=>{if(!q.by||/대기$/.test(q.st))return;const k=[d,q.kind,q.st,q.at,q.note].join('|');newsKeys.push(k);
+      if(old?!old.includes(k):q.at>=lim)L.push([me,d,q.kind,q.note,q.at,q.st])}));
+    if(!L.length){box.hidden=true;return}
+    const txt=g=>{const cn=/^취소 반려/.test(g.why),t=cn?'취소 신청 반려(결근 유지)':g.st==='취소됨'?'취소됨':g.st,w=g.why.replace(/^취소 반려:? ?/,'');
+      return `<div>${g.st==='반려'||cn?'❌':'✅'} ${esc(g.days[0].slice(5).replace('-','/'))}${g.days.length>1?' ~ '+esc(g.days[g.days.length-1].slice(5).replace('-','/')):''} ${esc(g.kind)} <b>${esc(t)}</b>${w?' — '+esc(w):''}</div>`};
+    box.innerHTML='<b>🗓️ 근태 결재 결과</b>'+admGroups(L).map(txt).join('')+'<button type="button" id="newsok" style="margin-top:8px">확인</button>';box.hidden=false;
+    const sig=L.join();if(sig!==newsSig){newsSig=sig;const ds=L.filter(x=>x[5]!=='반려').map(x=>x[1]);if(ds.length)rosterTouched(ds)}   // 승인·취소는 근무현황도 최신으로
+  }catch(e){newsAt=0}
+}
+$('attnews').addEventListener('click',e=>{if(e.target.id!=='newsok')return;try{const s=JSON.parse(localStorage.getItem(NEWSK)||'{}');s[newsFor]=newsKeys;localStorage.setItem(NEWSK,JSON.stringify(s))}catch(x){}$('attnews').hidden=true});
+if(!window.CONSOLE){setTimeout(()=>attNews(),4000);['visibilitychange'].forEach(v=>document.addEventListener(v,()=>attNews()));window.addEventListener('focus',()=>attNews());setInterval(()=>attNews(),600000);$('worker').addEventListener('change',()=>attNews(true))}
 // ---- 관리자 콘솔: 근태 결재 ----
 let admPw='',admMonth='',admData=null,admGrp=[],admErr='';
 if(window.CONSOLE)try{admPw=sessionStorage.getItem('worklog.adm')||''}catch(e){}   // 브라우저를 닫으면 다시 입력
 const admBy=()=>$('worker').value.trim()||'관리자';
 const admArg=()=>window.CONSOLE&&admPw?{admin:admPw,by:admBy()}:{};
-const admOut=()=>{admPw='';admData=null;conName='';try{sessionStorage.removeItem('worklog.adm')}catch(e){}};
+const admOut=why=>{window.conLocked=true;try{save();sessionStorage.removeItem('worklog.adm');if(why)sessionStorage.setItem('worklog.admerr',why)}catch(e){}location.reload()};   // 콘솔 전체 잠금
 const nextDay=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+1);return ymdD(x)};
 async function admLoad(quiet){
   if(!admPw)return;if(!admMonth)admMonth=ymdD(new Date()).slice(0,7);const m=admMonth;
   try{const url=$('gurl').value.trim(),j=quiet?await fpost(url,{token:$('gtok').value.trim(),action:'att_admin',admin:admPw,month:m},1,true):await dpost({action:'att_admin',admin:admPw,month:m});
     if(!j.ok)throw new Error(j.error||'오류');if(m!==admMonth)return;admData=j;admErr='';try{sessionStorage.setItem('worklog.adm',admPw)}catch(e){}}
-  catch(e){if(quiet&&!/비밀번호/.test(e.message))return;admErr=e.message;if(/비밀번호가 맞지|비밀번호가 필요|ADMIN_PW/.test(e.message))admOut()}
+  catch(e){if(quiet&&!/비밀번호/.test(e.message))return;admErr=e.message;if(/비밀번호가 맞지|비밀번호가 필요|ADMIN_PW/.test(e.message)){admOut(e.message);return}}
   admDraw(quiet)}
 function admGroups(L){   // 한 번에 신청한 이어진 날짜는 한 줄로
   const g=[];[...L].sort((a,b)=>(a[4]+a[0]+a[1]<b[4]+b[0]+b[1]?-1:1)).forEach(p=>{const x=g[g.length-1];
@@ -1702,7 +1728,6 @@ function admDraw(quiet){
   const n=admData?admData.pend.length:0,ib=document.querySelector('[data-win="win-att"] small');if(ib)ib.innerHTML='근태'+(admPw&&n?` <b style="color:#dc2626">${admGroups(admData.pend).length}건</b>`:'');
   const el=$('attadm');if($('win-att').hidden||quiet&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const er=admErr?`<div style="color:#b00;font-weight:bold">${esc(admErr)}</div>`:'';
-  if(!admPw){el.innerHTML='<b>근태 결재</b> — 관리자 비밀번호 <input type="password" id="admpw" autocomplete="off"> <button type="button" data-adm="in">확인</button>'+er;return}
   if(!admData){el.innerHTML=er||'불러오는 중...';return}
   const ppl={};admData.people.forEach(p=>ppl[p[0]+'|'+p[1]]=p);admGrp=admGroups(admData.pend);
   const span=g=>esc(g.days[0])+(g.days.length>1?' ~ '+esc(g.days[g.days.length-1].slice(5))+` (${g.days.length}일)`:'');
@@ -1718,13 +1743,12 @@ function admDraw(quiet){
 function admOpen(){admDraw();if(admPw)admLoad()}
 if(window.CONSOLE){
   const el=$('attadm');
-  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^adm(pw|who)$/.test(e.target.id)){e.preventDefault();el.querySelector(e.target.id==='admpw'?'[data-adm=in]':'#admwho~[data-adm=who]').click()}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='admwho'){e.preventDefault();el.querySelector('#admwho~[data-adm=who]').click()}});
   el.addEventListener('change',e=>{if(e.target.id==='admmon'&&e.target.value){admMonth=e.target.value;admLoad()}});
   let busy=false;
   el.addEventListener('click',async e=>{const b=e.target.closest('[data-adm]');if(!b||busy)return;const a=b.dataset.adm;
-    if(a==='in'){admPw=$('admpw').value;if(admPw){admErr='';admDraw();await admLoad()}return}
     if(a==='re'){admLoad();return}
-    if(a==='out'){admOut();admErr='';$('attbody').innerHTML='';admDraw();return}
+    if(a==='out'){admOut();return}
     if(a==='who'){const n=(b.dataset.n||$('admwho').value).trim();if(!n)return;conName=n;$('admwho').value=n;await openAtt();$('attbody').scrollIntoView({block:'start'});return}
     const g=admGrp[+b.dataset.g];if(!g)return;const yes=a==='yes',cn=g.st==='취소대기',t=`${g.name} ${g.days[0]}${g.days.length>1?' ~ '+g.days[g.days.length-1]:''} ${g.kind}${cn?' 취소':''}`;
     let note='';if(yes){if(!confirm(t+' 신청을 승인할까요?'))return}else{note=prompt(t+' 신청을 반려합니다. 사유(선택):','');if(note===null)return}
@@ -1735,7 +1759,23 @@ if(window.CONSOLE){
       if(yes&&j.done){rosterTouched(g.days);if(autoCfg.on)setTimeout(()=>{autoRun('full',true,{}).then(r=>autoNote(r,'근태 결재 재배정')).catch(()=>{})},800)}
       if(conName===g.name){attDB={};await openAtt()}else await admLoad()}
     catch(err){admErr='결재 실패: '+err.message;admDraw()}finally{busy=false;b.disabled=false}});
-  setInterval(()=>{if(!document.hidden)admLoad(true)},180000);setTimeout(()=>admLoad(true),5000)}
+  setInterval(()=>{if(!document.hidden)admLoad(true)},180000);setTimeout(()=>admLoad(true),1000);
+  const g=document.createElement('form');g.id='gate';document.body.appendChild(g);
+  if(window.conLocked){
+    let why='';try{why=sessionStorage.getItem('worklog.admerr')||'';sessionStorage.removeItem('worklog.admerr')}catch(e){}
+    g.innerHTML='<h2 style="margin:0 0 12px">근무일지 관리자 콘솔</h2><div id="gdrv">드라이브 비밀번호<input id="gdrvpw" type="password" autocomplete="off"></div>관리자 비밀번호<input id="gadm" type="password" autocomplete="off"><button type="submit" style="width:100%">열기</button><div id="gmsg" style="margin-top:10px;color:#b00;font-weight:bold"></div>';
+    $('gdrv').hidden=!!$('gtok').value.trim();$('gmsg').textContent=why;setTimeout(()=>($('gdrv').hidden?$('gadm'):$('gdrvpw')).focus(),0);
+    let wait=false;
+    g.addEventListener('submit',async e=>{e.preventDefault();if(wait)return;const tok=$('gdrvpw').value.trim()||$('gtok').value.trim(),pw=$('gadm').value;
+      if(!tok||!pw){$('gmsg').textContent='비밀번호를 입력하세요';return}
+      wait=true;$('gmsg').textContent='확인 중...';const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
+      try{const r=await window.rawFetch($('gurl').value.trim(),{method:'POST',signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,action:'att_admin',admin:pw,month:ymdD(new Date()).slice(0,7)})}),j=await r.json();
+        if(!j.ok)throw new Error(j.error||'오류');
+        try{localStorage.setItem('worklog.gtok',tok);sessionStorage.setItem('worklog.adm',pw)}catch(x){}location.reload();return}
+      catch(err){const m=err.message||'';if(/인증 실패/.test(m))$('gdrv').hidden=false;
+        $('gmsg').textContent=/인증 실패/.test(m)?'드라이브 비밀번호가 맞지 않습니다':/예전 판|저장할 내용이 없/.test(m)?'새 Code.gs 배포가 필요합니다':/비밀번호|ADMIN_PW/.test(m)?m:'서버에 연결하지 못했습니다. 잠시 후 다시 누르세요'}
+      finally{clearTimeout(to);wait=false}})}
+}
 // ---- 배정 부착대(근무현황 자동 + 근태 화면 지정값: 근무일지 전용, 근무현황 원본은 변경하지 않음) ----
 // 근무자현황 파일 표기 방식으로: 14A,14B → 14A/B · 16B,17A → 16B/17A
 const fmtDeskSpec=l=>{const g=[],m={};l.forEach(x=>{const q=/^(\d+)([A-Z]?)$/.exec(x);if(!q)return;if(!(q[1] in m)){m[q[1]]=[];g.push(q[1])}if(q[2])m[q[1]].push(q[2]);else if(!m[q[1]].length)m[q[1]].push('')});return g.map(n=>n+m[n].filter((v,i,a)=>a.indexOf(v)===i).map((v,i)=>i&&v?v:v).join('/')).join('/')};
