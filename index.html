@@ -98,7 +98,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2370</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1227-1750</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -505,12 +505,14 @@ async function doLoad(){
   let found=new Map(),dg={total:0,inwin:0,car:0,cars:new Set(),term:0},rs={label:'항공자료 없음'},cerr='';
   try{({found,dg,rs}=await collect(allD||undefined))}catch(e){if(/^(터미널|부착대를)/.test(e.message))throw e;cerr=e.message;if(!/오늘~내일|자료가 없습니다/.test(e.message)&&!window.CONSOLE)openWin('win-set')}
   if(viewCtx()!==c0)return;   // 옛 근무일자 조회 결과로 화면·드라이브를 건드리지 않음
-  let cancelled=0;const keep=new Map(rows.map(r=>[r.key,r])),fresh=[];
+  let cancelled=0;const keep=new Map(rows.map(r=>[r.key,r])),fresh=[],from=new Map();
   for(const [key,d] of found){
     if(/결항|CNL/.test(d.remark||'')){cancelled++;const x=keep.get(key);if(!(x&&x.dirty))keep.delete(key);continue}
-    const p=keep.get(key);keep.delete(key);
+    let p=keep.get(key);keep.delete(key);
+    {const dk='drv|'+d._desk+'|'+d.flightId+'|'+fmt(d.scheduleDatetime),q=keep.get(dk);if(q&&q.dirty&&!(p&&p.dirty)){p=q;keep.delete(dk)}}   // 드라이브 기록 줄에서 고친 미저장 편을 항공자료 줄이 이어받음(두 줄로 남지 않게)
     const base={key,flight:d.flightId,sch:d.scheduleDatetime,est:d.estimatedDatetime,land:d.landingDatetime,bagFirst:d.bagFirstTime,bagLast:d.bagLastTime,car:d.bagCarouselId,term:d.terminalId,desk:d._desk};
     fresh.push(p&&(p.sel||p.dirty)?{...p,...base}:{...base,sel:false,worker:'',start:'',end:'',seal:''});
+    if(p&&p.dirty)from.set(fresh[fresh.length-1],p);
   }
   let dn=0,dmsg='';
   try{const dr=await drP;
@@ -550,9 +552,10 @@ async function doLoad(){
   if(lost.length&&!confirm(`이번 조회 범위에 없는 편 ${lost.length}건에 입력한 내용이 있습니다. 목록에서 지울까요? (취소하면 조회하지 않음)`)){msg('조회를 취소했습니다.');return}
   for(const k in pend)delete pend[k];
   {const on=new Set(rows.filter(r=>r.sel).map(r=>r.key));fresh.forEach(r=>{if(on.has(r.key))r.sel=true})}
+  for(const [n,p] of from)if(!p.dirty){saved(n);n.drv=true}else if(failed.has(p))failed.set(n,failed.get(p));   // 조회하는 동안 저장이 끝난 편
   rows=fresh.concat(unsent).sort(rowCmp);
   const was=soloKey;soloKey=null;
-  draw();save();if(was)showRow(was);
+  draw();save();sendSign();if(was)showRow(was);
   loadSeals(conAll()?[...new Set(rows.filter(r=>r.sel).map(r=>r.desk))]:[...new Set(rows.map(r=>r.desk).concat(deskList()))]).then(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&$('body').contains(a)))draw()}).catch(()=>{});
   if(!fresh.length&&cerr){msg(cerr+dmsg);return}
   if(!fresh.length){msg(`조회 결과 0편 — ${rs.label} 총 ${dg.total}행, 근무시간 안 ${dg.inwin}행, 캐로셀 일치 ${dg.car}행, 터미널 일치 ${dg.term}행. 근무시간 안의 캐로셀: ${[...dg.cars].sort((a,b)=>a-b).join(',')||'없음'}`);return}
@@ -770,8 +773,8 @@ $('body').addEventListener('change',e=>{
   const r=rows[i];
   if(!el.checked&&!r.drv&&(r.start||r.end||r.seal)&&!confirm('입력한 내용을 지우고 선택을 해제할까요?')){el.checked=true;return}
   r.sel=el.checked;
-  if(r.sel){r.worker=r.worker||defWorker()}else if(!r.drv){r.worker=r.start=r.end=r.seal=r.bag=''}
-  draw();save();if(r.sel)sealFocus(i);
+  if(r.sel){r.worker=r.worker||defWorker()}else if(!r.drv){r.worker=r.start=r.end=r.seal=r.bag='';saved(r)}
+  draw();save();sendSign();if(r.sel)sealFocus(i);
   if(r.sel&&conAll()&&!sealDB[r.desk])window.bgRun(()=>loadSeals([r.desk])).then(()=>redrawKeep()).catch(()=>{});
   if(r.sel&&!window.CONSOLE)selCheck(r);else{const b=$('flinfo');if(b)b.hidden=true}
 });
@@ -833,18 +836,26 @@ let saveChain=Promise.resolve();
 const sending=new Map();   // 전송 대기 중인 줄 → 건수
 function sendSign(){
   if(window.oldUnsent&&!sending.size&&!rows.some(r=>r.dirty)){window.oldUnsent=false;offNote('');setTimeout(()=>{if(confirm('지난 근무의 미저장 편을 모두 저장했습니다.\n지금 근무로 이동할까요?'))location.reload()},300)}
-  const e=$('sendsign');if(!e)return;const n=[...sending.values()].reduce((a,b)=>a+b,0),bad=rows.filter(r=>r.dirty&&!sending.has(r)).length;
-  e.hidden=!n&&!bad;e.textContent=n?'⬆ 전송 중 '+n+'건':'⚠ 미저장 '+bad+'건 · 눌러서 다시 전송';e.style.background=n?'#1e3a8a':'#b91c1c'}
+  const e=$('sendsign');if(!e)return;const n=[...sending.values()].reduce((a,b)=>a+b,0),badR=rows.filter(r=>r.dirty&&!sending.has(r)),bad=badR.length;
+  e.hidden=!n&&!bad;e.textContent=n?'⬆ 전송 중 '+n+'건':'⚠ 미저장 '+bad+'건('+badR.slice(0,2).map(r=>r.flight+' '+r.desk).join(', ')+(bad>2?' 외':'')+') · 눌러서 다시 전송';e.style.background=n?'#1e3a8a':'#b91c1c'}
 function autoSave(i,what){
   const r=rows[i],ok=r&&r.sel&&$('gurl').value.trim()&&$('gtok').value.trim();
   if(ok){sending.set(r,(sending.get(r)||0)+1);r.dirty=true;r.dctx=r.dctx||ctxNow();save();sendSign()}
   saveChain=saveChain.then(()=>autoSave0(i,what,ok?r:null)).catch(()=>{}).then(()=>{
     if(ok){const n=sending.get(r)-1;if(n>0)sending.set(r,n);else sending.delete(r)}sendSign()});
   return saveChain}
-function resend(){rows.forEach((r,i)=>{if(!r.dirty||sending.has(r))return;
+function resend(only){rows.forEach((r,i)=>{if(!r.dirty||sending.has(r)||(only instanceof Set&&!only.has(r)))return;
   sending.set(r,1);sendSign();
   saveChain=saveChain.then(()=>autoSave0(i,'다시 전송',r,true)).catch(()=>{}).then(()=>{sending.delete(r);sendSign()})})}
 window.addEventListener('online',()=>resend());
+// 이번에 켠 뒤 저장에 실패한 편은 30초마다 자동으로 다시 전송(편마다 최대 10번). 지난번에 남은 편은 자동으로 보내지 않고 단추로만 전송
+const failed=new Map();   // 실패한 줄 → 자동 재전송 횟수
+setInterval(()=>{if(document.hidden||navigator.onLine===false||sending.size||window.booting||window.dateBusy)return;
+  const a=document.activeElement;if(a&&a.tagName==='INPUT'&&a.type!=='checkbox'&&$('body').contains(a)&&a.value!==a.defaultValue)return;   // 입력 중이면 다음 주기로
+  const go=new Set();for(const [r,n] of failed){if(!r.dirty||!rows.includes(r))failed.delete(r);else if(n<10){failed.set(r,n+1);go.add(r)}}
+  if(go.size)resend(go)},30000);
+const sameFl=(a,b)=>a.desk===b.desk&&a.flight===b.flight&&fmt(a.sch)===fmt(b.sch);   // 같은 편(항공자료 줄과 드라이브 기록 줄은 key가 다름)
+const saved=r=>{delete r.dirty;delete r.dctx;failed.delete(r)};
 function redrawKeep(){
   const a=document.activeElement,inB=a&&a.tagName==='INPUT'&&$('body').contains(a);
   if(!inB){draw();return}
@@ -859,10 +870,11 @@ function redrawKeep(){
 }
 async function autoSave0(i,what,row,again){
   const r=row||rows[i];if(!r)return;
-  if(!r.sel&&!again){msg('먼저 편을 선택(체크)하세요 — 선택한 편만 저장됩니다');return}
+  if(row&&!r.sel&&!r.dirty)return;   // 전송 대기 중에 지운 편
+  if(!r.sel&&!again&&!row){msg('먼저 편을 선택(체크)하세요 — 선택한 편만 저장됩니다');return}
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok){if(!autoWarned){autoWarned=true;msg('드라이브 연동 미설정 → 자동 저장되지 않았습니다(⚙️설정에서 입력)')}return}
-  r.dirty=true;r.dctx=r.dctx||ctxNow();save();   // 저장이 확인될 때까지 '미저장'
+  r.dirty=true;r.dctx=r.dctx||ctxNow();if(!failed.has(r))failed.set(r,0);save();   // 저장이 확인될 때까지 '미저장'
   try{
     if(!again&&!/^씰/.test(what)&&rows[i]===r){const inp=seal(i);if(inp&&inp.value.trim())commitSeal(i,inp.value)}
     if(!verOK){
@@ -873,7 +885,7 @@ async function autoSave0(i,what,row,again){
     }
     const sent=line(r).map(v=>String(v??''));let j;try{j=await fpost(url,{token:tok,head:HEAD,rows:[sent]},6,true)}catch(e){msg('자동 저장 실패(서버 혼잡): '+e.message+' — 잠시 후 다시 입력하면 저장됩니다');return}
     if(!j.ok||!j.files){msg('자동 저장 실패: '+(j.error||'Apps Script 버전 확인'));return}
-    r.drv=true;r.alt=(r.alt||[]).slice(0,-1).concat([sent]);if(!(sending.get(r)>1)){delete r.dirty;delete r.dctx;const now=rows.find(x=>x.key===r.key);if(now&&now!==r&&!sending.has(now)){delete now.dirty;delete now.dctx;now.drv=true}}save();
+    r.drv=true;r.alt=(r.alt||[]).slice(0,-1).concat([sent]);if(!(sending.get(r)>1)){saved(r);rows.forEach(x=>{if(x!==r&&sameFl(x,r)&&!sending.has(x)){saved(x);x.drv=true}})}save();
     redrawKeep();   // 저장이 끝나면 곧바로 화면에 반영(씰 재고 재계산을 기다리지 않음)
     msg(`드라이브 자동 저장 ${hmNow()} — ${r.flight} ${r.desk} ${what}`+(pendingFail?' / '+pendingFail:''));pendingFail='';
     window.bgRun(refreshBusy);
@@ -978,10 +990,10 @@ async function gdelete(i){
     const raw=await res.text();let j;try{j=JSON.parse(raw)}catch(e){alert('드라이브 응답 이상: '+raw.slice(0,100));return}
     if(!j.ok){alert(/저장할 내용이 없거나|예전 판/.test(j.error||'')?'Apps Script가 예전 버전입니다. 새 Code.gs를 배포하세요.':'삭제 오류: '+j.error);return}
     if(!j.files||!j.files.some(f=>f.removed>0)){alert('드라이브에서 해당 줄을 찾지 못했습니다(이미 지워졌거나 변경시간이 다름).')}
-    r.alt=[];
+    r.alt=[];saved(r);
     if(String(r.key).startsWith('drv|'))rows.splice(i,1);else{r.sel=false;r.drv=false;r.seal=r.bag=r.start=r.end=r.worker=''}
     for(const k in pend)delete pend[k];draw();save();
-    msg('드라이브에서 삭제했습니다 '+hmNow()+(j.files&&j.files[0]&&j.files[0].backup?' (백업: '+j.files[0].backup+')':''));
+    sendSign();msg('드라이브에서 삭제했습니다 '+hmNow()+(j.files&&j.files[0]&&j.files[0].backup?' (백업: '+j.files[0].backup+')':''));
   }catch(e){alert('드라이브 연결 실패: '+e.message)}
 }
 $('body').addEventListener('click',e=>{const b=e.target.closest('[data-gdel]');if(b)gdelete(+b.dataset.gdel)});
@@ -1959,7 +1971,7 @@ document.addEventListener('click',async e=>{
     if(!/^\d+(\.5)?$/.test(v.trim())){msg('숫자(예: 15, 16.5)로 입력하세요');return}
     await attWrite([[attY+'-01-01','설정','연차총수','','',v.trim()]],'총연차 '+v.trim()+'일 설정');return}
 });
-$('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저장하지 않은 내용은 복구할 수 없습니다.')){rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save()}};
+$('clear').onclick=()=>{if(confirm('화면의 모든 기록을 지울까요? 저장하지 않은 내용은 복구할 수 없습니다.')){rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save();sendSign()}};
 ['worker','term','team','date','shift'].forEach(id=>$(id).addEventListener('input',save));
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){rows=s.rows||[];rows.forEach(r=>{r.sel=false;if(r.dirty&&!r.dctx&&s.date)r.dctx={date:s.date,shift:s.shift||'day',team:s.team||''}});['desk','car','worker','term','team','date','shift'].forEach(k=>$(k).value=s[k]||$(k).value);draw()}}catch(e){}
 if(window.CONSOLE){$('worker').value='';$('desk').value=$('car').value='';try{if(!localStorage.getItem('worklog.con2')){localStorage.setItem('worklog.con2','1');$('team').value=''}}catch(e){}}   // 처음 한 번: 예전 설정의 팀 대신 전체
