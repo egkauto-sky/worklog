@@ -99,7 +99,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1610</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1700</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1769,7 +1769,11 @@ async function mvClick(b){
     if(!spec&&!confirm(name+' 근무자의 부착대를 모두 뺄까요?'))return;
     moveCtxOk();autoMoveCtx=viewCtx();const had=autoMoves.has(name),old=autoMoves.get(name);autoMoves.set(name,spec);mvSel=null;autoMsgTxt='다시 계산 중...';autoRender();
     try{if(!await autoRun('full',false,{}))throw new Error('다른 계산이 진행 중입니다. 다시 적용하세요');autoMsgTxt=`${name} 부착대를 ${spec||'없음'}(으)로 바꿔 다시 계산했습니다. 아직 저장 전입니다 — "시스템 확정"을 눌러야 적용됩니다`}
-    catch(e){if(had)autoMoves.set(name,old);else autoMoves.delete(name);autoMsgTxt='부착대 변경 실패: '+e.message}
+    catch(e){const n=new Date(),td=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+      if($('date').value>td&&!autoBusy&&autoMoveCtx===viewCtx()){   // 앞날은 항공자료가 아직 없음 → 부착대만 바꿔 확정할 수 있게
+        try{autoWorkers=await autoWorkersNow();if(!autoPreview||autoPreview.ctx!==viewCtx()||autoPreview.saved)autoPreview={res:{items:[],load:[],orphan:[],stale:[],staleDrive:[]},mode:'full',why:{},ctx:viewCtx()};
+          autoMsgTxt=`${name} 부착대를 ${spec||'없음'}(으)로 바꿨습니다. 항공자료가 아직 없어 편 배정은 하지 않습니다. 아직 저장 전입니다 — "시스템 확정"을 눌러야 적용됩니다`;autoRender();return}catch(x){e=x}}
+      if(had)autoMoves.set(name,old);else autoMoves.delete(name);autoMsgTxt='부착대 변경 실패: '+e.message}
     autoRender()}
 }
 if(window.CONSOLE)$('autowk').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(b)mvClick(b)});
@@ -1933,7 +1937,7 @@ ${window.CONSOLE?'':`<div class="btns" style="margin:8px 0"><button type="button
 <div style="font-size:11px;margin:4px 0;color:#555">${ATT_KINDS.map(k=>`<span style="background:${ATT_COL[k]};color:#fff;padding:0 5px;border-radius:4px">${k}</span>`).join(' ')} · 주/야/비 = 근무 편성(명단 기준)</div>
 <div id="attday"><b>${attSel} (${attDow[dt.getDay()]})</b>${sch[attSel]?` · 근무 ${sch[attSel]}`:''}${l?` · <span style="color:${ATT_COL[l.kind]}">${esc(l.kind)}${l.io?' 근무 '+esc(l.io.join('~')):''}${l.why?' ('+esc(l.why)+')':''} ${o.appr?'확정':'신청됨'}</span>`:''}${reqText(o.req[attSel])}
 <div class="attrow">출근 <input type="time" id="ati" value="${esc(t.in||'')}"> 퇴근 <input type="time" id="ato" value="${esc(t.out||'')}"><button type="button" id="attsave">시간 저장</button></div>
-<div class="attrow">배정 부착대 <input id="atdk" placeholder="예: 7A, 7B" value="${esc(o.desk[attSel]||'')}" style="flex:1;min-width:90px"><button type="button" id="atdsave">저장</button><button type="button" id="atdreset">자동값</button></div><div id="atdauto" style="font-size:12px;color:#555;margin:2px 0 6px">${o.desk[attSel]?'지정값(근무일지 전용)':'근무현황 배정 확인 중...'}</div>
+<div class="attrow">배정 부착대 <b id="atdk" style="font-size:16px;color:#1e3a8a">…</b></div><div id="atdauto" style="font-size:12px;color:#555;margin:2px 0 6px">확인 중...</div>
 <div class="attrow">${adm&&o.appr?'결근 등록':'결근신청'} <select id="atk">${ATT_KINDS.map(k=>`<option${l&&l.kind===k?' selected':''}>${k}</option>`).join('')}</select> <span id="atend">~ <input type="date" id="ate" value="${attSel}"></span><span id="athalf" hidden><b id="athl"></b> <input type="time" id="athm"> <b id="athr" style="color:#b45309"></b></span> <input id="atw" placeholder="사유(선택)" value="${esc(l?l.why:'')}" style="flex:1;min-width:90px"><button type="button" id="attreq">${adm&&o.appr?'등록(바로 승인)':'신청'}</button>${cancelBtn(o,attSel,adm)}</div>${o.appr&&!adm?'<div style="font-size:12px;color:#555">신청하면 관리자 결재 후 근무현황에 반영됩니다</div>':''}</div>`;
   halfUI(((l||o.req[attSel]||{}).io));attDeskAuto().catch(()=>{});
 }
@@ -2046,14 +2050,19 @@ if(window.CONSOLE){
         $('gmsg').textContent=/인증 실패/.test(m)?'드라이브 비밀번호가 맞지 않습니다':/예전 판|저장할 내용이 없/.test(m)?'새 Code.gs 배포가 필요합니다':/비밀번호|ADMIN_PW/.test(m)?m:'서버에 연결하지 못했습니다. 잠시 후 다시 누르세요'}
       finally{clearTimeout(to);wait=false}})}
 }
-// ---- 배정 부착대(근무현황 자동 + 근태 화면 지정값: 근무일지 전용, 근무현황 원본은 변경하지 않음) ----
+// ---- 배정 부착대: AI배정에서 바꾼 값 → 예전 근태 지정값 → 근무자현황 순 ----
 // 근무자현황 파일 표기 방식으로: 14A,14B → 14A/B · 16B,17A → 16B/17A
 const fmtDeskSpec=l=>{const g=[],m={};l.forEach(x=>{const q=/^(\d+)([A-Z]?)$/.exec(x);if(!q)return;if(!(q[1] in m)){m[q[1]]=[];g.push(q[1])}if(q[2])m[q[1]].push(q[2]);else if(!m[q[1]].length)m[q[1]].push('')});return g.map(n=>n+m[n].filter((v,i,a)=>a.indexOf(v)===i).map((v,i)=>i&&v?v:v).join('/')).join('/')};
 const normDeskSpec=s=>[...deskSet(String(s||'').replace(/[\s,]+/g,'/'))].filter(x=>/^[0-9]{1,2}[A-Z]?$/.test(x));
 const bareDesk=d=>String(d).replace(/\(.*\)/,'');
 function expandDesks(a,t){const D=DESKS[t]||[],out=[];a.forEach(x=>{if(/^[0-9]+$/.test(x))D.filter(d=>String(dnum(d))===x).forEach(d=>out.push(d));else D.filter(d=>bareDesk(d)===x).forEach(d=>out.push(d))});return [...new Set(out)]}
+// AI배정에서 바꿔 확정한 부착대(그 근무만). 없으면 null, 모두 뺐으면 ''
+async function movedDesk(date,term,st,name){
+  const j=await dpost({action:'plan_get',date,term,shift:st}),L=(j.rows||[]).filter(a=>a[0]===date&&a[3]==='@MOVE:'+name);
+  return L.length?String(L.reduce((x,y)=>(y[11]||'')>=(x[11]||'')?y:x)[6]||''):null}
 async function assignedDesks(date,name,t,st){
   if(!name)return {list:[],src:'',raw:''};
+  if(t&&st)try{const mv=await movedDesk(date,t,st,name);if(mv!==null)return {list:expandDesks([...deskSet(mv)],t),src:'AI배정에서 변경',raw:mv}}catch(e){}
   let ov='';try{const o=await attLoad(+date.slice(0,4));ov=(o.desk&&o.desk[date])||''}catch(e){}
   if(ov)return {list:expandDesks(normDeskSpec(ov),t),src:'근태 지정(근무일지 전용)',raw:ov};
   const T=TERM_CODE[t];let r=[];try{r=(await loadRoster(date)).filter(x=>x.name===name&&(!T||x.term===T)&&(!st||x.shift===st))}catch(e){}
@@ -2078,17 +2087,19 @@ document.addEventListener('click',async e=>{
   if(bt.id==='desksavedk'){
     const v=deskList(),name=$('worker').value.trim(),date=$('date').value;
     if(!name){msg('설정의 근무자를 먼저 입력하세요');return}if(!v.length){msg('저장할 부착대를 먼저 선택하세요');return}
-    msg('부착대 선택은 근무일지 조회용입니다. 배정 변경은 근태현황 화면에서 하세요');
+    msg('부착대 선택은 근무일지 조회용입니다. 배정 변경은 관리자가 AI배정에서 합니다');
   }
 });
+// 근태에서는 보기만. 바꾸는 곳은 AI배정(부착대 근무자 현황)
 async function attDeskAuto(){
-  const el=$('atdauto'),inp=$('atdk');if(!el||!inp)return;const o=attDB[attY];
-  if(o&&o.desk&&o.desk[attSel]){el.textContent='이 일자에 예전 지정값이 있습니다 — 저장하면 근태현황 파일 값으로 대체됩니다';return}
-  try{const r=(await loadRoster(attSel)).filter(x=>x.name===attName()&&x.desk);
-    if(!r.length){el.textContent='근무현황에 이 일자 배정 없음 — 필요하면 직접 입력 후 저장';return}
-    if(!inp.value)inp.value=[...new Set(r.flatMap(x=>[...deskSet(x.desk)]))].join(', ');
-    el.textContent='근무현황 자동: '+r.map(x=>x.term+' '+x.shift+' '+x.desk).join(' / ')+' (저장하면 근태현황 파일에 반영됩니다)'}
-  catch(e){el.textContent='근무현황을 읽지 못했습니다(직접 입력 가능)'}
+  const el=$('atdauto'),out=$('atdk'),ds=attSel,nm=attName();if(!el||!out)return;const on=()=>$('atdk')===out&&attSel===ds&&attName()===nm;
+  const how=window.CONSOLE?'변경은 🤖 AI배정 → 부착대 근무자 현황에서 합니다':'변경은 관리자가 AI배정에서 합니다';
+  try{const r=(await loadRoster(ds)).filter(x=>x.name===nm),w=r.find(x=>x.shift==='주'||x.shift==='야');if(!on())return;
+    if(!w){out.textContent='없음';el.textContent=(r.length?'비번인 날입니다':'근무자현황에 이 일자 근무가 없습니다')+' · '+how;return}
+    out.textContent=normDeskSpec(w.desk).join(', ')||'없음';el.textContent=`${w.term} ${w.shift==='주'?'주간':'야간'} 근무자현황 기준 · ${how}`;
+    const t=Object.keys(TERM_CODE).find(k=>TERM_CODE[k]===w.term),mv=t?await movedDesk(ds,t,w.shift,nm):null;if(!on()||mv===null)return;
+    out.textContent=normDeskSpec(mv).join(', ')||'없음';el.textContent=`${w.term} ${w.shift==='주'?'주간':'야간'} AI배정에서 변경됨 (근무자현황: ${w.desk||'없음'}) · ${how}`}
+  catch(e){if(on()){out.textContent='-';el.textContent='부착대를 읽지 못했습니다: '+e.message}}
 }
 async function attWrite(rows,okMsg){
   try{const j=await dpost({action:'att_put',name:attName(),rows,...admArg()});if(j.pending)okMsg=okMsg.replace('신청 완료','신청 완료 — 관리자 결재 대기');const ys=[...new Set(rows.map(r=>+r[0].slice(0,4)))];for(const y of ys)await attLoad(y,true);renderAtt();msg(okMsg);rosterDB={};{const ds=rows.filter(r=>r[1]==='결근').map(r=>r[0]);if(ds.length&&!j.pending)rosterTouched(ds)}if(window.CONSOLE)admLoad();if(autoCfg.on&&!j.pending)setTimeout(()=>{autoRun('dirty',true,{}).then(r=>autoNote(r,'근태 변경 재배정')).catch(()=>{})},800)}
@@ -2112,12 +2123,6 @@ document.addEventListener('click',async e=>{
     const i=$('ati').value,u=$('ato').value;
     if(!i&&!u){try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'시간'}]});await attLoad(attY,true);renderAtt();msg('출퇴근 시간 삭제')}catch(err){msg('삭제 실패: '+err.message)}return}
     await attWrite([[attSel,'시간','',i,u,'']],`${attSel} 출근 ${i||'--'} / 퇴근 ${u||'--'} 저장`);return}
-  if(id==='atdsave'){const v=normDeskSpec($('atdk').value);if(!v.length){msg('부착대 형식: 7A, 7B (숫자+문자)');return}
-    try{const j=await dpost({action:'roster_desk',date:attSel,name:attName(),desk:fmtDeskSpec(v)});if(!j.ok||!(j.ver>=4)){msg('저장 실패: '+(j.error||'새 Code.gs 배포 필요'));return}
-      try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'부착대'}]})}catch(e){}   // 예전 지정값이 있으면 지워 근태현황 값이 적용되게
-      rosterTouched([attSel]);await attLoad(attY,true);renderAtt();deskAssign(false).catch(()=>{});msg(attSel+' 근태현황 배정 부착대 '+v.join(', ')+' 저장 ('+j.changed+'줄)')}
-    catch(err){msg('근태현황 저장 실패: '+err.message+' (새 Code.gs 배포 필요)')}return}
-  if(id==='atdreset'){try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'부착대'}]});await attLoad(attY,true);renderAtt();msg(attSel+' 지정값 삭제 → 근무현황 배정 사용')}catch(err){msg('삭제 실패: '+err.message)}return}
   if(id==='attreq'){
     const k=$('atk').value,half=isHalf(k),end=half?attSel:$('ate').value||attSel,w=$('atw').value.trim();
     if(end<attSel){msg('종료일이 시작일보다 빠릅니다');return}
