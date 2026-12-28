@@ -74,6 +74,7 @@ body.pc .sov{max-height:62vh;overflow:auto}body.pc .sov table,body.pc #autowk ta
 body.pc .sov th,body.pc .sov td,body.pc #autowk th,body.pc #autowk td{border:1px solid #ccc;padding:3px 6px;text-align:center}body.pc .sov th{position:sticky;top:0;background:#eee}
 body.pc #sealover button,body.pc #sealover input,body.pc #autowk button{width:auto;margin:0;padding:3px 8px;font-size:13px}
 body.pc .sov tr.low td{background:#fecaca}body.pc .sov tr.non td{color:#9ca3af}body.pc .sov tr.cur td,body.pc #autowk tr.cur td{box-shadow:inset 0 0 0 9px #dbeafe55;font-weight:bold}
+body:not(.pc) .aut{table-layout:fixed;border-collapse:collapse}body:not(.pc) .aut th,body:not(.pc) .aut td{padding:3px 1px;text-align:center;overflow-wrap:anywhere}body:not(.pc) .aut th:nth-child(1){width:18%}body:not(.pc) .aut th:nth-child(2){width:11%}body:not(.pc) .aut th:nth-child(3){width:13%}body:not(.pc) .aut th:nth-child(5){width:16%}body:not(.pc) .aut th:nth-child(6){width:9%}body:not(.pc) .aut select{padding:8px 2px;margin:0;font-size:15px;font-weight:bold}body:not(.pc) .aut td:nth-child(5){font-size:10px!important;line-height:1.2;color:#555}body:not(.pc) .aut input[type=checkbox]{width:20px;height:20px;padding:0;margin:0}
 body.pc #autogrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}body.pc #autotbl{max-height:58vh;overflow:auto}body.pc #autotbl select{width:auto}
 body.pc #autopre,body.pc #autook,body.pc #autoload{width:auto;margin:0;padding:8px 14px}body.pc #sealdet .mobonly{display:none!important}
 body.pc .caf{display:flex;gap:6px;margin-bottom:6px}body.pc .caf .on{background:#2563eb;color:#fff!important}
@@ -98,7 +99,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1225-2370</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-0900</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -172,9 +173,9 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&argument
 <div style="margin:8px 0"><span class="dk off" style="display:inline-block;padding:2px 8px;border:1px solid #b91c1c;border-radius:6px;width:auto">빨간색</span> = 연차 등 결근자의 호기(명단 기준) · <span class="dk busy" style="display:inline-block;padding:2px 8px;border:1px solid #e0a800;border-radius:6px;width:auto">노란색</span> = 작업중(작업시작 있고 작업종료 없음) · 본인 작업(설정의 근무자와 같음)은 선택 가능, 다른 사람 작업은 선택 불가</div><div id="busylist" style="font-size:13px;margin:4px 0"></div><div id="offlist" style="font-size:13px;margin:4px 0;color:#b91c1c"></div><div class="btns"><button type="button" id="deskclr">선택 모두 해제</button><button type="button" id="busyref">작업중 새로고침</button><button type="button" id="deskq">🔍 선택 부착대 조회</button></div><label style="display:block;margin:6px 0"><input type="checkbox" id="autoq" checked> 부착대를 선택하면 조회 창을 자동으로 열기</label><div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-dq" hidden><div class="wbox"><div class="wbar"><b>🔍 부착대 조회</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span id="dqhead" style="font-size:13px;color:#555;flex:1"></span><button type="button" id="dqref">새로고침</button></div><div id="dqbody"></div></div></div></div>
-<div class="win" id="win-auto" hidden><div class="wbox"><div class="wbar"><b>🤖 작업자 자동배정</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
+<div class="win" id="win-auto" hidden><div class="wbox"><div class="wbar"><b>🤖 작업자 AI배정</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <div id="autosum" style="font-size:13px;color:#333;margin-bottom:6px"></div>
-<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button type="button" id="autopre">지금 배정(미리보기)</button><button type="button" id="autook">확정 적용</button><button type="button" id="autoload">배정 불러오기</button></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button type="button" id="autopre">작업자 미리보기(편명별)</button><button type="button" id="autook">시스템 확정 🔒</button><button type="button" id="autoload">작업자 불러오기</button></div>
 <div id="autotbl"></div><div id="autowk" style="margin:8px 0"></div>
 <details id="autoset"><summary><b>설정</b></summary>
 <label style="display:block;margin:6px 0"><input type="checkbox" id="autorun" style="width:20px;height:20px;display:inline;vertical-align:middle"> 이 기기에서 자동 실행 (정기 재배정 + 변경·호기이동 감지, 앱이 켜져 있을 때)</label>
@@ -1345,6 +1346,13 @@ const AUTO_DEF={on:false,pre:30,int:60,dur:40,gap:5,cap:true};
 let autoCfg={...AUTO_DEF};try{autoCfg={...AUTO_DEF,...JSON.parse(localStorage.getItem('worklog.auto')||'{}')}}catch(e){}
 const autoSaveCfg=()=>{try{localStorage.setItem('worklog.auto',JSON.stringify(autoCfg))}catch(e){}};
 let autoView=[],autoPreview=null,autoBusy=false,autoLastHash='',autoLastDesk='',autoWorkers=[],autoMsgTxt='';
+const autoEdits=new Map();   // 화면에서 직접 고친 편(key → 작업자·고정). '시스템 확정' 전에는 저장하지 않음
+let autoEditCtx='';
+function autoOverlay(items){   // 직접 고친 내용을 배정안 위에 덮어씀
+  if(autoEditCtx!==viewCtx())autoEdits.clear();
+  autoEdits.forEach((e,key)=>{let it=items.find(x=>x.f.key===key);
+    if(!it){const p=planDB.get(key);if(!p)return;it={f:{key,flight:p.flight,desk:p.desk,est:p.est,sch:p.sch,plan:p.worker},reason:p.why};items.push(it);items.sort((a,b)=>String(a.f.est||a.f.sch).localeCompare(String(b.f.est||b.f.sch)))}
+    if(e.pick)it.reason=e.worker?'수동 지정':'고정(미배정)';it.worker=e.worker;it.lock=e.lock;it.keep=false})}
 const SHIFT_DEF=()=>$('shift').value==='day'?{in:540,out:1200}:{in:960,out:1980};   // 주간 09:00-20:00 / 야간 16:00-익일 09:00 (자정 이후는 +1440)
 const hmToMin=(s,base)=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||'').trim());if(!m)return null;let v=+m[1]*60+(+m[2]);if(base!=null&&v<base-720)v+=1440;return v};
 const minToHM=v=>{v=Math.round(v);const d=v>=1440;v%=1440;return pad(Math.floor(v/60))+':'+pad(v%60)+(d?'+1':'')};
@@ -1509,14 +1517,15 @@ async function autoRun(mode,apply,why){
     await durSync().catch(()=>{});durLearn(flights);
     if(durDirty){durDirty=false;await durSync().catch(()=>{})}
     const dirty=autoDirty(workers),def=SHIFT_DEF();
+    if(apply||autoEditCtx!==viewCtx())autoEdits.clear();else flights.forEach(f=>{const e=autoEdits.get(f.key);if(e&&e.lock){f.lock=true;f.plan=e.worker}});
     const d=new Date(),isToday=$('date').value===d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
     const nowMin=isToday?Math.round((Date.now()-dayStart())/60000):(def.in-30);
     const res=autoPlan({flights,workers,cfg:autoCfg,mode,nowMin,dirtyWorkers:dirty.dw,dirtyDesks:dirty.dd});
     {const fk=new Set(flights.map(f=>f.key));res.orphan=[...planDB.entries()].filter(([k,p])=>!String(p.flight||'').startsWith('@')&&!p.lock&&!fk.has(k)).map(([k])=>k)}   // 항공자료에서 호기(캐로셀)가 바뀌었거나 사라진 편의 옛 배정
     res.staleDrive=flights.staleDrive||[];
     res.stale=flights.filter(f=>(f.started||f.actual)&&f.plan&&!f.lock).map(f=>f.key);   // 이미 작업 기록이 있는 편의 옛 배정(예: 다른 사람 이름)은 정리
-    autoWorkers=workers;autoPreview={res,mode,why,nowMin,dirty};
-    if(apply){await autoApply(res,why);dirty.commit()}
+    autoWorkers=workers;autoOverlay(res.items);autoPreview={res,mode,why,nowMin,dirty,ctx:viewCtx()};const pv=autoPreview;
+    if(apply){await autoApply(res,why);dirty.commit();pv.saved=true}
     return autoPreview;
   }finally{autoBusy=false}
 }
@@ -1567,7 +1576,7 @@ function planRedraw(){try{const a=document.activeElement;if(a&&a.tagName==='INPU
 // ---- 정기 실행: 출근 30분 전부터 간격마다 + 변경·호기이동 감지 ----
 function autoSlots(){const def=SHIFT_DEF(),a=def.in-autoCfg.pre,out=[];for(let m=a;m<=def.out;m+=Math.max(10,autoCfg.int))out.push(m);return out}
 async function autoTick(){
-  if(!autoCfg.on||autoBusy||!$('term').value||!$('gurl').value||!$('gtok').value||!window.CONSOLE&&(!$('team').value||!$('worker').value.trim()))return;
+  if(!autoCfg.on||autoBusy||autoEdits.size&&!$('win-auto').hidden||!$('term').value||!$('gurl').value||!$('gtok').value||!window.CONSOLE&&(!$('team').value||!$('worker').value.trim()))return;
   const d=new Date(),today=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if($('date').value!==today)return;
   try{
     const nowMin=Math.round((Date.now()-dayStart())/60000),slots=autoSlots().filter(m=>m<=nowMin),cur=slots.length?slots[slots.length-1]:null;
@@ -1585,58 +1594,73 @@ async function autoTick(){
 }
 function autoNote(r,label){if(!r)return;const n=r.res.items.filter(x=>x.worker).length,u=r.res.items.filter(x=>!x.worker).length;autoMsgTxt=`${label} ${hmNow()} — 배정 ${n}편${u?`, 미배정 ${u}편`:''}`;try{msg('🤖 '+autoMsgTxt)}catch(e){}autoRender()}
 setInterval(()=>window.bgRun(autoTick),60000);
+// 시스템 확정 전 관리자 비밀번호 확인(서버에서 검사, 폰에 저장하지 않음). 관리자 콘솔은 로그인할 때 이미 확인함
+function admAsk(title){return new Promise(ok=>{
+  const w=document.createElement('div');w.id='admask';w.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:18vh 16px 0';
+  w.innerHTML='<form style="background:#fff;color:#111;border-radius:10px;padding:16px;width:100%;max-width:340px"><b>🔒 '+esc(title||'시스템 확정')+'</b><div style="font-size:13px;margin:6px 0">관리자 비밀번호를 입력하세요</div><input type="password" autocomplete="off"><div class="er" style="color:#b91c1c;font-size:13px;min-height:18px;margin:6px 0"></div><div style="display:flex;gap:8px"><button type="button">취소</button><button type="submit" style="background:#1e3a8a;color:#fff">확인</button></div></form>';
+  document.body.append(w);const f=w.querySelector('form'),i=w.querySelector('input'),er=w.querySelector('.er'),b=w.querySelectorAll('button');let live=true;
+  const done=v=>{live=false;w.remove();ok(v)};b[0].onclick=()=>done(false);
+  f.onsubmit=async e=>{e.preventDefault();const v=i.value.trim();if(!v){er.textContent='비밀번호를 입력하세요';return}
+    b[1].disabled=true;er.style.color='#555';er.textContent='확인 중...';
+    try{await dpost({action:'att_admin',admin:v,month:ymdD(new Date()).slice(0,7)});if(live)done(true)}
+    catch(x){if(!live)return;b[1].disabled=false;er.style.color='#b91c1c';er.textContent=x.message;i.value='';i.focus()}};
+  i.focus()})}
 // ---- 화면 ----
 let conAuto='';   // 콘솔 배정 표에서 고른 근무자('-'=미배정, '!'=고정)
-async function openAuto(){conAuto='';autoRender();try{await loadPlan();autoWorkers=await autoWorkersNow();autoRender()}catch(e){$('autosum').textContent='불러오기 실패: '+e.message}}
+async function openAuto(){conAuto='';if(autoPreview&&(autoPreview.saved||autoPreview.ctx!==viewCtx()))autoPreview=null;autoRender();try{await loadPlan();autoWorkers=await autoWorkersNow();autoRender()}catch(e){$('autosum').textContent='불러오기 실패: '+e.message}}
 function autoRender(){
   const el=$('autoset');if(!el)return;
   $('autosum').innerHTML=`${esc($('date').value)} ${$('shift').value==='day'?'주간':'야간'} · ${esc($('term').value||'터미널 미선택')} · 근무자 ${autoWorkers.filter(w=>w.present).length}명(출근 가능) / 전체 ${autoWorkers.length}명`+(autoMsgTxt?`<br><b>${esc(autoMsgTxt)}</b>`:'');
   const mine=($('worker').value||'').trim();
   const pv=autoPreview&&autoPreview.res,items=pv?pv.items:[...planDB.entries()].filter(([k,p])=>!String(p.flight).startsWith('@')).map(([k,p])=>({f:{key:k,flight:p.flight,desk:p.desk,est:p.est,sch:p.sch,lock:p.lock,plan:p.worker},worker:p.worker,reason:p.why,lock:p.lock})).sort((a,b)=>String(a.f.est||a.f.sch).localeCompare(String(b.f.est||b.f.sch)));
   const opts=w=>autoWorkers.filter(x=>x.present).map(x=>`<option ${x.name===w?'selected':''}>${esc(x.name)}</option>`).join('');
-  $('autotbl').innerHTML=(pv?`<div style="background:#fef3c7;padding:6px;border-radius:6px;margin-bottom:6px"><b>미리보기</b> — 아래 배정안은 아직 저장되지 않았습니다. "확정 적용"을 누르면 저장됩니다.</div>`:'')+
-   (items.length?`<table style="width:100%;font-size:13px"><tr><th>편명</th><th>호기</th><th>변경</th><th>작업자</th><th>사유</th><th>고정</th></tr>`+items.map((it,i)=>{const f=it.f,sel=it.worker;const tm=fmt(f.est||f.sch)||(f.est||f.sch||'');
-     return `<tr${conAuto&&!(conAuto==='-'?!sel:conAuto==='!'?it.lock:sel===conAuto)?' hidden':''} style="${sel===mine&&mine?'background:#ede9fe':!sel?'background:#fee2e2':''}"><td>${esc(f.flight)}</td><td>${esc(f.desk)}</td><td>${esc(String(tm).slice(-5))}</td><td><select data-ap="${i}"><option value="">(미배정)</option>${opts(sel)}</select></td><td style="font-size:12px">${esc(it.reason||'')}</td><td><input type="checkbox" data-al="${i}" ${it.lock?'checked':''}></td></tr>`}).join('')+`</table>`:'<div style="color:#666">배정된 편이 없습니다. "지금 배정"을 눌러 계산하세요.</div>');
+  $('autotbl').innerHTML=(pv&&!autoPreview.saved?`<div style="background:#fef3c7;padding:6px;border-radius:6px;margin-bottom:6px"><b>미리보기</b> — 아래 배정안은 아직 저장되지 않았습니다. "시스템 확정"을 누르고 관리자 비밀번호를 입력하면 저장됩니다.${autoEdits.size?` <b style="color:#b91c1c">직접 고친 편 ${autoEdits.size}건</b>`:''}</div>`:'')+
+   (items.length?`<table class="aut" style="width:100%;font-size:13px"><tr><th>편명</th><th>호기</th><th>변경</th><th>작업자</th><th>사유</th><th>고정</th></tr>`+items.map((it,i)=>{const f=it.f,sel=it.worker;const tm=fmt(f.est||f.sch)||(f.est||f.sch||'');
+     return `<tr${conAuto&&!(conAuto==='-'?!sel:conAuto==='!'?it.lock:sel===conAuto)?' hidden':''} style="${sel===mine&&mine?'background:#ede9fe':!sel?'background:#fee2e2':''}"><td>${esc(f.flight)}</td><td>${esc(f.desk)}</td><td>${esc(String(tm).slice(-5))}</td><td><select data-ap="${i}"><option value="">(미배정)</option>${opts(sel)}</select></td><td style="font-size:12px">${esc(it.reason||'')}</td><td><input type="checkbox" data-al="${i}" ${it.lock?'checked':''}></td></tr>`}).join('')+`</table>`:'<div style="color:#666">배정된 편이 없습니다. "작업자 미리보기"를 눌러 계산하세요.</div>');
   window.__autoItems=items;
   const ld=pv?pv.load:[];
   $('autowk').innerHTML=ld.length?'<b>근무자별 배정 작업량</b><br>'+ld.map(w=>`<span class="chip" style="${w.present?'':'background:#e5e7eb;text-decoration:line-through'}">${esc(w.name)} ${(w.load/60).toFixed(1)}h${w.cap!=null?'/'+(w.cap/60)+'h':''}</span>`).join(''):'';
   if(window.CONSOLE){   // 관리자: 근무자 전체의 배정 현황과 미배정
     const cnt={};items.forEach(it=>{if(it.worker)cnt[it.worker]=(cnt[it.worker]||0)+1});const H=new Map(ld.map(w=>[w.name,w.load])),un=items.filter(it=>!it.worker).length,lk=items.filter(it=>it.lock).length,nop=pv?0:rows.filter(r=>stOf(r)==='wait'&&!r.worker&&!planDB.has(r.key)).length;
     const W=[...autoWorkers].sort((a,b)=>b.present-a.present||(cnt[b.name]||0)-(cnt[a.name]||0)||a.name.localeCompare(b.name,'ko')),fb=(k,t,c)=>`<button type="button" data-ca="${esc(k)}" class="${conAuto===k?'on':''}" style="${c?'color:#b91c1c':''}">${t}</button>`;
-    $('autowk').innerHTML=`<div class="caf">${fb('','전체 '+items.length)}${fb('-','미배정 '+un,un)}${fb('!','고정 '+lk)}</div>`+(nop?`<div style="color:#b91c1c;font-weight:bold;margin:4px 0">아직 배정하지 않은 대기 편 ${nop}편 — "지금 배정"을 누르세요</div>`:'')+
+    $('autowk').innerHTML=`<div class="caf">${fb('','전체 '+items.length)}${fb('-','미배정 '+un,un)}${fb('!','고정 '+lk)}</div>`+(nop?`<div style="color:#b91c1c;font-weight:bold;margin:4px 0">아직 배정하지 않은 대기 편 ${nop}편 — "작업자 미리보기"를 누르세요</div>`:'')+
     (W.length?`<table><tr><th>근무자</th><th>팀</th><th>부착대</th><th>편수</th>${H.size?'<th>작업량</th>':''}</tr>${W.map(w=>`<tr class="${conAuto===w.name?'cur':''}"${w.present?'':' style="color:#9ca3af"'}><td><button type="button" data-ca="${esc(w.name)}">${esc(w.name)}</button>${w.state==='abs'?' <b style="color:#b91c1c">결근</b>':w.state?` <b style="color:#b45309">${esc(w.kind)} ${w.io?esc(w.io.join('~')):'(시간 미입력 → 배정 제외)'}</b>`:''}</td><td>${esc(w.team)}</td><td>${esc([...w.desks].join(', '))}${w.moved?' <small>(이동)</small>':''}</td><td>${cnt[w.name]||0}</td>${H.size?`<td>${((H.get(w.name)||0)/60).toFixed(1)}h${w.cap!=null?' / '+attNum(w.cap/60)+'h':''}</td>`:''}</tr>`).join('')}</table>`:'')}
   $('automv').innerHTML=`<option value="">근무자 선택</option>`+autoWorkers.map(w=>`<option>${esc(w.name)}</option>`).join('');
 }
 if(window.CONSOLE){const g=document.createElement('div');g.id='autogrid';$('autotbl').before(g);g.append($('autotbl'),$('autowk'))}
 if(window.CONSOLE)$('autowk').addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(b){conAuto=conAuto===b.dataset.ca?'':b.dataset.ca;autoRender()}});
-async function autoManual(i,worker,lock){
-  const it=(window.__autoItems||[])[i];if(!it)return;
-  const t=$('term').value,sh=autoShiftName(),date=$('date').value,p=String(it.f.key).split('|'),at=hmNow();
-  await dpost({action:'plan_put',rows:[[date,t,sh,p[0],p[1],it.f.est||it.f.sch||'',p[2],worker,worker?'수동 지정':'고정(미배정)',lock||!worker?'Y':'N',lock||!worker?'수동':'자동',at]]});
-  autoPreview=null;await loadPlan();
-  const r=await autoRun('dirty',true,{});autoNote(r,'수동 지정 반영');   // 근무일지 예상 줄도 함께 갱신
+async function autoManual(i,worker,lock,pick){   // 화면에서 고친 내용은 배정안에만 반영. 저장은 '시스템 확정'에서
+  const it=(window.__autoItems||[])[i];if(!it)return;const key=it.f.key,c0=viewCtx();
+  if(autoBusy){autoMsgTxt='계산 중입니다. 잠시 뒤 다시 고쳐 주세요';autoRender();return}
+  if(autoEditCtx!==c0){autoEdits.clear();autoEditCtx=c0}
+  const old=autoEdits.get(key);autoEdits.set(key,{worker,lock:!!(lock||!worker),pick:!!(pick||old&&old.pick)});
+  if(!autoPreview||autoPreview.ctx!==c0){autoMsgTxt='반영 중...';autoRender();
+    try{if(!await autoRun('dirty',false,{}))throw new Error('계산 중입니다. 다시 고쳐 주세요')}catch(e){autoEdits.delete(key);throw e}}
+  else{autoOverlay(autoPreview.res.items);autoPreview.saved=false}
+  autoMsgTxt='고친 내용은 아직 저장 전입니다 — "시스템 확정"을 눌러야 적용됩니다';autoRender();
 }
 document.addEventListener('change',async e=>{
   const s=e.target.closest&&e.target.closest('[data-ap]'),c=e.target.closest&&e.target.closest('[data-al]');
   try{
-    if(s){const i=+s.dataset.ap;await autoManual(i,s.value,true)}
+    if(s){const i=+s.dataset.ap;await autoManual(i,s.value,true,true)}
     else if(c){const i=+c.dataset.al,it=(window.__autoItems||[])[i];if(it)await autoManual(i,it.worker,c.checked)}
     else if(e.target.id&&e.target.id.startsWith('auto_')){const k=e.target.id.slice(5);autoCfg[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;autoSaveCfg()}
-    else if(e.target.id==='autorun'){autoCfg.on=e.target.checked;autoSaveCfg();autoLastHash='';autoMsgTxt=autoCfg.on?'이 기기에서 자동 실행 켜짐 (1분마다 확인)':'자동 실행 꺼짐';autoRender()}
-  }catch(err){autoMsgTxt='저장 실패: '+err.message;autoRender()}
+    else if(e.target.id==='autorun'){if(e.target.checked&&!(window.CONSOLE&&admPw)&&!await admAsk('자동 실행 켜기')){e.target.checked=false;return}autoCfg.on=e.target.checked;autoSaveCfg();autoLastHash='';autoMsgTxt=autoCfg.on?'이 기기에서 자동 실행 켜짐 (1분마다 확인)':'자동 실행 꺼짐';autoRender()}
+  }catch(err){autoMsgTxt='반영 실패: '+err.message;autoRender()}
 });
 document.addEventListener('click',async e=>{
   const id=e.target.id;
   try{
     if(id==='autopre'){autoMsgTxt='계산 중...';autoRender();const r=await autoRun('full',false,{});autoNote(r,'미리보기 계산')}
-    else if(id==='autook'){if(!autoPreview){autoMsgTxt='먼저 "지금 배정"으로 계산하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(autoPreview.res,{});autoPreview=null;autoMsgTxt='배정 저장 완료 '+hmNow();autoRender()}
+    else if(id==='autook'){if(!autoPreview){autoMsgTxt='먼저 "작업자 미리보기"로 계산하세요';autoRender();return}const pv=autoPreview,c0=viewCtx();if(pv.ctx!==c0){autoPreview=null;autoEdits.clear();autoMsgTxt='근무일자·근무조·터미널이 바뀌어 배정안을 지웠습니다. 다시 미리보기를 하세요';autoRender();return}if(pv.saved){autoMsgTxt='이미 저장된 배정입니다';autoRender();return}if(!(window.CONSOLE&&admPw)&&!await admAsk())return;if(autoPreview!==pv||viewCtx()!==c0){autoMsgTxt='그사이 배정안이 바뀌었습니다. 다시 확인하고 확정하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(pv.res,{});autoPreview=null;autoEdits.clear();autoMsgTxt='배정 저장 완료 '+hmNow();autoRender()}
     else if(id==='durimp'){   // 편명별 작업시간 가져오기: 줄마다 "편명,분[,건수]" (FiDS 2026.1.1~5.15 집계값)
       const D=durGet();let n=0;$('durtxt').value.split(/\n/).forEach(l=>{const a=l.split(/[,\t]/).map(x=>x.trim());if(a[0]&&!isNaN(+a[1])&&+a[1]>0){D[a[0].toUpperCase()]={m:+a[1],n:Math.max(1,+a[2]||1)};n++}});
       durSet(D);const all=Object.entries(D).map(([k,v])=>[k,v.m,v.n]);for(let i=0;i<all.length;i+=400)await dpost({action:'dur_put',rows:all.slice(i,i+400)});
       autoMsgTxt=`편명별 작업시간 ${n}건 저장 — 드라이브에 올림 (총 ${Object.keys(D).length}편명)`;autoRender()}
     else if(id==='durexp'){$('durtxt').value=Object.entries(durGet()).map(([k,v])=>k+','+v.m+','+v.n).join('\n');autoMsgTxt='현재 저장된 편명별 작업시간을 아래에 표시했습니다'; autoRender()}
-    else if(id==='autoload'){await loadPlan();autoPreview=null;autoWorkers=await autoWorkersNow();autoRender()}
+    else if(id==='autoload'){await loadPlan();autoPreview=null;autoEdits.clear();autoMsgTxt='';autoWorkers=await autoWorkersNow();autoRender()}
     else if(id==='automvgo'){const n=$('automv').value,spec=$('automvd').value.trim();if(!n||!spec){autoMsgTxt='근무자와 새 부착대를 입력하세요';autoRender();return}
+      if(!(window.CONSOLE&&admPw)&&!await admAsk('호기이동 적용'))return;
       const t=$('term').value,sh=autoShiftName(),date=$('date').value;
       await dpost({action:'plan_put',rows:[[date,t,sh,'@MOVE:'+n,'','',spec,'','호기이동','N','수동',hmNow()]]});
       await loadPlan();autoWorkers=await autoWorkersNow();const r=await autoRun('full',true,{});autoNote(r,`호기이동(${n} → ${spec}) 전체 재배정`)}
@@ -2026,7 +2050,7 @@ async function conAssign(key,worker){   // 고른 한 편만 배정을 바꿈(�
     const cur=fmt(f.est||f.sch),p=key.split('|'),put=worker&&!(f.exists&&f.rcWorker===worker&&f.rcEst===cur)?[autoDriveRow(f,worker,cur)]:[],del=!worker&&f.exists?[autoDriveRow(f,f.rcWorker,f.rcEst)]:[];
     await dpost({action:'plan_put',rows:[[$('date').value,$('term').value,autoShiftName(),p[0],p[1],f.est||f.sch,p[2],worker,worker?'수동 지정':'고정(미배정)','Y','수동',hmNow()]]});
     if(put.length||del.length)await dpost({head:HEAD,rows:put,del});
-    if(viewCtx()===c0){const r=rows.find(x=>x.key===key);if(r&&!r.sel&&!r.dirty&&!r.start&&!r.end){r.worker=worker;save()}autoPreview=null;await loadPlan()}
+    if(viewCtx()===c0){const r=rows.find(x=>x.key===key);if(r&&!r.sel&&!r.dirty&&!r.start&&!r.end){r.worker=worker;save()}autoPreview=null;autoEdits.clear();await loadPlan()}
     detMsg=`${fl} ${worker?'→ '+worker+' 배정':'배정 해제'} 저장 완료 ${hmNow()}`;
   }catch(e){detMsg=`${fl} 저장 실패: ${e.message}`}
   finally{detBusy=autoBusy=false;detHtml='';draw()}
