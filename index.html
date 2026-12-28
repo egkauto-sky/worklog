@@ -100,7 +100,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2030</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2100</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1296,7 +1296,7 @@ const showType=()=>{const q=parseSeal($('sealfrom').value)||parseSeal($('sealto'
 setTimeout(()=>{if($('gurl').value&&$('gtok').value)window.bgRun(loadCommonUsed)},3000);setInterval(()=>{if($('gurl').value&&$('gtok').value&&!document.hidden)window.bgRun(loadCommonUsed)},240000);   // 공용씰 사용 현황을 뒤에서 미리 불러옴(입력 때 기다리지 않게)
 // ---- 근무자 선택: 드라이브의 근무자현황_일자별_YYYYMM.csv 에서 일자·근무조 기준 명단 조회 ----
 const TERM_CODE={P01:'T1',P02:'C1',P03:'T2'};
-let rosterDB={},wpTarget=null;
+let rosterDB={},wpTarget=null;const SHPICK='worklog.shiftpick';
 function deskSet(spec){
   const out=new Set();let num='';
   String(spec||'').replace(/\([^)]*\)/g,'').split(/[\/,\s]+/).forEach(t=>{t=t.trim().toUpperCase();if(!t)return;const m=/^(\d+)([A-Z]?)$/.exec(t);if(m){num=m[1];out.add(m[1]+(m[2]||''))}else if(/^[A-Z]$/.test(t)&&num)out.add(num+t)});
@@ -1334,9 +1334,14 @@ function keptShift(d){
   const v=rcRead()[rcKey(d)];if(v)return v;
   const m=mcRead()[mcKey($('worker').value.trim(),d.slice(0,7).replace('-',''))];
   return (m&&m.days[d])||v}
-function monthFetch(y,m){   // 서버에서 한 달치를 받아 보관
-  const name=$('worker').value.trim(),ym=y+pad(m),k=mcKey(name,ym);
-  return monthWait[k]||(monthWait[k]=dpost({action:'roster_get',month:ym}).then(j=>{
+let conMonth={};   // 콘솔: 직원을 바꿔 볼 때마다 한 달 파일을 다시 받지 않도록 3분 동안 보관
+function monthGet(ym){
+  if(!window.CONSOLE)return dpost({action:'roster_get',month:ym});
+  const c=conMonth[ym];if(c&&Date.now()-c.at<180000)return c.p;
+  const o=conMonth[ym]={at:Date.now(),p:dpost({action:'roster_get',month:ym})};o.p.catch(()=>{if(conMonth[ym]===o)delete conMonth[ym]});return o.p}
+function monthFetch(y,m,who){   // 서버에서 한 달치를 받아 보관. who: 근태 화면에서 보고 있는 직원(없으면 설정 근무자)
+  const name=who||$('worker').value.trim(),ym=y+pad(m),k=mcKey(name,ym);
+  return monthWait[k]||(monthWait[k]=monthGet(ym).then(j=>{
     const H=j.head,di=H.indexOf('일자'),ni=H.indexOf('근무자'),si=H.indexOf('근무(주야비)'),days={};
     j.rows.forEach(r=>{if(r[ni]===name)days[r[di]]=r[si]});
     if(Object.keys(days).length)mcSave(name,ym,days);
@@ -1348,11 +1353,11 @@ async function monthKeep(){
   for(const [y,m] of L){const c=mcRead()[mcKey(name,y+pad(m))];if(!c||Date.now()-c.at>12*3600000)await window.bgRun(()=>monthFetch(y,m)).catch(()=>{})}}
 setTimeout(monthKeep,8000);
 // 근태(결근 신청·취소, 배정 부착대)를 바꾼 날짜: 보관분을 버리고 최신으로 다시 받아 보관
-function rosterTouched(dates){
+function rosterTouched(dates){conMonth={};
   rosterDB={};
   try{const f=rfRead();dates.forEach(d=>{delete f[d];delete rosterWait[d]});localStorage.setItem(RFULL,JSON.stringify(f))}catch(e){}
   window.bgRun(async()=>{
-    for(const ym of [...new Set(dates.map(d=>d.slice(0,7)))])await monthFetch(+ym.slice(0,4),+ym.slice(5,7)).then(days=>{if(attSchedFor===attName())attSched[ym.replace('-','')]=days}).catch(()=>{});
+    for(const ym of [...new Set(dates.map(d=>d.slice(0,7)))])await monthFetch(+ym.slice(0,4),+ym.slice(5,7),attName()).then(days=>{if(attSchedFor===attName())attSched[ym.replace('-','')]=days}).catch(()=>{});
     const cur=$('date').value;
     for(const d of [...new Set([cur,...dates])].filter(d=>dates.includes(d)).slice(0,4))await loadRoster(d).catch(()=>{});
     sumUpdate();if(window.CONSOLE)conBoard()}).catch(()=>{})}
@@ -1913,11 +1918,11 @@ async function attSchedLoad(y,m,renew){   // 보관분이 있으면 바로 쓰�
   if(c&&!attSched[key])attSched[key]=c.days;
   const put=days=>{if(attSchedFor===me)attSched[key]=days};
   if(attSched[key]){
-    if(renew||!c)window.bgRun(()=>monthFetch(y,m)).then(days=>{
+    if(renew||!c)window.bgRun(()=>monthFetch(y,m,me)).then(days=>{
       const was=JSON.stringify(attSched[key]);put(days);const a=document.activeElement;
       if(JSON.stringify(days)!==was&&attSchedFor===me&&attY===y&&attM===m&&!$('win-att').hidden&&!(a&&/INPUT|SELECT/.test(a.tagName)&&$('attbody').contains(a)))renderAtt()}).catch(()=>{});
     return}
-  try{put(await monthFetch(y,m))}catch(e){put(null)}
+  try{put(await monthFetch(y,m,me))}catch(e){put(null)}
 }
 function attUsed(o){let u=0;for(const d in o.leave){const k=o.leave[d].kind;u+=dayUse(k)}return u}
 function cancelBtn(o,d,adm){
@@ -2470,7 +2475,7 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
   const okDate=v=>/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(v);
   const mark=()=>{if(okDate(de.value)&&!window.dateBusy)good=de.value};
   de.addEventListener('focus',mark);de.addEventListener('pointerdown',mark);
-  se.addEventListener('change',()=>{shiftTouched=true});   // 사용자가 주간/야간을 직접 고르면 그 선택을 우선
+  se.addEventListener('change',()=>{shiftTouched=true;try{localStorage.setItem(SHPICK,de.value+'|'+se.value)}catch(e){}});   // 사용자가 주간/야간을 직접 고르면 그 선택을 우선
   const shiftIn=list=>{const n=$('worker').value.trim(),T=TERM_CODE[$('term').value],L=list.filter(r=>r.name===n),r=L.find(x=>x.term===T)||L[0];return r?r.shift:''};
   const setShift=v=>{if(!shiftTouched&&(v==='주'||v==='야'))se.value=v==='주'?'day':'night'};
   const monthShift=async d=>(await monthFetch(+d.slice(0,4),+d.slice(5,7)))[d]||'';
@@ -2582,6 +2587,11 @@ if(!/^#add=/.test(location.hash)){
     },0);
   }
 }
+// 두 근무조가 겹치는 시간(15:30~20:00, 08:30~09:00)의 편: 근무자현황에서 이 근무자가 실제로 근무하는 쪽을 고름
+async function shiftFor(d,term){
+  const n=$('worker').value.trim(),T=TERM_CODE[term],of=l=>{const L=(l||[]).filter(r=>r.name===n),r=L.find(x=>x.term===T)||L[0];return r?r.shift:''};
+  if(!n)return '';const k=of(rfRead()[d])||keptShift(d);if(k)return k;
+  try{return of(await Promise.race([loadRoster(d),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),12000))]))}catch(e){return ''}}
 // ---- 도착정보·수하물검색 앱에서 넘어온 '근무일지 작성' 요청: #add=편명|도착|변경|터미널|부착대 ----
 (async function addFromHash(){
   const m=/^#add=(.+)$/.exec(location.hash);if(!m)return;
@@ -2598,6 +2608,8 @@ if(!/^#add=/.test(location.hash)){
   else if(hhmm>='0830'&&hhmm<'1530'){$('date').value=ymdOf(when);$('shift').value='day'}
   else if(hhmm>='1530'){$('date').value=ymdOf(when);$('shift').value=hhmm<'2000'?'day':'night'}
   else{$('date').value=prev(when);$('shift').value='night'}
+  {const D=ymdOf(when),eve=hhmm>='1530'&&hhmm<'2000',morn=hhmm>='0830'&&hhmm<'0900';let pick='';try{pick=localStorage.getItem(SHPICK)||''}catch(e){}
+    if((eve||morn)&&!(inWin()&&pick===$('date').value+'|'+$('shift').value))for(const [d,s,v] of [[eve?D:prev(when),'night','야'],[D,'day','주']])if(await shiftFor(d,term)===v){$('date').value=d;$('shift').value=s;break}}   // 근무조를 직접 고른 날은 그 선택을 그대로 둠(대체근무 등)
   $('term').value=term;
   if(deskList().indexOf(desk)<0)$('desk').value=deskList().concat([desk]).join(',');
   if($('vmode'))$('vmode').value='desk';
