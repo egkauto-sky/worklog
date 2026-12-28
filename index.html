@@ -99,7 +99,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1430</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1500</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -248,7 +248,15 @@ const asgOf=r=>(r.worker||'').trim()||((planDB.get(r.key)||{}).worker||'');   //
 const asgList=r=>asgOf(r).split(/[,\/·]+/).map(x=>x.trim()).filter(Boolean);   // 한 편에 여러 명을 적은 경우
 const unOf=r=>(lateOf(r)||['wait','work'].includes(stOf(r)))&&!asgOf(r);   // 아직 배정된 사람이 없는 남은 편
 const teamOk=r=>{const c=teamCtx();return !c||c.desk(r.desk)||asgList(r).some(n=>c.names.has(n))};
-function conOk(r){return !window.CONSOLE||(teamOk(r)&&(!conDesk||r.desk===conDesk)&&(!conSt||(conSt==='late'?lateOf(r):conSt==='un'?unOf(r):stOf(r)===conSt)))}
+function conOk(r){return !window.CONSOLE||(sideOk(r)&&teamOk(r)&&(!conDesk||r.desk===conDesk)&&(!conSt||(conSt==='late'?lateOf(r):conSt==='un'?unOf(r):stOf(r)===conSt)))}
+// 주간·야간이 겹치는 16:00~20:00(변경시간, 없으면 도착시간 기준): 주간조 A호기, 야간조 B·C호기. 야간조 저녁 휴게 18:00~19:00에는 모든 호기를 주간조가 맡음
+const OV={from:960,to:1200,rest:[1080,1140],day:'A'};
+function shiftOf(desk,t){const m=t?absMin(t):null;if(m==null)return '';if(m<OV.from)return 'day';if(m>=OV.to)return 'night';if(m>=OV.rest[0]&&m<OV.rest[1])return 'day';
+  const c=(/^\d+([A-Z])/.exec(bareDesk(desk))||[])[1];return !c?'':c===OV.day?'day':'night'}   // ''=구분 없음(양쪽 모두)
+const sideMine=(desk,t)=>{const v=shiftOf(desk,t);return !v||v===$('shift').value};
+// 콘솔 현황판·표: 이 근무조가 맡는 편만. 이 근무조가 이미 작업했거나 선택·고정한 편은 계속 보여줌
+function sideOk(r){if(!window.CONSOLE||r.sel||r.dirty||sideMine(r.desk,r.est||r.sch))return true;const p=planDB.get(r.key);if(p&&p.lock&&p.worker)return true;
+  const a=r.alt&&r.alt[r.alt.length-1];return !!(r.start||r.end||r.seal)&&(!a||a[HEAD.indexOf('근무조')]===($('shift').value==='day'?'주간':'야간'))}
 const conAll=()=>!!window.CONSOLE&&viewMode()==='all';
 const scopeDesks=()=>conAll()?(DESKS[$('term').value]||[]):deskList();
 const defWorker=()=>window.CONSOLE?'':$('worker').value.trim();   // 콘솔에서 고친 기록의 작업자에 관리자 이름이 들어가지 않게
@@ -1538,17 +1546,17 @@ async function autoFlights(){
     if(/결항|CNL/.test(d.remark||''))continue;
     const sch=d.scheduleDatetime,rc=rec.get(d._desk+'|'+d.flightId+'|'+fmt(sch))||{},p=planDB.get(key);
     const ex=rec.has(d._desk+'|'+d.flightId+'|'+fmt(sch)),expOnly=ex&&!rc.start&&!rc.end&&!rc.seal;
-    out.push({key,flight:d.flightId,desk:d._desk,term:d.terminalId||term,land:d.landingDatetime||'',bagFirst:d.bagFirstTime||'',car:d.bagCarouselId||'',exists:ex,expOnly,rcWorker:rc.worker||'',rcEst:rc.est||'',sch,est:d.estimatedDatetime||'',bagLast:d.bagLastTime||'',started:!!rc.start,actual:expOnly?'':(rc.worker||''),plan:p&&p.worker||'',planEst:p&&p.est||'',planWhy:p&&p.why||'',lock:!!(p&&p.lock)});
+    out.push({other:!sideMine(d._desk,d.estimatedDatetime||sch),key,flight:d.flightId,desk:d._desk,term:d.terminalId||term,land:d.landingDatetime||'',bagFirst:d.bagFirstTime||'',car:d.bagCarouselId||'',exists:ex,expOnly,rcWorker:rc.worker||'',rcEst:rc.est||'',sch,est:d.estimatedDatetime||'',bagLast:d.bagLastTime||'',started:!!rc.start,actual:expOnly?'':(rc.worker||''),plan:p&&p.worker||'',planEst:p&&p.est||'',planWhy:p&&p.why||'',lock:!!(p&&p.lock)});
   }
   // 배정 시점에 드라이브 근무일지와 항공자료(API)를 맞춰 봄: 이 근무조의 '예상 줄'(작업시작·종료·씰 없음)인데 항공자료에는 그 부착대·편명·도착시간이 없으면 낡은 줄 → 정리 대상.
   // 안전장치: 항공자료가 정상 조회됐고(1건 이상), 자료에 있는 마지막 도착시각 이전의 줄만, 작업 기록이 있는 줄은 절대 건드리지 않음
   out.staleDrive=[];
   try{
-    const live=new Set([...c.found.entries()].filter(([k,d])=>!/결항|CNL/.test(d.remark||'')).map(([k,d])=>d._desk+'|'+d.flightId+'|'+fmt(d.scheduleDatetime)));
+    const live=new Set([...c.found.entries()].filter(([k,d])=>!/결항|CNL/.test(d.remark||'')).map(([k,d])=>d._desk+'|'+d.flightId+'|'+fmt(d.scheduleDatetime))),oth=new Set(out.filter(f=>f.other&&!(f.lock&&f.plan)).map(f=>f.desk+'|'+f.flight+'|'+fmt(f.sch)));   // oth: 다른 근무조가 맡는 편 → 이 근무조 이름의 예상 줄은 정리
     const lastSch=[...c.found.values()].map(d=>d.scheduleDatetime||'').sort().pop()||'',sh=$('shift').value==='day'?'주간':'야간';
     if(c.found.size&&lastSch)(dr.desks||[]).forEach(o=>o.rows.forEach(a=>{
       if(a[6]!==sh||a[3]||a[4]||a[7])return;   // 다른 근무조 / 작업 기록(시작·종료·씰) 있음
-      if(live.has(o.desk+'|'+a[0]+'|'+a[1]))return;
+      if(live.has(o.desk+'|'+a[0]+'|'+a[1])&&!oth.has(o.desk+'|'+a[0]+'|'+a[1]))return;
       if(fmt(lastSch)<a[1])return;   // 항공자료가 아직 닿지 않은 먼 시각
       out.staleDrive.push([$('date').value,sh,'',term,a[0],a[1],a[2],'','','','','',o.desk,'','','']);
     }));
@@ -1567,11 +1575,12 @@ function autoDirty(workers){
 async function autoRun(mode,apply,why){
   if(autoBusy)return null;autoBusy=true;if(apply)autoMoves.clear();
   try{
-    const {workers,flights}=await loadAutoCtx();
+    const {workers,flights:all}=await loadAutoCtx();let flights=all;
     await durSync().catch(()=>{});durLearn(flights);
     if(durDirty){durDirty=false;await durSync().catch(()=>{})}
     const dirty=autoDirty(workers),def=SHIFT_DEF();
     if(apply||autoEditCtx!==viewCtx())autoEdits.clear();else flights.forEach(f=>{const e=autoEdits.get(f.key);if(e&&e.lock){f.lock=true;f.plan=e.worker}});
+    flights=all.filter(f=>!f.other||f.started||f.actual||f.lock&&f.plan);flights.staleDrive=all.staleDrive;   // 겹치는 시간에 다른 근무조가 맡는 편은 배정하지 않음(이 근무조의 옛 배정은 orphan으로 정리)
     const d=new Date(),begun=$('date').value<=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());   // 야간은 자정이 지나면 근무일자가 어제 — 그때도 지금 시각 기준으로 지나간 편은 건드리지 않음
     const nowMin=begun?Math.round((Date.now()-dayStart())/60000):(def.in-30);
     const res=autoPlan({flights,workers,cfg:autoCfg,mode,nowMin,dirtyWorkers:dirty.dw,dirtyDesks:dirty.dd});
@@ -1644,7 +1653,7 @@ async function autoTick(){
     if(cur!=null){slotId=minToHM(cur).replace('+1','');const k=[today,$('term').value,autoShiftName(),'@RUN',slotId,''].join('|');slotDue=![...planDB.keys()].some(x=>x.startsWith(k.slice(0,k.length-1)))}
     if(slotDue){const r=await autoRun('full',true,{slot:slotId,label:'정기'});autoNote(r,'정기 재배정 '+slotId);return}
     const [workers,flights]=await Promise.all([autoWorkersNow(),autoFlights()]);
-    const h=flights.map(f=>f.key+f.est).join(',')+'#'+workers.map(w=>w.name+(w.duty?'당직':'')+[...w.desks].sort().join('/')+w.present+(w.part?w.inMin+'-'+w.outMin:'')).join(',');
+    const h=flights.filter(f=>!f.other).map(f=>f.key+f.est).join(',')+'#'+workers.map(w=>w.name+(w.duty?'당직':'')+[...w.desks].sort().join('/')+w.present+(w.part?w.inMin+'-'+w.outMin:'')).join(',');
     if(h===autoLastHash)return;
     const first=autoLastHash==='',prevW=(autoLastHash.split('#')[1]||''),dk=workers.map(w=>w.name+(w.duty?'당직':'')+[...w.desks].sort().join('/')).sort().join(','),deskCh=dk!==autoLastDesk;autoLastHash=h;autoLastDesk=dk;if(first)return;   // 처음 본 상태는 기준만 저장
     const rosterChanged=h.split('#')[1]!==prevW;   // 호기 배치가 바뀌면 전체, 결근만 바뀌면 결근자 호기만 다시 배정
@@ -2097,7 +2106,7 @@ function conBoard(){
   const mv=new Map();planDB.forEach(p=>{if(String(p.flight||'').startsWith('@MOVE:')){const n=p.flight.slice(6),o=mv.get(n);if(!o||(p.at||'')>=(o.at||''))mv.set(n,p)}});   // 호기이동
   const L=(all||[]).filter(r=>r.term===T&&r.shift===sh&&r.name).map(r=>{const spec=mv.has(r.name)?mv.get(r.name).desk:r.desk;return {r,spec,moved:mv.has(r.name),ds:deskSet(spec),abs:wpState(r)==='abs'}}),inTeam=L.filter(x=>!$('team').value||x.r.team===$('team').value),here=inTeam.filter(x=>!x.abs).length,noSpec=inTeam.filter(x=>!x.ds.size&&!x.abs).length,noMost=noSpec>0&&noSpec*2>=here,why=r=>r.half||r.why||r.form||'결근';
   const tm=v=>(fmt(v)||'').slice(-5),sum={late:0,miss:0,work:0,wait:0,done:0,nobody:0,un:0,asg:0};
-  const tc=teamCtx(),RR=tc?rows.filter(teamOk):rows,tiles=DESKS[$('term').value].filter(d=>!tc||tc.desk(d)||RR.some(r=>r.desk===d)).map(d=>{
+  const tc=teamCtx(),RR=rows.filter(r=>sideOk(r)&&teamOk(r)),tiles=DESKS[$('term').value].filter(d=>!tc||tc.desk(d)||RR.some(r=>r.desk===d)).map(d=>{
     const b=bareDesk(d),n=String(dnum(d)),R=RR.filter(r=>r.desk===d),c={late:0,miss:0,work:0,wait:0,done:0};
     R.forEach(r=>{const k=lateOf(r)?'late':stOf(r);c[k]++;sum[k]++});
     const W=L.filter(x=>x.ds.has(b)||x.ds.has(n)),on=W.filter(x=>!x.abs),LR=R.filter(r=>lateOf(r)||['wait','work'].includes(stOf(r))),un=LR.filter(r=>!asgOf(r)).length,nobody=!!all&&L.length>0&&!on.length&&un>0;if(nobody)sum.nobody++;
