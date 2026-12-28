@@ -100,7 +100,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2300</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2330</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1379,7 +1379,9 @@ async function loadRoster(date){
 const HALF_SPLIT={주:'15:00',야:'22:00'},SH_IO={주:['09:00','20:00'],야:['16:00','09:00']};
 // 시간차: 근무 중 1~9시간을 쉼. 출근·퇴근시간 칸에는 '쉬는 시간'의 시작·끝이 들어감. 연차 10시간 = 1일(시간외 2시간 포함), 반차 = 5시간
 const HR='시간차',HR_DAY=10,isHr=k=>k===HR,hrLen=io=>{if(!io)return 0;const a=hmToMin(io[0]),b=hmToMin(io[1]);return a==null||b==null?0:((b-a+1440)%1440)/60};
-const isHalf=k=>/^[전후]반차$/.test(k||''),dayUse=(k,io)=>k==='연차'?1:isHr(k)?hrLen(io)/HR_DAY:/반차$/.test(k||'')?.5:0;
+// 실제 신청시간(휴게시간 제외)은 사유 앞에 [3시간]처럼 적어 둠. 없으면 시작~종료 길이
+const hrOf=(why,io)=>{const m=/^\[(\d+)시간\]/.exec(why||'');return m?+m[1]:hrLen(io)},whyTxt=w=>String(w||'').replace(/^\[\d+시간\] ?/,'');
+const isHalf=k=>/^[전후]반차$/.test(k||''),dayUse=(k,io,why)=>k==='연차'?1:isHr(k)?hrOf(why,io)/HR_DAY:/반차$/.test(k||'')?.5:0;
 const offIO=r=>(isHr(r.half)||isHr(r.why))&&r.inT&&r.outT?[r.inT,r.outT]:null,workable=r=>partIO(r)||offIO(r);   // workable: 일부만 쉬는 사람 중 근무시간을 아는 사람
 const partTxt=r=>{const o=offIO(r);if(o)return '쉼 '+o.join('~');const io=partIO(r);return io?io.join('~'):''};
 const ioTxt=(k,io)=>io?` ${isHr(k)?'쉼':'근무'} ${Array.isArray(io)?io.join('~'):io}`:'';
@@ -1910,8 +1912,9 @@ document.addEventListener('click',e=>{
 });
 
 // ---- 근태(출근·퇴근·결근신청·달력) ----
-const ATT_KINDS=['연차','전반차','후반차','시간차','병가','경조','대휴','기타'];
-const ATT_COL={연차:'#ef4444',반차:'#f97316',전반차:'#f97316',후반차:'#ea580c',시간차:'#0d9488',병가:'#a855f7',경조:'#16a34a',대휴:'#2563eb',기타:'#6b7280'};
+const kName=k=>isHr(k)?'연차':k;   // 화면에는 '연차 3시간'으로 표시
+const ATT_KINDS=['연차','병가','경조','대휴','기타'];
+const ATT_COL={연차:'#ef4444',반차:'#f97316',전반차:'#f97316',후반차:'#ea580c',시간차:'#ef4444',병가:'#a855f7',경조:'#16a34a',대휴:'#2563eb',기타:'#6b7280'};
 let attY=0,attM=0,attSel='',attDB={},attSched={};
 let conName='';   // 콘솔 근태 창에서 고른 직원
 const attName=()=>window.CONSOLE&&conName&&!$('win-att').hidden?conName:$('worker').value.trim();
@@ -1922,7 +1925,7 @@ async function attLoad(y,force){
   const me=attName();if(attDBFor!==me){attDB={};attDBFor=me}
   if(attDB[y]&&!force)return attDB[y];
   const j=await dpost({action:'att_get',name:me,year:String(y)});
-  const o={time:{},leave:{},total:15,desk:{},req:{},appr:!!j.approve,hourly:+j.hourly||0};   // appr: 서버가 결재를 사용하는지
+  const o={time:{},leave:{},total:15,desk:{},req:{},appr:!!j.approve,hourly:+j.hourly||0,hrs:!!j.hrs};   // appr: 서버가 결재를 사용하는지
   j.rows.forEach(r=>{const [d,c,k,i,u,w]=r;if(c==='시간')o.time[d]={in:i,out:u};else if(c==='결근')o.leave[d]={kind:k,why:w,io:i&&u?[i,u]:null};else if(c==='설정'&&k==='연차총수'&&w!=='')o.total=+w;else if(c==='부착대')o.desk[d]=w;else if(c==='신청')o.req[d]={kind:k,st:i,at:u,why:w,note:r[6]||'',by:r[7]||'',io:r[8]&&r[9]?[r[8],r[9]]:null}});
   if(attDBFor===me)attDB[y]=o;return o;
 }
@@ -1939,7 +1942,7 @@ async function attSchedLoad(y,m,renew){   // 보관분이 있으면 바로 쓰�
     return}
   try{put(await monthFetch(y,m,me))}catch(e){put(null)}
 }
-function attUsed(o){let u=0;for(const d in o.leave){const l=o.leave[d];u+=dayUse(l.kind,l.io)}return u}
+function attUsed(o){let u=0;for(const d in o.leave){const l=o.leave[d];u+=dayUse(l.kind,l.io,l.why)}return u}
 function cancelBtn(o,d,adm){
   const l=o.leave[d],st=(o.req[d]||{}).st,b=(op,t)=>`<button type="button" id="attcancel" data-op="${op}">${t}</button>`;
   if(!o.appr)return l?b('','신청 취소'):'';
@@ -1956,8 +1959,8 @@ async function openAtt(){
   catch(e){box.innerHTML='<div style="color:#b00;font-weight:bold">근태 조회 실패: '+esc(e.message)+' (새 Code.gs 배포 필요)</div>'}
 }
 // 결재 상태 표시: 승인은 결근 표시로 충분하므로 대기·반려·취소대기만
-const reqTag=q=>!q||!['대기','취소대기','반려'].includes(q.st)?'':`<div class="al" style="background:#fff;color:${q.st==='반려'?'#b91c1c':'#92400e'};border:1px dashed">${q.st==='대기'?esc(q.kind)+' 대기':q.st==='반려'?'반려':'취소대기'}</div>`;
-const reqText=q=>!q||q.st==='취소됨'&&!q.note?'':` · <b style="color:${q.st==='승인'?'#15803d':q.st==='반려'?'#b91c1c':'#92400e'}">${esc(q.kind)}${esc(ioTxt(q.kind,q.io))} ${({대기:'결재 대기',취소대기:'취소 결재 대기'})[q.st]||esc(q.st)}</b>${q.by&&!/대기$/.test(q.st)?' ('+esc(q.by)+(q.note?': '+esc(q.note):'')+')':''}`;
+const reqTag=q=>!q||!['대기','취소대기','반려'].includes(q.st)?'':`<div class="al" style="background:#fff;color:${q.st==='반려'?'#b91c1c':'#92400e'};border:1px dashed">${q.st==='대기'?esc(kName(q.kind))+(isHr(q.kind)?` ${hrOf(q.why,q.io)}h`:'')+' 대기':q.st==='반려'?'반려':'취소대기'}</div>`;
+const reqText=q=>!q||q.st==='취소됨'&&!q.note?'':` · <b style="color:${q.st==='승인'?'#15803d':q.st==='반려'?'#b91c1c':'#92400e'}">${esc(kName(q.kind))}${isHr(q.kind)?` ${hrOf(q.why,q.io)}시간 (${esc(q.io?q.io.join('~'):'')})`:esc(ioTxt(q.kind,q.io))} ${({대기:'결재 대기',취소대기:'취소 결재 대기'})[q.st]||esc(q.st)}</b>${q.by&&!/대기$/.test(q.st)?' ('+esc(q.by)+(q.note?': '+esc(q.note):'')+')':''}`;
 function renderAtt(){
   const o=attDB[attY];if(!o)return;const sch=attSched[attY+pad(attM)]||{},box=$('attbody');
   const first=new Date(attY,attM-1,1).getDay(),days=new Date(attY,attM,0).getDate(),today=(()=>{const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())})();
@@ -1966,7 +1969,7 @@ function renderAtt(){
   let cells='';for(let i=0;i<first;i++)cells+='<div></div>';
   for(let d=1;d<=days;d++){
     const ds=attY+'-'+pad(attM)+'-'+pad(d),t=o.time[ds],l=o.leave[ds],s=sch[ds],dw=(first+d-1)%7;
-    cells+=`<div class="ac${ds===attSel?' sel':''}${ds===today?' today':''}" data-ad="${ds}"><div class="an" style="color:${dw===0?'#dc2626':dw===6?'#2563eb':'#111'}">${d}${s?`<span class="as as${s}">${s}</span>`:''}</div>${l?`<div class="al" style="background:${ATT_COL[l.kind]||'#6b7280'}">${esc(l.kind)}${isHr(l.kind)&&l.io?` ${hrLen(l.io)}h`:''}</div>`:''}${reqTag(o.req[ds])}${t&&(t.in||t.out)?`<div class="at">${esc(t.in||'--')}<br>${esc(t.out||'--')}</div>`:''}</div>`;
+    cells+=`<div class="ac${ds===attSel?' sel':''}${ds===today?' today':''}" data-ad="${ds}"><div class="an" style="color:${dw===0?'#dc2626':dw===6?'#2563eb':'#111'}">${d}${s?`<span class="as as${s}">${s}</span>`:''}</div>${l?`<div class="al" style="background:${ATT_COL[l.kind]||'#6b7280'}">${esc(kName(l.kind))}${isHr(l.kind)?` ${hrOf(l.why,l.io)}h`:''}</div>`:''}${reqTag(o.req[ds])}${t&&(t.in||t.out)?`<div class="at">${esc(t.in||'--')}<br>${esc(t.out||'--')}</div>`:''}</div>`;
   }
   const t=o.time[attSel]||{},l=o.leave[attSel],dt=new Date(attSel+'T00:00:00');
   box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b>${esc(attName())}</b><span id="attrem" style="background:#fee2e2;padding:2px 8px;border-radius:10px;font-weight:bold">연차 남은 ${attNum(rem)} / ${attDay(o.total)}${wq?` · 결재 대기 ${wq}건`:''}</span>${o.appr&&!adm?'':'<button type="button" id="attset">총연차 설정</button>'}</div>
@@ -1974,21 +1977,30 @@ ${window.CONSOLE?'':`<div class="btns" style="margin:8px 0"><button type="button
 <div id="attnav"><button type="button" id="attprev">◀</button><b>${attY}년 ${attM}월</b><button type="button" id="attnext">▶</button></div>
 <div id="attcal"><div class="ah" style="color:#dc2626">일</div><div class="ah">월</div><div class="ah">화</div><div class="ah">수</div><div class="ah">목</div><div class="ah">금</div><div class="ah" style="color:#2563eb">토</div>${cells}</div>
 <div style="font-size:11px;margin:4px 0;color:#555">${ATT_KINDS.map(k=>`<span style="background:${ATT_COL[k]};color:#fff;padding:0 5px;border-radius:4px">${k}</span>`).join(' ')} · 주/야/비 = 근무 편성(명단 기준)</div>
-<div id="attday"><b>${attSel} (${attDow[dt.getDay()]})</b>${sch[attSel]?` · 근무 ${sch[attSel]}`:''}${l?` · <span style="color:${ATT_COL[l.kind]}">${esc(l.kind)}${esc(ioTxt(l.kind,l.io))}${l.why?' ('+esc(l.why)+')':''} ${o.appr?'확정':'신청됨'}</span>`:''}${reqText(o.req[attSel])}
+<div id="attday"><b>${attSel} (${attDow[dt.getDay()]})</b>${sch[attSel]?` · 근무 ${sch[attSel]}`:''}${l?` · <span style="color:${ATT_COL[l.kind]}">${esc(kName(l.kind))}${isHr(l.kind)?` ${hrOf(l.why,l.io)}시간 (${esc(l.io?l.io.join('~'):'')})`:esc(ioTxt(l.kind,l.io))}${whyTxt(l.why)?' ('+esc(whyTxt(l.why))+')':''} ${o.appr?'확정':'신청됨'}</span>`:''}${reqText(o.req[attSel])}
 <div class="attrow">출근 <input type="time" id="ati" value="${esc(t.in||'')}"> 퇴근 <input type="time" id="ato" value="${esc(t.out||'')}"><button type="button" id="attsave">시간 저장</button></div>
 <div class="attrow">배정 부착대 <input id="atdk" placeholder="예: 7A, 7B" value="${esc(o.desk[attSel]||'')}" style="flex:1;min-width:90px"><button type="button" id="atdsave">저장</button><button type="button" id="atdreset">자동값</button></div><div id="atdauto" style="font-size:12px;color:#555;margin:2px 0 6px">${o.desk[attSel]?'지정값(근무일지 전용)':'근무현황 배정 확인 중...'}</div>
-<div class="attrow">${adm&&o.appr?'결근 등록':'결근신청'} <select id="atk">${ATT_KINDS.map(k=>`<option${l&&l.kind===k?' selected':''}>${k}</option>`).join('')}</select> <span id="atend">~ <input type="date" id="ate" value="${attSel}"></span><span id="athalf" hidden><b id="athl"></b> <input type="time" id="athm"> <select id="athn" hidden>${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}">${n}시간</option>`).join('')}</select> <b id="athr" style="color:#b45309"></b></span> <input id="atw" placeholder="사유(선택)" value="${esc(l?l.why:'')}" style="flex:1;min-width:90px"><button type="button" id="attreq">${adm&&o.appr?'등록(바로 승인)':'신청'}</button>${cancelBtn(o,attSel,adm)}</div>${o.appr&&!adm?'<div style="font-size:12px;color:#555">신청하면 관리자 결재 후 근무현황에 반영됩니다</div>':''}</div>`;
-  halfUI((x=>x&&x.kind===$('atk').value?x.io:null)(l||o.req[attSel]));attDeskAuto().catch(()=>{});
+<div class="attrow">${adm&&o.appr?'결근 등록':'결근신청'} <select id="atk">${ATT_KINDS.map(k=>`<option${l&&(l.kind===k||k==='연차'&&/^(시간차|[전후]?반차)$/.test(l.kind))?' selected':''}>${k}</option>`).join('')}</select><span id="attm"><input type="time" id="ath1"> ~ <input type="time" id="ath2"></span></div><div id="athr" style="font-weight:bold;color:#b45309;margin:4px 0"></div>
+<div class="attrow">여러 날이면 종료일 <input type="date" id="ate" value="${attSel}"></div><div class="attrow"><input id="atw" placeholder="사유(선택)" value="${esc(l?whyTxt(l.why):'')}" style="flex:1;min-width:90px"><button type="button" id="attreq">${adm&&o.appr?'등록(바로 승인)':'신청'}</button>${cancelBtn(o,attSel,adm)}</div>${o.appr&&!adm?'<div style="font-size:12px;color:#555">신청하면 관리자 결재 후 근무현황에 반영됩니다</div>':''}</div>`;
+  {const x=l||o.req[attSel],sh=halfSh(),a=SH_IO[sh]||SH_IO.주,t=x&&x.io?isHr(x.kind)?x.io:isHalf(x.kind)?x.io[0]===a[0]?[x.io[1],a[1]]:[a[0],x.io[0]]:a:a;$('ath1').value=t[0];$('ath2').value=t[1]}leaveUI();attDeskAuto().catch(()=>{});
 }
 const halfSh=()=>((attSched[attY+pad(attM)]||{})[attSel]||'');
-function halfUI(io){   // 전반차·후반차를 고르면 종료일 대신 근무시간을 정함(하루씩 신청)
-  const k=$('atk').value,hr=isHr(k),on=isHalf(k)||hr,sh=halfSh();$('athalf').hidden=!on;$('atend').hidden=on;$('athn').hidden=!hr;if(!on)return;
-  if(hr){$('athl').textContent='쉬는 시각';if(io!==undefined){$('athm').value=io?io[0]:sh==='야'?'20:00':'14:00';$('athn').value=io?String(hrLen(io)||1):'1'}
-    $('athr').textContent=sh==='비'?'비번인 날입니다':$('athm').value?`쉬는 시간 ${hrIO().join(' ~ ')} · 연차 ${$('athn').value}시간 사용`:'시작 시각을 입력하세요';return}
-  $('athl').textContent=k==='전반차'?'출근 시각':'퇴근 시각';if(io!==undefined)$('athm').value=io?io[k==='전반차'?0:1]:HALF_SPLIT[sh]||HALF_SPLIT.주;
-  $('athr').textContent=sh==='비'?'비번인 날입니다':`쉬는 시간 ${halfOff(k,sh,$('athm').value).join(' ~ ')} → 근무 ${halfIO(k,sh,$('athm').value).join(' ~ ')}`}
-const hrIO=()=>{const a=$('athm').value,m=(hmToMin(a)+ +$('athn').value*60)%1440;return [a,pad(Math.floor(m/60))+':'+pad(m%60)]};
-$('win-att').addEventListener('input',e=>{if(e.target.id==='atk')halfUI(null);else if(e.target.id==='athm'||e.target.id==='athn')halfUI()});
+// 연차 시작~종료 시각 → 신청시간(그 근무의 휴게시간은 뺌). 10시간(하루 근무 전부)이면 연차 1일
+function leaveCalc(){
+  const sh=halfSh()||'주',a=SH_IO[sh];if(!a)return {err:'비번인 날입니다'};
+  const f=$('ath1').value,t=$('ath2').value;if(!f||!t)return {err:'시작·종료 시간을 입력하세요'};
+  const m=hmToMin(a[0]),z0=hmToMin(a[1]),z=z0<=m?z0+1440:z0,R=x=>{const v=hmToMin(x);return v<m&&z>1440?v+1440:v},x=R(f),y=R(t);
+  if(x<m||y>z)return {err:`근무시간(${a.join('~')}) 안에서 입력하세요`};if(y<=x)return {err:'종료시간이 시작시간보다 빠릅니다'};
+  const rest=BRK[sh==='야'?'night':'day'].reduce((q,[p,r])=>q+Math.max(0,Math.min(y,r)-Math.max(x,p)),0),h=(y-x-rest)/60;
+  if(x===m&&y===z||h>=HR_DAY)return {full:true,h:HR_DAY,rest};
+  if(h<=0)return {err:'휴게시간만 골랐습니다'};if(h%1)return {err:`신청시간 ${+h.toFixed(2)}시간 — 1시간 단위로 맞춰 주세요`};
+  return {h,rest,io:[f,t]}}
+function leaveUI(){
+  const many=$('ate').value>attSel,yr=$('atk').value==='연차',off=halfSh()==='비';$('attm').hidden=!yr||many||off;
+  if(!yr||many||off){$('athr').textContent=many||!off?'':'비번인 날입니다';return}
+  const c=leaveCalc();$('athr').style.color=c.err?'#b91c1c':'#15803d';
+  $('athr').textContent=c.err||`신청시간 ${c.h}시간${c.full?' (연차 1일)':''}${c.rest?` · 휴게 ${+(c.rest/60).toFixed(1)}시간 제외`:''}`}
+$('win-att').addEventListener('input',e=>{if(['atk','ath1','ath2','ate'].includes(e.target.id))leaveUI()});
 // ---- 근무자: 결재 결과 알림(앱을 열거나 다시 볼 때, 확인을 누를 때까지 표시) ----
 const NEWSK='worklog.attseen';let newsAt=0,newsFor='',newsKeys=[],newsSig='';
 async function attNews(force){
@@ -2035,7 +2047,7 @@ function admDraw(quiet){
   if(!admData){el.innerHTML=er||'불러오는 중...';return}
   const ppl={};admData.people.forEach(p=>ppl[p[0]+'|'+p[1]]=p);admGrp=admGroups(admData.pend);
   const span=g=>esc(g.days[0])+(g.days.length>1?' ~ '+esc(g.days[g.days.length-1].slice(5))+` (${g.days.length}일)`:'');
-  const row=(g,i)=>{const p=ppl[g.name+'|'+g.days[0].slice(0,4)]||[0,0,15,0],need=dayUse(g.kind,g.io?g.io.split('~'):null)*g.days.length,left=p[2]-p[3],cn=g.st==='취소대기';
+  const row=(g,i)=>{const p=ppl[g.name+'|'+g.days[0].slice(0,4)]||[0,0,15,0],need=dayUse(g.kind,g.io?g.io.split('~'):null,g.why)*g.days.length,left=p[2]-p[3],cn=g.st==='취소대기';
     const same=[...new Set(admData.leave.filter(x=>g.days.includes(x[0])&&x[1]!==g.name).map(x=>x[1]))];
     return `<tr><td>${cn?'<b style="color:#b91c1c">취소 신청</b> ':''}<b>${esc(g.name)}</b></td><td>${span(g)}</td><td>${esc(g.kind)}${g.io?`<br><b style="color:#b45309">${esc(ioTxt(g.kind,g.io))}</b>`:''}</td><td>${esc(g.why)}</td><td>${esc(g.at)}</td><td${!cn&&need&&left-need<0?' style="color:#b91c1c;font-weight:bold"':''}>${need?attNum(left)+' → '+attDay(cn?left+need:left-need):attDay(left)}</td><td>${same.length?same.length+'명: '+esc(same.join(', ')):'없음'}</td><td style="white-space:nowrap"><button type="button" data-adm="yes" data-g="${i}" style="background:#16a34a;color:#fff">승인</button><button type="button" data-adm="no" data-g="${i}">반려</button></td></tr>`};
   const yr=admMonth.slice(0,4),P=admData.people.filter(p=>p[1]===yr).sort((a,b)=>a[0].localeCompare(b[0],'ko')),names=[...new Set(P.map(p=>p[0]).concat((rosterDB[$('date').value]||[]).map(r=>r.name)))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
@@ -2179,18 +2191,15 @@ document.addEventListener('click',async e=>{
     catch(err){msg('근태현황 저장 실패: '+err.message+' (새 Code.gs 배포 필요)')}return}
   if(id==='atdreset'){try{await dpost({action:'att_del',name:attName(),items:[{date:attSel,cls:'부착대'}]});await dropMoves(attSel,attName());rosterTouched([attSel]);await attLoad(attY,true);renderAtt();msg(attSel+' 지정값 삭제 → 근무현황 배정 사용')}catch(err){msg('삭제 실패: '+err.message)}return}
   if(id==='attreq'){
-    const k=$('atk').value,hr=isHr(k),half=isHalf(k)||hr,end=half?attSel:$('ate').value||attSel,w=$('atw').value.trim();
+    let k=$('atk').value,w=$('atw').value.trim(),io=['',''],h=0;const end=$('ate').value||attSel;
     if(end<attSel){msg('종료일이 시작일보다 빠릅니다');return}
-    let io=['',''];
-    if(half){const sh=halfSh(),v=$('athm').value;if(sh==='비'){msg(`비번인 날에는 ${hr?'시간차':'반차'}를 신청할 수 없습니다`);return}if(!v){msg((hr?'쉬는':'반차')+' 시각을 입력하세요');return}
-      if(hr&&o.hourly!==HR_DAY){msg('시간차는 서버 프로그램(Code.gs)을 새 버전으로 바꿔야 쓸 수 있습니다. 관리자에게 알려 주세요');return}
-      const a=SH_IO[sh]||SH_IO.주,m=hmToMin(a[0]),x=hmToMin(v,m),z=hmToMin(a[1]),zz=z<=m?z+1440:z,xx=x<m&&zz>1440?x+1440:x;
-      if(hr){if(!(xx>=m&&xx+ +$('athn').value*60<=zz)){msg(`쉬는 시간은 근무시간(${a.join('~')}) 안이어야 합니다`);return}io=hrIO()}
-      else if(!(xx>m&&xx<zz)){msg(`반차 시각은 근무시간(${a.join('~')}) 안이어야 합니다`);return}else io=halfIO(k,sh,v)}
+    if(k==='연차'&&end===attSel&&halfSh()!=='비'){const c=leaveCalc();if(c.err){msg(c.err);return}
+      if(!c.full){if(o.hourly!==HR_DAY||c.h!==hrLen(c.io)&&!o.hrs){msg('이 시간으로 신청하려면 서버 프로그램(Code.gs)을 새 버전으로 바꿔야 합니다. 관리자에게 알려 주세요');return}
+        k=HR;io=c.io;h=c.h;w=`[${h}시간]`+(w?' '+w:'')}}
     const ds=[];for(let d=new Date(attSel+'T00:00:00');d<=new Date(end+'T00:00:00')&&ds.length<62;d.setDate(d.getDate()+1))ds.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()));
-    const was=ds.reduce((a,d)=>a+(o.leave[d]?dayUse(o.leave[d].kind,o.leave[d].io):0),0),need=dayUse(k,io)*ds.length,left=o.total-attUsed(o)+was;   // was: 같은 날 이미 등록된 것은 새 신청으로 바뀜
-    if(!confirm(`${attSel}${ds.length>1?' ~ '+end:''} ${k} 신청 (${hr?'쉬는 시간 '+io.join('~')+', '+hrLen(io)+'시간':half?'쉬는 시간 '+halfOff(k,halfSh(),$('athm').value).join('~')+', 근무 '+io.join('~'):ds.length+'일'})`+(need?`\n신청 후 남은 연차: ${attDay(left-need)} / ${attDay(o.total)}`+(left-need<0?'\n※ 남은 연차보다 많이 신청합니다':''):'')))return;
-    await attWrite(ds.map(d=>[d,'결근',k,io[0],io[1],w]),`${k} ${hr?hrLen(io)+'시간':ds.length+'일'} ${admArg().admin&&o.appr?'등록':'신청'} 완료`);return}
+    const was=ds.reduce((a,d)=>a+(o.leave[d]?dayUse(o.leave[d].kind,o.leave[d].io,o.leave[d].why):0),0),need=dayUse(k,io,w)*ds.length,left=o.total-attUsed(o)+was;   // was: 같은 날 이미 등록된 것은 새 신청으로 바뀜
+    if(!confirm(`${attSel}${ds.length>1?' ~ '+end:''} ${kName(k)} 신청 (${h?io.join('~')+', '+h+'시간':ds.length+'일'})`+(need?`\n신청 후 남은 연차: ${attDay(left-need)} / ${attDay(o.total)}`+(left-need<0?'\n※ 남은 연차보다 많이 신청합니다':''):'')))return;
+    await attWrite(ds.map(d=>[d,'결근',k,io[0],io[1],w]),`${kName(k)} ${h?h+'시간':ds.length+'일'} ${admArg().admin&&o.appr?'등록':'신청'} 완료`);return}
   if(id==='attcancel'){
     const op=T.closest('button').dataset.op||'',what=T.closest('button').textContent;
     if(!confirm(attSel+' '+what+(op?'할까요?':' — 진행할까요?')))return;
@@ -2755,7 +2764,7 @@ if(window.CONSOLE)(()=>{
     say('근무자현황을 읽는 중...');const j=await bg(()=>dpost({action:'roster_get',month:m.replace('-','')})),H=n=>j.head.indexOf(n),c={d:H('일자'),shift:H('근무(주야비)'),term:H('터미널'),team:H('팀'),rank:H('직급/직책'),name:H('근무자'),desk:H('근무부착대'),form:H('근무형태'),why:H('결근사유'),half:H('조퇴/반차'),inT:H('출근시간'),outT:H('퇴근시간')};
     const L=j.rows.map(r=>{const o={};for(const k in c)o[k]=c[k]<0?'':String(r[c[k]]||'').trim();o.d=o.d.slice(0,10);return o}).filter(r=>r.name&&r.d.startsWith(m)),ix=new Map(L.map(r=>[r.d+'|'+r.name,r]));
     say('근태를 읽는 중...');const a=await bg(()=>dpost({action:'att_admin',admin:admPw,month:m})),ns=[...new Set((a.people||[]).filter(p=>p[1]===m.slice(0,4)).map(p=>p[0]))],q=await pool(ns,async n=>[n,(await bg(()=>dpost({action:'att_get',name:n,year:m.slice(0,4)}))).rows||[]],my,'근태');
-    q.out.forEach(([n,R])=>R.forEach(x=>{const r=x[1]==='결근'&&ix.get(x[0]+'|'+n);if(!r)return;if(!r.why)r.why=x[2];if(isHalf(x[2])||isHr(x[2])){r.why=r.half=x[2];r.inT=x[3];r.outT=x[4]}}));   // 서버의 일자별 명단과 같은 규칙
+    q.out.forEach(([n,R])=>R.forEach(x=>{const r=x[1]==='결근'&&ix.get(x[0]+'|'+n);if(!r)return;if(!r.why)r.why=x[2];if(isHalf(x[2])||isHr(x[2])){r.why=r.half=x[2];r.inT=x[3];r.outT=x[4];r.hrs=hrOf(x[5],[x[3],x[4]])}}));   // 서버의 일자별 명단과 같은 규칙
     return {L,ix,bad:q.bad.map(b=>b[0]+' 근태')}}
   async function mon(my){
     const m=$('rpm').value,g=$('rpg').value;if(!m)throw new Error('월을 고르세요');
@@ -2781,7 +2790,7 @@ if(window.CONSOLE)(()=>{
       for(let i=1;i<=n;i++){const r=p.d[i];if(!r){cells.push('');continue}const st=r.shift==='비'?'':wpState(r),k=r.form&&!isDuty(r)?r.form:r.why||r.form;
         if(st==='abs'){const y=/^연차/.test(k)||r.why==='연차';if(y)c.y++;else c.x++;cells.push(y?'연':/노조/.test(k+r.why)?'노':k.slice(0,1));off.push([r.d.slice(5),r.term,r.team,nme,k,r.why&&r.why!==k?r.why:''])}
         else if(r.shift==='비')cells.push('·');
-        else{r.shift==='주'?c.w++:c.n++;const du=r.shift==='야'&&isDuty(r);if(du)c.du++;if(st==='part'){const h=halfKind(r)||r.half||k,an=/^[전후]?반차$/.test(h)&&!/대휴/.test(r.form);if(an)c.y+=.5;const io=partIO(r),of=offIO(r);if(of)c.y+=hrLen(of)/HR_DAY;cells.push(of?'시':h==='전반차'?'전':h==='후반차'?'후':'반');off.push([r.d.slice(5),r.term,r.team,nme,/대휴/.test(r.form)?r.form:h,of?`${of.join('~')} 쉼 (${hrLen(of)}시간)`:io?io.join('~')+' 근무':''])}else cells.push(du?'당':r.shift)}}
+        else{r.shift==='주'?c.w++:c.n++;const du=r.shift==='야'&&isDuty(r);if(du)c.du++;if(st==='part'){const h=halfKind(r)||r.half||k,an=/^[전후]?반차$/.test(h)&&!/대휴/.test(r.form);if(an)c.y+=.5;const io=partIO(r),of=offIO(r);if(of)c.y+=(r.hrs||hrLen(of))/HR_DAY;cells.push(of?'시':h==='전반차'?'전':h==='후반차'?'후':'반');off.push([r.d.slice(5),r.term,r.team,nme,/대휴/.test(r.form)?r.form:h,of?`${of.join('~')} 쉼 (${r.hrs||hrLen(of)}시간)`:io?io.join('~')+' 근무':''])}else cells.push(du?'당':r.shift)}}
       rows.push([p.r.term,p.r.team,nme,...cells,c.w,c.n,c.du||'-',c.y?attNum(c.y):'-',c.x||'-'])});
     off.sort((a,b)=>a[0].localeCompare(b[0])||a[3].localeCompare(b[3],'ko'));const kc={};off.forEach(o=>kc[o[4]]=(kc[o[4]]||0)+1);
     const ks=Object.entries(kc).sort((a,b)=>b[1]-a[1]);
