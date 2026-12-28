@@ -33,7 +33,8 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 #camwrap{display:none;position:fixed;inset:0;background:#000;z-index:30;text-align:center}
 #camwrap video{width:100%;height:80%;object-fit:cover}
 #report{display:none}
-@media print{@page{size:A4 landscape;margin:10mm}body>*:not(#report){display:none}body{background:#fff;margin:12px;font-family:"맑은 고딕",sans-serif;font-size:14px}#report{display:block;font-size:11px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #888;padding:4px;text-align:center;white-space:nowrap;font-size:11px}#report th{background:#eee}}
+@media print{@page{size:A4 landscape;margin:10mm}body>*:not(#report){display:none}body{background:#fff;margin:12px;font-family:"맑은 고딕",sans-serif;font-size:14px}#report{display:block;font-size:11px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #888;padding:4px;text-align:center;white-space:nowrap;font-size:11px}#report th{background:#eee}#report h2{text-align:center;margin:0 0 6px;font-size:18px}#report h3{margin:12px 0 4px;font-size:13px}#report .rm{margin:0 0 4px}#report td.l{text-align:left;white-space:normal}#report .rg td,#report .rg th{padding:2px 1px;font-size:9px}#report tr{break-inside:avoid}#report thead{display:table-header-group}#report .rw{color:#b91c1c}}
+#repview{margin:8px 0;max-height:60vh;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#fff;color:#111}#repview:empty{display:none}body.pc #win-out .wbox{max-width:1240px;width:96vw}body.pc #win-out .btns button{width:auto}#repview h2{text-align:center;font-size:18px;margin:0 0 6px}#repview h3{font-size:15px;margin:14px 0 4px}#repview .rm{font-size:13px;margin:0 0 4px}#repview table{border-collapse:collapse;width:100%}#repview th,#repview td{border:1px solid #cbd5e1;padding:3px 6px;font-size:13px;text-align:center;white-space:nowrap;background:#fff;color:#111}#repview th{background:#eef2ff}#repview td.l{text-align:left;white-space:normal}#repview .rg td,#repview .rg th{padding:2px 3px;font-size:12px}#repview .rw{color:#b91c1c}.repf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.repf label{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:14px}.repf input,.repf select,.repf button{width:auto!important;margin:0!important}
 #deskbox{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dk{margin:0;padding:10px 4px;width:100%}.card .tg{width:auto!important;margin:0 0 0 auto!important;padding:4px 10px;font-size:13px}.card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.card .sum{font-size:13px;color:#444;margin:3px 0 4px}.card .cb[hidden]{display:none}.dk.on{background:#2563eb;color:#fff}.dk.busy{background:#ffe14d;color:#000;border-color:#e0a800;font-weight:bold}.dk.on.busy{background:#ffe14d;color:#000;box-shadow:inset 0 0 0 3px #2563eb}
 .chip{display:inline-block;background:#dbeafe;border:1px solid #93c5fd;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.chip b{color:#b00;cursor:pointer;padding:0 4px}.badge{background:#f97316;color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px}
 details.fd>summary{margin:10px 0 4px;cursor:pointer;font-size:15px}
@@ -99,7 +100,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1700</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1800</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -188,7 +189,7 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&argument
 <div class="win" id="win-worker" hidden><div class="wbox"><div class="wbar"><b>👤 근무자 선택</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody"><div id="wphead" style="font-size:13px;color:#555"></div><div id="wplist"></div></div></div></div>
 <div class="win" id="win-out" hidden><div class="wbox"><div class="wbar"><b>🖨️ 출력</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
 <div id="outsum" style="margin:4px 0"></div>
-<div class="btns"><button type="button" id="make">근무일지 인쇄/PDF</button></div>
+<div id="repbox" class="pconly"></div><div class="btns"><button type="button" id="make">근무일지 인쇄/PDF (체크한 편)</button></div>
 <div class="wmsg"></div>
 </div></div></div>
 <div class="win" id="win-save" hidden><div class="wbox"><div class="wbar"><b>💾 드라이브 저장</b><button type="button" data-close>✕ 닫기</button></div><div class="wbody">
@@ -419,7 +420,7 @@ function openWin(id){if(id==='win-set')setSig0=setSig();
   if(id==='win-auto')openAuto();
   if(id==='win-seal')openSeal();
   const n=rows.filter(r=>r.sel).length;
-  if(id==='win-out')$('outsum').textContent='체크한 편: '+n+'건';
+  if(id==='win-out'&&window.repOpen)repOpen();if(id==='win-out')$('outsum').textContent='체크한 편: '+n+'건';
   if(id==='win-save'){$('savesum').textContent='체크한 편: '+n+'건';}
   document.querySelectorAll('.wmsg').forEach(e=>e.textContent='');
   $(id).hidden=false;
@@ -1585,7 +1586,8 @@ async function autoFlights(){
     if(c.found.size&&lastSch)(dr.desks||[]).forEach(o=>o.rows.forEach(a=>{
       if(a[6]!==sh||a[3]||a[4]||a[7])return;   // 다른 근무조 / 작업 기록(시작·종료·씰) 있음
       if(live.has(o.desk+'|'+a[0]+'|'+a[1])&&!oth.has(o.desk+'|'+a[0]+'|'+a[1]))return;
-      if(fmt(lastSch)<a[1])return;   // 항공자료가 아직 닿지 않은 먼 시각
+      if(lastSch.slice(0,4)===$('date').value.slice(0,4)&&fmt(lastSch)<a[1])return;   // 12/31 야간은 자료가 1월로 넘어가 월/일 글자 비교가 거꾸로 됨
+        // 항공자료가 아직 닿지 않은 먼 시각
       out.staleDrive.push([$('date').value,sh,'',term,a[0],a[1],a[2],'','','','','',o.desk,'','','']);
     }));
   }catch(e){}
@@ -2618,6 +2620,123 @@ if(!/^#add=/.test(location.hash)){
   msg(fl+' '+desk+' 선택됨 — 작업시작을 입력하세요');
 })();
 </script><script>if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!window.__hadSW)return;rl=true;location.reload()});window.__hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});}</script><script>
+// ---- 보고서(관리자 콘솔): 일일 근무 · 월간 실적 · 월간 근태. 저장된 자료를 읽기만 함 ----
+const REP_SHORT=60*2;   // 한 편 작업시간이 이보다 길면(분) '확인 필요'
+// 근무일지 줄 → 보고서용 기록. 같은 편의 중복 줄은 기록이 많은 한 줄만
+function repRecs(list,term){
+  const x=n=>HEAD.indexOf(n),m=new Map(),dup=[];
+  list.forEach(a=>{const g=n=>String(a[x(n)]||'').trim();if(g('근무조')!=='주간'&&g('근무조')!=='야간')return;
+    const r={date:g('근무일자'),sh:g('근무조'),team:g('팀'),term:g('터미널코드')||term,flt:g('편명'),sch:g('도착시간'),est:g('변경시간'),desk:g('부착대번호'),seals:g('씰번호').split(/[,\s]+/).filter(Boolean),s:g('작업시작'),e:g('작업종료'),who:g('작업자').split(/[,\/·]+/).map(v=>v.trim()).filter(Boolean),memo:g('메모')};
+    r.done=!!(r.s||r.e||r.seals.length);const v=t=>{const q=/^(\d{1,2}):(\d{2})$/.exec(t);if(!q)return null;const n=+q[1]*60+ +q[2];return r.sh==='야간'&&n<720?n+1440:n};
+    r.a=v(r.s);r.z=v(r.e);if(r.a!=null&&r.z!=null&&r.z<r.a)r.z+=1440;r.min=r.a!=null&&r.z!=null?r.z-r.a:null;
+    const k=[r.date,r.term,r.flt,r.sch,r.desk].join('|'),o=m.get(k),sc=q=>(q.s?1:0)+(q.e?2:0)+(q.seals.length?1:0);
+    if(o){if(o.done&&r.done)dup.push(r);if(sc(r)<=sc(o))return}m.set(k,r)});
+  return {recs:[...m.values()],dup}}
+const repMerge=L=>{const o=[];L.slice().sort((a,b)=>a[0]-b[0]).forEach(([a,z])=>{const q=o[o.length-1];if(q&&a<=q[1])q[1]=Math.max(q[1],z);else o.push([a,z])});return o};
+// 근무자별 실적. 편수: 한 사람이 같은 편의 A·B호기를 함께 하면 1편. 작업시간: 겹친 시간은 한 번만. 시간외: 주간 휴게시간과 겹친 실제 작업시간
+function repWorkers(recs){
+  const W=new Map();recs.filter(r=>r.done).forEach(r=>r.who.forEach(n=>{const w=W.get(n)||W.set(n,{name:n,team:r.team,days:new Set(),jobs:new Set(),desks:0,seals:0,iv:{},open:0}).get(n);
+    w.team=w.team||r.team;w.days.add(r.date+r.sh);w.jobs.add([r.date,r.term,r.flt,r.sch].join('|'));w.desks++;w.seals+=r.seals.length/r.who.length;if(r.min!=null)(w.iv[r.date+'|'+r.sh]=w.iv[r.date+'|'+r.sh]||[]).push([r.a,r.z]);else w.open++}));
+  W.forEach(w=>{w.min=w.ot=0;w.otDays=[];Object.entries(w.iv).forEach(([k,L])=>{let o=0;repMerge(L).forEach(([a,z])=>{w.min+=z-a;if(k.endsWith('주간'))BRK.day.forEach(([f,t])=>{o+=Math.max(0,Math.min(z,t)-Math.max(a,f))})});if(o){w.ot+=o;w.otDays.push([k.split('|')[0],o])}})});
+  return [...W.values()].sort((a,b)=>b.jobs.size-a.jobs.size||a.name.localeCompare(b.name,'ko'))}
+const repHM=m=>m?Math.floor(m/60)+':'+pad(Math.round(m%60)):'-';
+const repEnded=r=>Date.now()>=new Date(r.date+'T00:00:00').getTime()+(r.sh==='주간'?1200:1980)*60000;
+// 확인이 필요한 기록. ro: (일자,이름) → 근무자현황 줄
+function repCheck(recs,dup,ro){
+  const out=[],add=(r,t)=>out.push([r.date.slice(5),r.sh,r.term,r.flt,r.desk,r.who.join(', ')||'-',r.s||'-',r.e||'-',t]),seal=new Map();
+  recs.filter(r=>r.done).forEach(r=>{
+    if(repEnded(r)&&r.s&&!r.e)add(r,'작업종료 없음');if(!r.s)add(r,'작업시작 없음');if(!r.who.length)add(r,'작업자 없음');
+    if(r.min!=null&&(r.min>REP_SHORT||r.min<5))add(r,`작업시간 ${r.min}분`);
+    if(ro)r.who.forEach(n=>{const q=ro(r.date,n);if(!q)add(r,n+': 근무자현황에 없음');else if(q.shift!==r.sh[0])add(r,`${n}: 근무자현황은 ${({주:'주간',야:'야간',비:'비번'})[q.shift]||q.shift}`);else if(wpState(q)==='abs')add(r,`${n}: 결근(${q.form||q.why})으로 등록됨`)});
+    r.seals.forEach(v=>{const o=seal.get(v);if(o&&!(o.date===r.date&&o.flt===r.flt&&o.sch===r.sch))add(r,`씰 ${v} 중복 (${o.date.slice(5)} ${o.flt} ${o.desk})`);else seal.set(v,r)})});
+  dup.forEach(r=>add(r,'같은 편 중복 줄'));return out}
+const repSeals=recs=>{const c={};recs.forEach(r=>r.seals.forEach(v=>{const k=(/^[A-Za-z]+/.exec(v)||['기타'])[0].toUpperCase();c[k]=(c[k]||0)+1}));return Object.entries(c).sort()};
+const REP_CHK=['일자','근무','터미널','편명','호기','작업자','시작','종료','확인할 내용'],REP_LIST=['일자','근무','팀','편명','도착','변경','호기','작업자','시작','종료','작업(분)','씰번호','메모'];
+const repRow=r=>[r.date.slice(5),r.sh,r.team,r.flt,r.sch.slice(-5),r.est.slice(-5),r.desk,r.who.join(', '),r.s,r.e,r.min==null?'':r.min,r.seals.join(', '),r.memo];
+const repSort=(a,b)=>(a.date+a.sh).localeCompare(b.date+b.sh)||(a.a??9999)-(b.a??9999)||a.flt.localeCompare(b.flt)||a.desk.localeCompare(b.desk,undefined,{numeric:true});
+function repTotals(recs,W){const d=recs.filter(r=>r.done),f=new Set(d.map(r=>[r.date,r.term,r.flt,r.sch].join('|')));return {flt:f.size,desk:d.length,min:W.reduce((a,w)=>a+w.min,0),ot:W.reduce((a,w)=>a+w.ot,0),seal:d.reduce((a,r)=>a+r.seals.length,0),none:recs.filter(r=>!r.done&&repEnded(r)).length,plan:recs.filter(r=>!r.done&&!repEnded(r)).length}}
+const REP_W=['팀','근무자','근무일','편수','호기수','작업시간','시간외','씰','종료 없는 기록'],repW=w=>[w.team,w.name,w.days.size,w.jobs.size,w.desks,repHM(w.min),repHM(w.ot),Math.round(w.seals*10)/10||'-',w.open||'-'];
+const repSum=T=>({h:'작업 실적',head:['작업한 편','작업한 호기','작업시간 합계','시간외근무','부착한 씰','작업 기록 없는 배정','남은 배정'],rows:[[T.flt+'편',T.desk+'건',repHM(T.min),repHM(T.ot),T.seal+'개',T.none+'건',T.plan+'건']],note:'작업시간은 작업시작~종료 기준이며 한 사람이 겹쳐 한 시간은 한 번만 셉니다. 시간외근무는 주간 휴게시간('+(brkTxt.split('|')[0]||'없음')+')과 겹친 실제 작업시간입니다.'});
+if(window.CONSOLE)(()=>{
+  const box=$('repbox'),TN={P01:'제1여객터미널',P02:'탑승동',P03:'제2여객터미널'};let cur=null,run=0;
+  box.innerHTML=`<b style="font-size:16px">📊 보고서</b><div class="repf"><label>종류 <select id="rpk"><option value="day">일일 근무보고서</option><option value="mon">월간 실적보고서</option><option value="att">월간 근태보고서</option></select></label><label id="rpdl">일자 <input type="date" id="rpd"></label><label id="rpsl">근무 <select id="rps"><option value="">하루 전체</option><option>주간</option><option>야간</option></select></label><label id="rpml">월 <input type="month" id="rpm"></label><label>터미널 <select id="rpt">${Object.entries(TN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<option value="">전체 터미널</option></select></label><label>팀 <select id="rpg"><option value="">전체</option><option>1팀</option><option>2팀</option><option>3팀</option><option>4팀</option></select></label><label id="rpxl"><input type="checkbox" id="rpx" checked> 작업 목록 포함</label></div><div class="repf"><button type="button" id="rpgo" style="background:#2563eb;color:#fff">보고서 만들기</button><button type="button" id="rppr" disabled>인쇄 / PDF 저장</button><button type="button" id="rpcs" disabled>엑셀(CSV) 저장</button><b id="rpmsg" style="color:#b45309"></b></div><div id="repview"></div><hr style="margin:12px 0">`;
+  const say=t=>{$('rpmsg').textContent=t},kindUI=()=>{const k=$('rpk').value;$('rpdl').hidden=$('rpsl').hidden=k!=='day';$('rpml').hidden=k==='day';$('rpxl').hidden=k==='att';['rpdl','rpsl','rpml','rpxl'].forEach(i=>$(i).style.display=$(i).hidden?'none':'')};
+  const clear=()=>{run++;cur=null;$('repview').innerHTML='';$('rppr').disabled=$('rpcs').disabled=true;$('rpgo').disabled=false;say('')};
+  window.repOpen=()=>{clear();$('rpd').value=$('date').value;$('rpm').value=$('date').value.slice(0,7);$('rps').value=$('shift').value==='day'?'주간':'야간';$('rpt').value=$('term').value||'P03';$('rpg').value='';kindUI()};
+  ['rpk','rpd','rps','rpm','rpt','rpg','rpx'].forEach(i=>$(i).addEventListener('change',()=>{if(i==='rpk')$('rpx').checked=$('rpk').value==='day';kindUI();clear()}));
+  const terms=()=>$('rpt').value?[$('rpt').value]:Object.keys(TN),bg=f=>window.bgRun(f);
+  const journal=async(term,date)=>{const j=await bg(()=>dpost({action:'get',head:HEAD,date,term,desks:DESKS[term]}));if(!Array.isArray(j.rows))throw new Error('응답 형식 오류');return j.rows.filter(a=>a[0]===date)};
+  // 여러 건을 4개씩 동시에. 실패한 것은 감추지 않고 돌려줌
+  const pool=async(L,f,my,lb)=>{const out=[],bad=[];let i=0,n=0;await Promise.all([1,2,3,4].map(async()=>{while(i<L.length&&my===run){const x=L[i++];try{out.push(await f(x))}catch(e){bad.push([x,e.message])}n++;if(my===run)say(`${lb} ${n}/${L.length}`)}}));return {out,bad}};
+  const nm=t=>t?TN[t]:'전체 터미널',meta=(...a)=>[...a,'작성 '+new Date().toLocaleString('ko-KR')].join(' · ');
+  async function day(my){
+    const d=$('rpd').value,sh=$('rps').value,g=$('rpg').value;if(!d)throw new Error('일자를 고르세요');
+    const T=terms(),S=sh?[sh]:['주간','야간'];say('자료를 읽는 중...');delete rosterDB[d];
+    const [J,roster,...mv]=await Promise.all([pool(T,async t=>[t,await journal(t,d)],my,'근무일지'),bg(()=>loadRoster(d)),...T.flatMap(t=>S.map(s=>bg(()=>dpost({action:'plan_get',date:d,term:t,shift:s[0]})).then(j=>[t,s,(j.rows||[]).filter(a=>a[0]===d&&String(a[3]).startsWith('@MOVE:'))])))]);
+    if(J.bad.length)throw new Error('근무일지 조회 실패: '+J.bad.map(b=>nm(b[0])+' '+b[1]).join(', '));
+    const X=J.out.map(([t,L])=>repRecs(L,t)),ok=r=>{if(!r.team){const q=roster.find(x=>r.who.includes(x.name));if(q)r.team=q.team}return S.includes(r.sh)&&(!g||r.team===g)},recs=X.flatMap(x=>x.recs).filter(ok),dup=X.flatMap(x=>x.dup).filter(ok),W=repWorkers(recs),M=new Map();
+    mv.forEach(([t,s,L])=>L.sort((a,b)=>String(a[11]).localeCompare(String(b[11]))).forEach(a=>M.set(t+s+a[3].slice(6),a[6])));
+    const crew=[],sec=[];T.forEach(t=>S.forEach(s=>{const L=roster.filter(r=>r.name&&r.term===TERM_CODE[t]&&r.shift===s[0]&&(!g||r.team===g)),st=q=>L.filter(r=>wpState(r)===q);
+      crew.push([TN[t],s,[...new Set(L.map(r=>r.team))].join(', ')||'-',L.length,L.length-st('abs').length,st('abs').length,st('abs').map(r=>`${r.name}(${r.form||r.why})`).join(', ')||'-',st('part').map(r=>{const io=partIO(r);return `${r.name}(${halfKind(r)||r.half||r.why}${io?' '+io.join('~'):''})`}).join(', ')||'-',s==='야간'?L.filter(r=>isDuty(r)&&wpState(r)!=='abs').map(r=>r.name).join(', ')||'없음':'-'])}));
+    sec.push({h:'인원 현황',head:['터미널','근무','팀','정원','출근','결근','결근자','반차·조퇴','당직'],rows:crew,left:[6,7,8]},repSum(repTotals(recs,W)));
+    const all=T.flatMap(t=>S.flatMap(s=>roster.filter(r=>r.name&&r.term===TERM_CODE[t]&&r.shift===s[0]&&(!g||r.team===g)).map(r=>({r,desk:M.has(t+s+r.name)?M.get(t+s+r.name)+' (변경)':r.desk})))),got=new Map(W.map(w=>[w.name,w])),rows=[];
+    all.forEach(({r,desk})=>{const w=got.get(r.name);got.delete(r.name);rows.push([r.team,r.name+(isDuty(r)&&r.shift==='야'?' (당직)':''),wpState(r)==='abs'?'결근':wpState(r)==='part'?'반차·조퇴':'출근',desk||'-',w?w.jobs.size:'-',w?w.desks:'-',w?repHM(w.min):'-',w?repHM(w.ot):'-',w&&w.seals?Math.round(w.seals*10)/10:'-'])});
+    got.forEach(w=>rows.push([w.team,w.name,'명단 외','-',w.jobs.size,w.desks,repHM(w.min),repHM(w.ot),Math.round(w.seals*10)/10||'-']));
+    sec.push({h:'근무자별 실적',head:['팀','근무자','근무','부착대','편수','호기수','작업시간','시간외','씰'],rows});
+    const ps=repSeals(recs);if(ps.length)sec.push({h:'씰 사용',head:ps.map(x=>x[0]),rows:[ps.map(x=>x[1]+'개')]});
+    const me=recs.filter(r=>r.memo);sec.push({h:'특이사항',head:['편명','호기','작업자','내용'],rows:me.map(r=>[r.flt,r.desk,r.who.join(', '),r.memo]),left:[3],empty:'특이사항 없음'});
+    const ro=new Map(roster.map(r=>[r.name,r])),ck=repCheck(recs,dup,(x,n)=>ro.get(n));sec.push({h:'확인 필요',head:REP_CHK,rows:ck,left:[8],empty:'확인할 기록 없음',warn:1});
+    if($('rpx').checked)sec.push({h:'작업 목록',head:REP_LIST,rows:recs.filter(r=>r.done).sort(repSort).map(repRow),left:[11,12],empty:'작업 기록 없음'});
+    return {title:'인천공항 세관전자택 일일 근무보고서',meta:meta(`근무일자 ${d} (${'일월화수목금토'[new Date(d+'T00:00:00').getDay()]})`,sh||'하루 전체',nm($('rpt').value),g||'전체 팀'),sec,sign:1,file:`일일근무보고_${d}_${sh||'전체'}_${$('rpt').value||'전체'}`}}
+  // 월간 근무자현황 + 근태에서 등록한 결근
+  async function monthRoster(m,my){
+    say('근무자현황을 읽는 중...');const j=await bg(()=>dpost({action:'roster_get',month:m.replace('-','')})),H=n=>j.head.indexOf(n),c={d:H('일자'),shift:H('근무(주야비)'),term:H('터미널'),team:H('팀'),rank:H('직급/직책'),name:H('근무자'),desk:H('근무부착대'),form:H('근무형태'),why:H('결근사유'),half:H('조퇴/반차'),inT:H('출근시간'),outT:H('퇴근시간')};
+    const L=j.rows.map(r=>{const o={};for(const k in c)o[k]=c[k]<0?'':String(r[c[k]]||'').trim();o.d=o.d.slice(0,10);return o}).filter(r=>r.name&&r.d.startsWith(m)),ix=new Map(L.map(r=>[r.d+'|'+r.name,r]));
+    say('근태를 읽는 중...');const a=await bg(()=>dpost({action:'att_admin',admin:admPw,month:m})),ns=[...new Set((a.people||[]).filter(p=>p[1]===m.slice(0,4)).map(p=>p[0]))],q=await pool(ns,async n=>[n,(await bg(()=>dpost({action:'att_get',name:n,year:m.slice(0,4)}))).rows||[]],my,'근태');
+    q.out.forEach(([n,R])=>R.forEach(x=>{const r=x[1]==='결근'&&ix.get(x[0]+'|'+n);if(!r)return;if(!r.why)r.why=x[2];if(isHalf(x[2])){r.why=r.half=x[2];r.inT=x[3];r.outT=x[4]}}));   // 서버의 일자별 명단과 같은 규칙
+    return {L,ix,bad:q.bad.map(b=>b[0]+' 근태')}}
+  async function mon(my){
+    const m=$('rpm').value,g=$('rpg').value;if(!m)throw new Error('월을 고르세요');
+    const today=ymdD(new Date()),n=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),D=[...Array(n)].map((_,i)=>m+'-'+pad(i+1)).filter(d=>d<=today);if(!D.length)throw new Error('아직 시작하지 않은 달입니다');
+    let ro=null,warn=[];try{ro=await monthRoster(m,my);warn=ro.bad}catch(e){warn.push('근무자현황('+e.message+')')}if(my!==run)return null;
+    const J=await pool(terms().flatMap(t=>D.map(d=>[t,d])),async([t,d])=>repRecs(await journal(t,d),t),my,'근무일지');J.bad.forEach(b=>warn.push(nm(b[0][0])+' '+b[0][1].slice(5)+' 근무일지'));
+    const fill=r=>{if(!r.team&&ro)for(const n of r.who){const q=ro.ix.get(r.date+'|'+n);if(q){r.team=q.team;break}}return r},ok=r=>{fill(r);return !g||r.team===g},recs=J.out.flatMap(x=>x.recs).filter(ok),dup=J.out.flatMap(x=>x.dup).filter(ok),W=repWorkers(recs),sec=[repSum(repTotals(recs,W))];
+    sec.push({h:'근무자별 실적',head:REP_W,rows:W.map(repW),empty:'작업 기록 없음'});
+    const by=new Map();recs.forEach(r=>{const k=r.date+'|'+r.sh;(by.get(k)||by.set(k,[]).get(k)).push(r)});
+    sec.push({h:'일자별 실적',head:['일자','근무','작업한 편','작업한 호기','작업시간','시간외','씰','기록 없는 배정','작업자 수'],rows:[...by].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,L])=>{const w=repWorkers(L),t=repTotals(L,w);return [k.slice(5,10),k.slice(11),t.flt,t.desk,repHM(t.min),repHM(t.ot),t.seal||'-',t.none||'-',w.length||'-']}),empty:'자료 없음'});
+    const dk=new Map();recs.filter(r=>r.done).forEach(r=>{const o=dk.get(r.term+' '+r.desk)||dk.set(r.term+' '+r.desk,[0,0,0,0]).get(r.term+' '+r.desk);o[0]++;if(r.min!=null){o[1]+=r.min;o[2]++}o[3]+=r.seals.length});
+    sec.push({h:'부착대별 실적',head:['부착대','작업 건수','평균 작업시간(분)','씰'],rows:[...dk].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).map(([k,o])=>[k,o[0],o[2]?Math.round(o[1]/o[2]):'-',o[3]||'-']),empty:'작업 기록 없음'});
+    const ot=W.flatMap(w=>w.otDays.map(([d,o])=>[d.slice(5),w.team,w.name,repHM(o)])).sort((a,b)=>a[0].localeCompare(b[0]));sec.push({h:'시간외근무 내역',head:['일자','팀','근무자','시간'],rows:ot,empty:'시간외근무 없음'});
+    const ps=repSeals(recs);if(ps.length)sec.push({h:'씰 사용',head:ps.map(x=>x[0]),rows:[ps.map(x=>x[1]+'개')]});
+    sec.push({h:'확인 필요',head:REP_CHK,rows:repCheck(recs,dup,ro&&((d,x)=>ro.ix.get(d+'|'+x))).sort((a,b)=>a[0].localeCompare(b[0])),left:[8],empty:'확인할 기록 없음',warn:1});
+    if($('rpx').checked)sec.push({h:'작업 목록',head:REP_LIST,rows:recs.filter(r=>r.done).sort(repSort).map(repRow),left:[11,12],empty:'작업 기록 없음'});
+    return {title:`인천공항 세관전자택 월간 실적보고서`,meta:meta(m.replace('-','년 ')+'월',`${D[0].slice(5)}~${D[D.length-1].slice(5)}`,nm($('rpt').value),g||'전체 팀'),warn,sec,sign:1,file:`월간실적_${m}_${$('rpt').value||'전체'}`}}
+  async function att(my){
+    const m=$('rpm').value,g=$('rpg').value,T=$('rpt').value;if(!m)throw new Error('월을 고르세요');
+    const ro=await monthRoster(m,my),n=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),P=new Map();if(my!==run)return null;
+    ro.L.filter(r=>(!T||r.term===TERM_CODE[T])&&(!g||r.team===g)).forEach(r=>{(P.get(r.name)||P.set(r.name,{r,d:{}}).get(r.name)).d[+r.d.slice(8)]=r});
+    const rows=[],off=[];[...P].sort((a,b)=>a[1].r.term.localeCompare(b[1].r.term)||a[1].r.team.localeCompare(b[1].r.team)||a[0].localeCompare(b[0],'ko')).forEach(([nme,p])=>{const c={w:0,n:0,du:0,y:0,x:0},cells=[];
+      for(let i=1;i<=n;i++){const r=p.d[i];if(!r){cells.push('');continue}const st=r.shift==='비'?'':wpState(r),k=r.form&&!isDuty(r)?r.form:r.why||r.form;
+        if(st==='abs'){const y=/^연차/.test(k)||r.why==='연차';if(y)c.y++;else c.x++;cells.push(y?'연':/노조/.test(k+r.why)?'노':k.slice(0,1));off.push([r.d.slice(5),r.term,r.team,nme,k,r.why&&r.why!==k?r.why:''])}
+        else if(r.shift==='비')cells.push('·');
+        else{r.shift==='주'?c.w++:c.n++;const du=r.shift==='야'&&isDuty(r);if(du)c.du++;if(st==='part'){const h=halfKind(r)||r.half||k,an=/^[전후]?반차$/.test(h)&&!/대휴/.test(r.form);if(an)c.y+=.5;const io=partIO(r);cells.push(h==='전반차'?'전':h==='후반차'?'후':'반');off.push([r.d.slice(5),r.term,r.team,nme,/대휴/.test(r.form)?r.form:h,io?io.join('~')+' 근무':''])}else cells.push(du?'당':r.shift)}}
+      rows.push([p.r.term,p.r.team,nme,...cells,c.w,c.n,c.du||'-',c.y||'-',c.x||'-'])});
+    off.sort((a,b)=>a[0].localeCompare(b[0])||a[3].localeCompare(b[3],'ko'));const kc={};off.forEach(o=>kc[o[4]]=(kc[o[4]]||0)+1);
+    const ks=Object.entries(kc).sort((a,b)=>b[1]-a[1]);
+    return {title:'인천공항 세관전자택 월간 근태보고서',meta:meta(m.replace('-','년 ')+'월',nm(T),g||'전체 팀',P.size+'명'),warn:ro.bad,sign:1,file:`월간근태_${m}_${T||'전체'}_${g||'전체팀'}`,sec:[
+      {h:'결근·반차 합계',head:ks.map(k=>k[0]),rows:ks.length?[ks.map(k=>k[1]+'건')]:[],empty:'결근·반차 없음'},
+      {h:'근무 현황표',grid:1,head:['터미널','팀','근무자',...[...Array(n)].map((_,i)=>i+1),'주간','야간','당직','연차','그 외 결근'],rows,empty:'근무자 없음',note:'주·야 = 근무, 당 = 야간 당직, · = 비번, 연 = 연차, 전·후·반 = 반차, 그 밖의 글자 = 결근 구분의 첫 글자(대휴·산재·결근·경조·공가 등), 노 = 노조활동. 오늘 이후는 편성 기준입니다.'},
+      {h:'결근·반차 내역',head:['일자','터미널','팀','근무자','구분','비고'],rows:off,empty:'결근·반차 없음'}]}}
+  const html=r=>`<h2>${esc(r.title)}</h2><p class="rm">${esc(r.meta)}</p>${r.warn&&r.warn.length?`<p class="rm rw"><b>⚠️ 읽지 못한 자료가 있어 빠진 내용이 있습니다: ${esc(r.warn.join(', '))}</b></p>`:''}`+r.sec.map(x=>`<h3 class="${x.warn&&x.rows.length?'rw':''}">${esc(x.h)}${x.rows.length>1&&!x.grid?` (${x.rows.length})`:''}</h3>${x.note?`<p class="rm">${esc(x.note)}</p>`:''}`+(x.rows.length?`<table class="${x.grid?'rg':''}"><thead><tr>${x.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${x.rows.map(a=>`<tr>${a.map((v,i)=>`<td${x.left&&x.left.includes(i)?' class="l"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="rm">${esc(x.empty||'없음')}</p>`)).join('')+(r.sign?'<p style="margin-top:20px;text-align:right">작성자: ______________ &nbsp;&nbsp;&nbsp; 확인자: ______________</p>':'');
+  $('rpgo').onclick=async()=>{clear();const my=run,k=$('rpk').value;$('rpgo').disabled=true;say('자료를 읽는 중...');
+    try{await bg(()=>brkSync(true)).catch(()=>{});const r=await({day,mon,att})[k](my);if(my!==run||!r)return;cur=r;$('repview').innerHTML=html(r);$('rppr').disabled=$('rpcs').disabled=false;say(r.warn&&r.warn.length?'⚠️ 일부 자료를 읽지 못했습니다. 다시 만들어 보세요':'완료 '+hmNow())}
+    catch(e){if(my===run)say('⛔ '+(/csv 파일이 없습니다/.test(e.message)?e.message+' — 이 달 근무자현황을 먼저 올려야 합니다':e.message))}
+    finally{if(my===run)$('rpgo').disabled=false}};
+  $('rppr').onclick=()=>{if(!cur)return;$('report').innerHTML=html(cur);const t=document.title;document.title=cur.file;print();document.title=t};   // PDF로 저장할 때 파일 이름
+  $('rpcs').onclick=()=>{if(!cur)return;const q=v=>'"'+String(v??'').replace(/^(?=[=+\-@].)/,"'").replace(/"/g,'""')+'"',L=[[cur.title],[cur.meta]];if(cur.warn&&cur.warn.length)L.push(['빠진 자료: '+cur.warn.join(', ')]);
+    cur.sec.forEach(x=>{L.push([],['■ '+x.h]);if(x.note)L.push([x.note]);if(x.rows.length)L.push(x.head,...x.rows);else L.push([x.empty||'없음'])});
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download=cur.file+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+})();
 // ---- 근무 중 화면 켜두기 (Screen Wake Lock) ----
 (()=>{const K='worklog.wake',c=document.getElementById('wake_on'),t=document.getElementById('wake_st');
   let lk=null,pending=false;
