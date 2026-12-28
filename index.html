@@ -99,7 +99,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1530</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1600</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -272,7 +272,11 @@ async function brkSync(force){   // 다른 기기에서 바꾼 설정을 받아�
   if(t===brkTxt||!brkUse(t))return false;try{localStorage.setItem('worklog.brk',t)}catch(e){}brkDraft=null;brkRender();return true}
 // 주간·야간이 겹치는 16:00~20:00(변경시간, 없으면 도착시간 기준): 주간조 A호기, 야간조 B·C호기. 한 조가 휴게시간이면 다른 조가 모든 호기를 맡음
 const OV={from:960,to:1200,day:'A'};
-function shiftOf(desk,t){const m=t?absMin(t):null;if(m==null)return '';if(m<OV.from)return 'day';if(m>=OV.to)return 'night';{const d=inRest('day',m),n=inRest('night',m);if(d!==n)return n?'day':'night'}
+// A·B·C 세 호기가 있는 캐로셀(P03 6번·15번): A호기 종일, B호기 09:00~14:00, C호기 14:00~익일 09:00 도착편만 작업
+const ABC=new Set(Object.entries(DESKS).flatMap(([t,L])=>L.filter(d=>/^\d+C$/.test(d)).map(d=>t+'|'+dnum(d))));
+function deskOpen(desk,m){const c=(/^\d+([BC])$/.exec(desk)||[])[1];if(!c||!ABC.has($('term').value+'|'+dnum(desk)))return true;const h=((m%1440)+1440)%1440;return (h>=540&&h<840)===(c==='B')}
+function shiftOf(desk,t){const m=t?absMin(t):null;if(m==null)return '';if(!deskOpen(desk,m))return 'off';   // 'off'=그 시간에 쓰지 않는 호기
+  if(m<OV.from)return 'day';if(m>=OV.to)return 'night';{const d=inRest('day',m),n=inRest('night',m);if(d!==n)return n?'day':'night'}
   const c=(/^\d+([A-Z])/.exec(bareDesk(desk))||[])[1];return !c?'':c===OV.day?'day':'night'}   // ''=구분 없음(양쪽 모두)
 const sideMine=(desk,t)=>{const v=shiftOf(desk,t);return !v||v===$('shift').value};
 // 콘솔 현황판·표: 이 근무조가 맡는 편만. 이 근무조가 이미 작업했거나 선택·고정한 편은 계속 보여줌
@@ -1727,7 +1731,7 @@ function brkRender(m){
   const el=$('brkbox');if(!el)return;const v=brkDraft||brkOf(brkTxt),inp=(k,i,j,x)=>`<input data-bk="${k}" data-i="${i}" data-j="${j}" value="${esc(x)}" maxlength="5" inputmode="numeric" style="width:64px;text-align:center">`,
     pr=(k,i,p,del)=>`<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${inp(k,i,0,p[0])} ~ ${inp(k,i,1,p[1])}${del?`<button type="button" data-bd="${k}" data-i="${i}" title="삭제" style="width:auto;margin:0;padding:4px 8px">✕</button>`:''}</span>`,
     ln=(t,h)=>`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0"><b style="min-width:104px">${t}</b>${h}</div>`,many=k=>v[k].map((p,i)=>pr(k,i,p,1)).join('')+`<button type="button" data-ba="${k}" style="width:auto;margin:0;padding:6px 10px">+ 추가</button>`;
-  el.innerHTML=ln('주간 휴게',many('day'))+ln('야간 휴게',many('night'))+ln('당직자 근무',pr('work',0,v.work))+ln('당직시간',pr('duty',0,v.duty))+`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" data-bs="1" style="width:auto;margin:0;background:#2563eb;color:#fff">설정 저장 🔒</button><button type="button" data-bx="1" style="width:auto;margin:0">되돌리기</button><b id="brkmsg" style="color:#b91c1c">${esc(m||(brkDraft?'고친 값은 아직 저장 전입니다':''))}</b></div><div style="font-size:12px;color:#555;margin:4px 0">새벽 시각은 익일입니다. 당직시간에는 당직자가 전담하고, 한 조가 쉬는 동안(16~20시)은 다른 조가 맡습니다. 대신할 사람이 없는 휴게시간 편은 담당자에게 배정하고 "휴게시간(교대 필요)"로 표시합니다.</div>`}
+  el.innerHTML=ln('주간 휴게',many('day'))+ln('야간 휴게',many('night'))+ln('당직자 근무',pr('work',0,v.work))+ln('당직시간',pr('duty',0,v.duty))+`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" data-bs="1" style="width:auto;margin:0;background:#2563eb;color:#fff">설정 저장 🔒</button><button type="button" data-bx="1" style="width:auto;margin:0">되돌리기</button><b id="brkmsg" style="color:#b91c1c">${esc(m||(brkDraft?'고친 값은 아직 저장 전입니다':''))}</b></div><div style="font-size:12px;color:#555;margin:4px 0">새벽 시각은 익일입니다. 당직시간에는 당직자가 전담하고, 한 조가 쉬는 동안(16~20시)은 다른 조가 맡습니다. 대신할 사람이 없는 휴게시간 편은 담당자에게 배정하고 "휴게시간(교대 필요)"로 표시합니다.<br>16~20시: 주간조 A호기, 야간조 B·C호기 · 호기가 3개인 캐로셀(6번·15번): A호기 종일, B호기 09~14시, C호기 14시~익일 09시</div>`}
 function brkRead(){const v=brkDraft||brkOf(brkTxt);document.querySelectorAll('#brkbox [data-bk]').forEach(e=>{const k=e.dataset.bk,p=k==='work'||k==='duty'?v[k]:v[k][+e.dataset.i];p[+e.dataset.j]=normHM(e.value)||e.value.trim()});return brkDraft=v}
 $('brkbox').addEventListener('input',()=>{brkRead();$('brkmsg').textContent='고친 값은 아직 저장 전입니다'});
 $('brkbox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
