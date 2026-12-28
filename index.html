@@ -100,7 +100,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2230</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2300</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -780,6 +780,13 @@ document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.clos
 document.addEventListener('focusin',e=>{sealUse=!!(e.target.classList&&e.target.classList.contains('seal'))});
 function kbOpen(){const v=window.visualViewport;return !v||v.height*v.scale<vvMax-120}   // 화면 키보드가 떠 있는지(보이는 높이가 줄었는지)
 {const v=window.visualViewport,m=()=>{const h=v.height*v.scale;if(innerWidth!==vvW){vvW=innerWidth;vvMax=0}vvMax=Math.max(vvMax,h)};if(v){m();v.addEventListener('resize',m)}}
+// 입력칸을 누를 때 폰이 화면을 확대하면 원래 크기로 되돌림: '강제 확대 허용' 폰은 maximum-scale을 무시하므로, 시작 배율을 살짝 바꿔 브라우저가 배율을 다시 맞추게 함
+{const v=window.visualViewport,m=document.querySelector('meta[name=viewport]'),ed=n=>!!n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName);let at=0,tm=0,odd=false;
+  const mark=e=>{if(ed(e.target)){at=Date.now();plan()}},plan=()=>{clearTimeout(tm);tm=setTimeout(fix,120)};
+  const fix=()=>{if(v.scale<1.03||!ed(document.activeElement)||Date.now()-at>2500)return;   // 입력칸을 누른 직후의 확대만 되돌림(직접 벌려서 확대한 것은 그대로)
+    odd=!odd;m.content='width=device-width,initial-scale='+(odd?'1.0001':'1')+',maximum-scale=1';
+    setTimeout(()=>{const n=document.activeElement;if(ed(n)&&v.scale<1.03)n.scrollIntoView({block:'center',inline:'nearest'})},150)};
+  if(v&&m&&touchUI()){document.addEventListener('pointerdown',mark,true);document.addEventListener('focusin',mark,true);v.addEventListener('resize',plan)}}
 // 키보드를 닫아 둔 상태면 커서만 두고 키보드는 띄우지 않음(칸을 누르면 다시 뜸)
 function focusKeep(n,open){if(touchUI()&&!open)n.setAttribute('inputmode','none');n.focus()}
 function sealFocus(i){const n=seal(i);if(!n||(touchUI()&&!sealUse))return;focusKeep(n,kbOpen())}
