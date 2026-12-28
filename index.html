@@ -99,7 +99,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1330</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1400</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -325,9 +325,33 @@ if(window.CONSOLE){
   ['.r1 #vmode','#worker'].forEach(q=>document.querySelector(q).closest('label').style.display='none');fd.style.display='none';
   document.querySelector('[data-win="win-desk"]').style.display='none';
   t.addEventListener('change',()=>{sealDesk='';sealFilter='';planDB.clear();if(autoPreview&&!autoPreview.saved)autoMsgTxt='터미널이 바뀌어 저장하지 않은 배정안을 지웠습니다 — 다시 "작업자 미리보기"를 누르세요';autoDrop();autoWorkers=[];sumUpdate();$('load').onclick()});
-  m.addEventListener('change',()=>{conDesk='';sumUpdate();draw()});
+  [...m.options].forEach(o=>{o.dataset.n=o.value;o.setAttribute('value',o.value)});   // 글자에 (야간) 등을 붙여도 값은 '1팀' 그대로
+  m.addEventListener('change',()=>{conDesk='';sumUpdate();draw();teamSync()});
+  (async()=>{while(window.booting)await new Promise(z=>setTimeout(z,300));if(m.value&&!window.conLocked)teamSync()})();   // 처음 열 때 저장된 팀과 근무조가 다르면 맞춤
 }
-if(window.CONSOLE)$('shift').addEventListener('change',()=>{conDesk=conSt='';$('load').onclick()});
+// 관리자 콘솔: 고른 근무일자의 근무자현황에서 그 팀의 근무(주/야/비). 터미널에 그 팀이 없으면 ''
+function teamShift(team){
+  const T=TERM_CODE[$('term').value],c={};(rosterDB[$('date').value]||[]).forEach(r=>{if(r.name&&r.team===team&&(!T||r.term===T)&&r.shift)c[r.shift]=(c[r.shift]||0)+1});
+  return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''}
+// 팀 목록에는 그날 근무를, 주간/야간 목록에는 그날 근무 팀을 함께 표시
+function teamLabels(){
+  if(!window.CONSOLE)return;const on={주:[],야:[]},set=(o,t)=>{if(o.textContent!==t)o.textContent=t};
+  [...$('team').options].forEach(o=>{const n=o.dataset.n;if(!n)return;const v=teamShift(n);if(on[v])on[v].push(n);set(o,n+({주:' (주간)',야:' (야간)',비:' (비번)'}[v]||''))});
+  [...$('shift').options].forEach(o=>{const L=on[o.value==='day'?'주':'야'];set(o,(o.value==='day'?'주간':'야간')+(L.length?` (${L.join('·')})`:''))})}
+let teamRun=0;
+// 팀을 고르면 그날 그 팀의 근무조로 바꿔 조회. '전체'는 고른 주간/야간 그대로. noLoad: 근무조만 맞추고 조회는 부른 쪽에서
+async function teamSync(noLoad){
+  const team=$('team').value,d=$('date').value,my=++teamRun;if(!team||!d)return;
+  try{await Promise.race([window.bgRun(()=>loadRoster(d)),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),15000))])}
+  catch(e){if(my===teamRun)msg(team+' 근무조를 확인하지 못했습니다('+e.message+') — 주간/야간을 직접 고르세요');return}
+  if(my!==teamRun||$('team').value!==team||$('date').value!==d)return;
+  teamLabels();const v=teamShift(team);
+  if(v!=='주'&&v!=='야'){msg(d+' '+team+(v==='비'?'은 비번입니다':' 근무를 찾지 못했습니다')+' (주간/야간은 그대로)');return}
+  const want=v==='주'?'day':'night';if($('shift').value===want)return;
+  $('shift').value=want;conDesk=conSt='';save();sumUpdate();if(!noLoad)await $('load').onclick()}
+if(window.CONSOLE)$('shift').addEventListener('change',()=>{conDesk=conSt='';teamRun++;
+  const m=$('team'),v=m.value&&teamShift(m.value);if(v&&v!==($('shift').value==='day'?'주':'야'))m.value='';   // 고른 팀이 그 근무가 아니면 '전체'로
+  sumUpdate();$('load').onclick()});
 function window_(){
   const ds=$('date').value.replace(/-/g,''),y=+ds.slice(0,4),m=+ds.slice(4,6)-1,d=+ds.slice(6,8);
   if($('shift').value==='day')return [ds+'0830',ds+'2000'];
@@ -2065,7 +2089,7 @@ let boardHtml='',boardWait='';
 function conBoard(){
   const el=$('board');if(!el)return;
   if(!conAll()||!DESKS[$('term').value]){if(boardHtml){el.innerHTML=boardHtml=''}if(window.CONSOLE)conDetail(null);return}
-  const date=$('date').value,T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',all=rosterDB[date];
+  const date=$('date').value,T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',all=rosterDB[date];teamLabels();
   if(!all&&boardWait!==date&&$('gurl').value&&$('gtok').value){boardWait=date;window.bgRun(()=>loadRoster(date)).then(()=>$('team').value?redrawKeep():conBoard()).catch(()=>{}).finally(()=>{setTimeout(()=>{if(boardWait===date)boardWait=''},60000)})}
   const mv=new Map();planDB.forEach(p=>{if(String(p.flight||'').startsWith('@MOVE:')){const n=p.flight.slice(6),o=mv.get(n);if(!o||(p.at||'')>=(o.at||''))mv.set(n,p)}});   // 호기이동
   const L=(all||[]).filter(r=>r.term===T&&r.shift===sh&&r.name).map(r=>{const spec=mv.has(r.name)?mv.get(r.name).desk:r.desk;return {r,spec,moved:mv.has(r.name),ds:deskSet(spec),abs:wpState(r)==='abs'}}),inTeam=L.filter(x=>!$('team').value||x.r.team===$('team').value),here=inTeam.filter(x=>!x.abs).length,noSpec=inTeam.filter(x=>!x.ds.size&&!x.abs).length,noMost=noSpec>0&&noSpec*2>=here,why=r=>r.half||r.why||r.form||'결근';
@@ -2385,7 +2409,7 @@ function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opaci
       const name=$('worker').value.trim();
       if((!name&&!window.CONSOLE)||!$('term').value||!$('gurl').value.trim()||!$('gtok').value.trim()){sumUpdate();msg('⚙️설정(터미널·근무자·드라이브 연동)을 입력하면 근무일자에 맞는 근무를 자동으로 찾습니다');return}
       rows=[];soloKey=null;openCards.clear();for(const k in pend)delete pend[k];draw();save();   // 다른 날짜의 편은 화면에서 비움(드라이브 기록은 그대로)
-      if(window.CONSOLE){conDesk=conSt='';sumUpdate();await $('load').onclick();return}   // 관리자 본인 근무와 상관없이 고른 주간/야간 그대로
+      if(window.CONSOLE){conDesk=conSt='';sumUpdate();await teamSync(true);if(!on())return;await $('load').onclick();return}   // 팀을 골랐으면 그 팀의 근무조로, '전체'면 고른 주간/야간 그대로
       const kept=rfRead()[d],q=(kept&&shiftIn(kept))||keptShift(d);
       const noteOf=(v,src,err)=>v==='주'||v==='야'?'':v==='비'?src+': '+d+'은(는) 비번입니다 (주간/야간은 그대로)':err?d+' 근무자현황 조회 실패 — 주간/야간을 확인하세요':d+' 근무자현황에서 '+name+' 근무를 찾지 못했습니다 (주간/야간은 그대로)';
       const roster=ms=>Promise.race([window.bgRun(()=>loadRoster(d)),new Promise((_,no)=>setTimeout(()=>no(new Error('응답 지연')),ms))]);
