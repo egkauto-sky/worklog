@@ -100,7 +100,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1930</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2000</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -244,7 +244,7 @@ let conDesk='',conSt='';   // 현황판에서 고른 부착대·상태만 표에
 function teamCtx(){
   const team=window.CONSOLE?$('team').value:'',all=rosterDB[$('date').value];if(!team||!all)return null;
   const k=[$('term').value,$('shift').value,team].join('|');if(teamCtx.all===all&&teamCtx.k===k)return teamCtx.v;
-  const T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',L=all.filter(r=>r.term===T&&r.shift===sh&&r.name&&r.team===team),ds=new Set(L.flatMap(r=>[...deskSet(r.desk)]));
+  const T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',L=all.filter(r=>r.term===T&&r.shift===sh&&r.name&&r.team===team),ds=new Set(L.flatMap(r=>[...dkSet(r)]));
   teamCtx.all=all;teamCtx.k=k;return teamCtx.v={n:L.length,names:new Set(L.map(r=>r.name)),desk:d=>ds.has(bareDesk(d))||ds.has(String(dnum(d)))}}
 const asgOf=r=>(r.worker||'').trim()||((planDB.get(r.key)||{}).worker||'');   // 기록된 작업자, 없으면 AI·수동 배정자
 const asgList=r=>asgOf(r).split(/[,\/·]+/).map(x=>x.trim()).filter(Boolean);   // 한 편에 여러 명을 적은 경우
@@ -339,7 +339,7 @@ function offDesks(){   // 오늘 근무자 중 결근(연차 등) 근무자의 �
   const m={};
   try{
     const t=TERM_CODE[$('term').value],st=$('shift').value==='day'?'주':'야';
-    (rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name&&wpState(r)==='abs').forEach(r=>{deskSet(r.desk).forEach(d=>{m[d]=(m[d]?m[d]+', ':'')+r.name+'('+offWhy(r)+')'})});
+    (rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name&&wpState(r)==='abs').forEach(r=>{dkSet(r).forEach(d=>{m[d]=(m[d]?m[d]+', ':'')+r.name+'('+offWhy(r)+')'})});
   }catch(e){}
   try{(DESKS[$('term').value]||[]).forEach(x=>{const k=x.replace(/\([^)]*\)/g,'');if(k!==x&&m[k]&&!m[x])m[x]=m[k]})}catch(e){}   // 7A(PA) 같은 표기도 결근 호기로 인식
   return m;
@@ -557,7 +557,7 @@ const recTeam=new Map();   // 콘솔: 드라이브 기록에 적힌 팀
 function conTeamOf(r,c){   // 기록의 팀 → 작업자의 팀 → 부착대 배정자의 팀 → 화면에서 고른 팀
   const old=recTeam.get([c.date,r.desk,r.flight,fmt(r.sch)].join('|'));if(old)return old;
   const T=TERM_CODE[r.term]||TERM_CODE[$('term').value],L=(rosterDB[c.date]||[]).filter(x=>x.name&&x.team&&x.term===T&&x.shift===(c.shift==='day'?'주':'야')),w=(r.worker||'').trim();
-  const m=(w&&L.find(x=>x.name===w))||L.find(x=>{const d=deskSet(x.desk);return d.has(bareDesk(r.desk))||d.has(String(dnum(r.desk)))});return m?m.team:c.team||''}
+  const m=(w&&L.find(x=>x.name===w))||L.find(x=>{const d=dkSet(x);return d.has(bareDesk(r.desk))||d.has(String(dnum(r.desk)))});return m?m.team:c.team||''}
 const viewCtx=()=>[$('date').value,$('shift').value,$('term').value].join('|');   // 조회 도중 근무일자·근무·터미널이 바뀌었는지 확인용
 async function doLoad(){
   msg('');const c0=viewCtx();
@@ -1302,6 +1302,14 @@ function deskSet(spec){
   String(spec||'').replace(/\([^)]*\)/g,'').split(/[\/,\s]+/).forEach(t=>{t=t.trim().toUpperCase();if(!t)return;const m=/^(\d+)([A-Z]?)$/.exec(t);if(m){num=m[1];out.add(m[1]+(m[2]||''))}else if(/^[A-Z]$/.test(t)&&num)out.add(num+t)});
   return out;
 }
+// 제2여객터미널 17번: 17B 담당자가 한 편의 두 호기를 함께 맡음 — 주간 17B/A(14시부터는 17A 대신 17C), 야간 17B/C
+const one17=r=>r.term==='T2'&&(r.shift==='주'||r.shift==='야')&&deskSet(r.desk).has('17B');
+function dkSet(r){const d=deskSet(r.desk);if(one17(r)){['17A','17B','17C'].forEach(x=>d.delete(x));if(r.shift==='주')d.add('17A');d.add('17B').add('17C')}return d}
+// 근무자현황에 적힌 부착대 → 실제로 맡는 부착대. 17B 담당자가 출근했으면 다른 사람의 17A는 뺌(예: 16B/17A)
+function crewSpec(all,r){
+  if(one17(r))return fmtDeskSpec([...dkSet(r)]);
+  const d=deskSet(r.desk);if(r.term!=='T2'||!d.has('17A')||!(all||[]).some(x=>x.name&&x.name!==r.name&&x.shift===r.shift&&one17(x)&&wpState(x)!=='abs'))return r.desk;
+  d.delete('17A');return fmtDeskSpec([...d])}
 const rosterWait={},RCACHE='worklog.roster';
 const rcKey=date=>[$('worker').value.trim(),$('term').value,date].join('|');
 const rcRead=()=>{try{return JSON.parse(localStorage.getItem(RCACHE))||{}}catch(e){return {}}};
@@ -1561,7 +1569,7 @@ async function autoWorkersNow(){
   if(moveCtxOk())autoMoves.forEach((desk,n)=>mv.set(n,{desk}));
   return (rosterDB[$('date').value]||[]).filter(r=>r.term===t&&r.shift===st&&r.name).map(r=>{
     const st2=wpState(r),io=st2==='part'?partIO(r):null,part=!!io,i0=hmToMin(io?io[0]:r.inT,def.in)??def.in,inM=io&&i0<def.in-180?i0+1440:i0;let outM=hmToMin(io?io[1]:r.outT,inM);if(outM==null)outM=def.out;if(outM<=inM)outM+=1440;
-    const spec=mv.has(r.name)?mv.get(r.name).desk:r.desk;
+    const spec=mv.has(r.name)?mv.get(r.name).desk:crewSpec(rosterDB[$('date').value],r);
     return {name:r.name,team:r.team,duty:st==='야'&&isDuty(r),present:st2===''||part,part,io,kind:halfKind(r)||r.half||r.why||r.form,state:st2,desks:deskSet(spec),spec,moved:mv.has(r.name),staged:autoMoves.has(r.name),inMin:inM,outMin:outM,cap:r.totalH!==''&&!isNaN(+r.totalH)?+r.totalH*60:null}
   });
 }
@@ -1733,7 +1741,7 @@ function brkRender(m){
   const el=$('brkbox');if(!el)return;const v=brkDraft||brkOf(brkTxt),inp=(k,i,j,x)=>`<input data-bk="${k}" data-i="${i}" data-j="${j}" value="${esc(x)}" maxlength="5" inputmode="numeric" style="width:64px;text-align:center">`,
     pr=(k,i,p,del)=>`<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${inp(k,i,0,p[0])} ~ ${inp(k,i,1,p[1])}${del?`<button type="button" data-bd="${k}" data-i="${i}" title="삭제" style="width:auto;margin:0;padding:4px 8px">✕</button>`:''}</span>`,
     ln=(t,h)=>`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0"><b style="min-width:104px">${t}</b>${h}</div>`,many=k=>v[k].map((p,i)=>pr(k,i,p,1)).join('')+`<button type="button" data-ba="${k}" style="width:auto;margin:0;padding:6px 10px">+ 추가</button>`;
-  el.innerHTML=ln('주간 휴게',many('day'))+ln('야간 휴게',many('night'))+ln('당직자 근무',pr('work',0,v.work))+ln('당직시간',pr('duty',0,v.duty))+`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" data-bs="1" style="width:auto;margin:0;background:#2563eb;color:#fff">설정 저장 🔒</button><button type="button" data-bx="1" style="width:auto;margin:0">되돌리기</button><b id="brkmsg" style="color:#b91c1c">${esc(m||(brkDraft?'고친 값은 아직 저장 전입니다':''))}</b></div><div style="font-size:12px;color:#555;margin:4px 0">새벽 시각은 익일입니다. 당직시간에는 당직자가 전담하고, 한 조가 쉬는 동안(16~20시)은 다른 조가 맡습니다. 대신할 조가 없는 휴게시간 편(주간 12~13시)은 해당 호기 담당자가 맡고 "시간외근무"로 표시합니다.<br>16~20시: 주간조 A호기, 야간조 B·C호기 · 호기가 3개인 캐로셀(제2여객터미널 6번·15번·17번): B호기 종일, A호기 09~14시, C호기 14시~익일 09시</div>`}
+  el.innerHTML=ln('주간 휴게',many('day'))+ln('야간 휴게',many('night'))+ln('당직자 근무',pr('work',0,v.work))+ln('당직시간',pr('duty',0,v.duty))+`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" data-bs="1" style="width:auto;margin:0;background:#2563eb;color:#fff">설정 저장 🔒</button><button type="button" data-bx="1" style="width:auto;margin:0">되돌리기</button><b id="brkmsg" style="color:#b91c1c">${esc(m||(brkDraft?'고친 값은 아직 저장 전입니다':''))}</b></div><div style="font-size:12px;color:#555;margin:4px 0">새벽 시각은 익일입니다. 당직시간에는 당직자가 전담하고, 한 조가 쉬는 동안(16~20시)은 다른 조가 맡습니다. 대신할 조가 없는 휴게시간 편(주간 12~13시)은 해당 호기 담당자가 맡고 "시간외근무"로 표시합니다.<br>16~20시: 주간조 A호기, 야간조 B·C호기 · 호기가 3개인 캐로셀(제2여객터미널 6번·15번·17번): B호기 종일, A호기 09~14시, C호기 14시~익일 09시 · 17번은 17B 담당자가 주간 17B/A, 야간 17B/C(14시부터는 주간도 17B/C)를 함께 맡음</div>`}
 function brkRead(){const v=brkDraft||brkOf(brkTxt);document.querySelectorAll('#brkbox [data-bk]').forEach(e=>{const k=e.dataset.bk,p=k==='work'||k==='duty'?v[k]:v[k][+e.dataset.i];p[+e.dataset.j]=normHM(e.value)||e.value.trim()});return brkDraft=v}
 $('brkbox').addEventListener('input',()=>{brkRead();$('brkmsg').textContent='고친 값은 아직 저장 전입니다'});
 $('brkbox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -2012,7 +2020,7 @@ function admCrew(){
   const all=rosterDB[$('date').value],T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',tm=$('team').value;
   if(!all&&!admRErr)admRoster($('date').value);
   if(!all)return `<div style="margin:6px 0;color:${admRErr?'#b91c1c':'#555'}">${admRErr?'근무자 명단을 불러오지 못했습니다 — '+esc(admRErr):'근무자 명단을 불러오는 중...'}</div>`;
-  const dk=r=>{const m=String(r.desk||'').match(/(\d+)([A-C])?/);return m?+m[1]*10+(m[2]||'A').charCodeAt(0)-65:9999},sel=r=>!!conDesk&&(deskSet(r.desk).has(bareDesk(conDesk))||deskSet(r.desk).has(String(dnum(conDesk))));
+  const dk=r=>{const m=String(r.desk||'').match(/(\d+)([A-C])?/);return m?+m[1]*10+(m[2]||'A').charCodeAt(0)-65:9999},sel=r=>!!conDesk&&(dkSet(r).has(bareDesk(conDesk))||dkSet(r).has(String(dnum(conDesk))));
   const seen=new Set(),L=all.filter(r=>r.term===T&&r.shift===sh&&r.name&&(!tm||r.team===tm)&&!seen.has(r.name)&&seen.add(r.name)).sort((a,b)=>sel(b)-sel(a)||dk(a)-dk(b)||a.name.localeCompare(b.name,'ko'));
   return L.length?`<div class="awg" style="margin:6px 0">${L.map(r=>{const st=wpState(r);return `<button type="button" data-adm="who" data-n="${esc(r.name)}" class="${conName===r.name?'on':''}${st==='abs'?' off':''}"${sel(r)?' style="background:#fef9c3"':''}><span class="d">${esc(r.desk||'부착대 없음')}</span><br><span class="n">${esc(r.name)}</span> <span class="c">${esc(r.team)}</span>${sh==='야'&&isDuty(r)?' <b style="font-size:12px;color:#7c3aed">🌙당직</b>':''}${st?` <b style="font-size:12px;color:${st==='abs'?'#b91c1c':'#b45309'}">${esc(offWhy(r))}</b>`:''}</button>`}).join('')}</div>`:'<div style="margin:6px 0;color:#555">이 근무에 배치된 근무자가 없습니다. 메인 화면의 근무일자·근무조·터미널·팀을 확인하세요</div>';
 }
@@ -2067,8 +2075,8 @@ async function assignedDesks(date,name,t,st){
   if(t&&st)try{const mv=await movedDesk(date,t,st,name);if(mv!==null)return {list:expandDesks([...deskSet(mv)],t),src:'AI배정에서 변경',raw:mv}}catch(e){}
   let ov='';try{const o=await attLoad(+date.slice(0,4));ov=(o.desk&&o.desk[date])||''}catch(e){}
   if(ov)return {list:expandDesks(normDeskSpec(ov),t),src:'근태 지정(근무일지 전용)',raw:ov};
-  const T=TERM_CODE[t];let r=[];try{r=(await loadRoster(date)).filter(x=>x.name===name&&(!T||x.term===T)&&(!st||x.shift===st))}catch(e){}
-  const raw=r.map(x=>x.desk).filter(Boolean).join('/');
+  const T=TERM_CODE[t];let r=[],all=[];try{all=await loadRoster(date);r=all.filter(x=>x.name===name&&(!T||x.term===T)&&(!st||x.shift===st))}catch(e){}
+  const raw=r.map(x=>crewSpec(all,x)).filter(Boolean).join('/');
   return {list:expandDesks([...deskSet(raw)],t),src:'근무현황',raw};
 }
 let lastAsg=[];
@@ -2177,7 +2185,7 @@ function conBoard(){
   const date=$('date').value,T=TERM_CODE[$('term').value],sh=$('shift').value==='day'?'주':'야',all=rosterDB[date];teamLabels();
   if(!all&&boardWait!==date&&$('gurl').value&&$('gtok').value){boardWait=date;window.bgRun(()=>loadRoster(date)).then(()=>$('team').value?redrawKeep():conBoard()).catch(()=>{}).finally(()=>{setTimeout(()=>{if(boardWait===date)boardWait=''},60000)})}
   const mv=new Map();planDB.forEach(p=>{if(String(p.flight||'').startsWith('@MOVE:')){const n=p.flight.slice(6),o=mv.get(n);if(!o||(p.at||'')>=(o.at||''))mv.set(n,p)}});   // 호기이동
-  const L=(all||[]).filter(r=>r.term===T&&r.shift===sh&&r.name).map(r=>{const spec=mv.has(r.name)?mv.get(r.name).desk:r.desk;return {r,spec,moved:mv.has(r.name),ds:deskSet(spec),abs:wpState(r)==='abs'}}),inTeam=L.filter(x=>!$('team').value||x.r.team===$('team').value),here=inTeam.filter(x=>!x.abs).length,noSpec=inTeam.filter(x=>!x.ds.size&&!x.abs).length,noMost=noSpec>0&&noSpec*2>=here,why=r=>r.half||r.why||r.form||'결근';
+  const L=(all||[]).filter(r=>r.term===T&&r.shift===sh&&r.name).map(r=>{const spec=mv.has(r.name)?mv.get(r.name).desk:crewSpec(all,r);return {r,spec,moved:mv.has(r.name),ds:deskSet(spec),abs:wpState(r)==='abs'}}),inTeam=L.filter(x=>!$('team').value||x.r.team===$('team').value),here=inTeam.filter(x=>!x.abs).length,noSpec=inTeam.filter(x=>!x.ds.size&&!x.abs).length,noMost=noSpec>0&&noSpec*2>=here,why=r=>r.half||r.why||r.form||'결근';
   const tm=v=>(fmt(v)||'').slice(-5),sum={late:0,miss:0,work:0,wait:0,done:0,nobody:0,un:0,asg:0};
   const tc=teamCtx(),RR=rows.filter(r=>sideOk(r)&&teamOk(r)),tiles=DESKS[$('term').value].filter(d=>!tc||tc.desk(d)||RR.some(r=>r.desk===d)).map(d=>{
     const b=bareDesk(d),n=String(dnum(d)),R=RR.filter(r=>r.desk===d),c={late:0,miss:0,work:0,wait:0,done:0};
@@ -2397,7 +2405,7 @@ async function flightInfo(fl,sch,est,term,desk){
   const date=$('date').value,sh=$('shift').value==='day'?'주':'야',T=TERM_CODE[term];
   box.hidden=true;box.innerHTML='';
   const show=arr=>{if(arr.length){box.innerHTML=arr.map(x=>'<div style="color:#b00;font-weight:600">'+x+'</div>').join('');box.hidden=false}};
-  const mine=r=>{const d=bareDesk(desk),n=String(d).replace(/\D/g,'');const ds=deskSet(r.desk);return ds.has(d)||ds.has(n)};
+  const mine=r=>{const d=bareDesk(desk),n=String(d).replace(/\D/g,'');const ds=dkSet(r);return ds.has(d)||ds.has(n)};
   let list;try{list=(await loadRoster(date)).filter(r=>r.term===T&&r.name)}catch(e){show(['근무자현황 조회 실패: '+esc(e.message)]);return}
   const hh=when.slice(8,12),both=hh>='1530'&&hh<'2000';   // 15:30~20:00은 주간·야간이 겹침
   const allowed=both?['주','야']:[sh],shName=both?'주·야간':(sh==='주'?'주간':'야간'),tn=esc(TERM_CODE[term]||term);
