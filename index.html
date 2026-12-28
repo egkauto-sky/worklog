@@ -99,7 +99,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1400</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1430</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -506,6 +506,9 @@ async function collect(desksArg){
   }
   return {found,dg,rs};
 }
+// 콘솔: 16~20시 편은 주간·야간에 모두 나오는데 근무일지는 한 편에 한 줄뿐임 → 다른 근무조의 '예상 줄'(작업시작·종료·씰 없음)에 적힌 작업자는 이 근무조 화면에 쓰지 않음. 실제 작업 기록은 그대로 보여줌
+const otherShift=a=>{const x=n=>a[HEAD.indexOf(n)];return !!window.CONSOLE&&!!x('근무조')&&x('근무조')!==($('shift').value==='day'?'주간':'야간')&&!x('작업시작')&&!x('작업종료')&&!x('씰번호')};
+const recWho=a=>otherShift(a)?'':a[HEAD.indexOf('작업자')]||'';
 async function driveRows(desksArg){
   const url=$('gurl').value.trim(),tok=$('gtok').value.trim();
   if(!url||!tok)return null;
@@ -513,7 +516,7 @@ async function driveRows(desksArg){
   if(!j.ok&&/저장할 내용이 없거나|예전 판/.test(j.error||''))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요');
   if(!j.ok)throw new Error(j.error||'오류');
   if(!j.rows||!(j.ver>=2))throw new Error('Apps Script가 예전 버전입니다 → 새 Code.gs를 붙여넣고 배포 관리 → 편집 → 새 버전으로 배포하세요(예전 버전에서는 작업시작·작업종료 값이 빈칸으로 보입니다)');
-  if(window.CONSOLE){const x=n=>HEAD.indexOf(n);j.rows.forEach(a=>{if(a[x('팀')])recTeam.set([a[x('근무일자')],a[x('부착대번호')],a[x('편명')],a[x('도착시간')]].join('|'),a[x('팀')])})}
+  if(window.CONSOLE){const x=n=>HEAD.indexOf(n);j.rows.forEach(a=>{const k=[a[x('근무일자')],a[x('부착대번호')],a[x('편명')],a[x('도착시간')]].join('|');if(otherShift(a))recTeam.delete(k);else if(a[x('팀')])recTeam.set(k,a[x('팀')])})}
   return j.rows;
 }
 const recTeam=new Map();   // 콘솔: 드라이브 기록에 적힌 팀
@@ -547,7 +550,7 @@ async function doLoad(){
       dr.filter(a=>a[ix('근무일자')]===$('date').value).sort((x,y)=>sc(x)-sc(y)).forEach(a=>{const k=a[ix('부착대번호')]+'|'+a[ix('편명')]+'|'+a[ix('도착시간')];if(m.has(k)){(alts.get(k)||alts.set(k,[]).get(k)).push(m.get(k))}m.set(k,a)});   // 같은 편의 예전 중복 줄(변경시간만 다름)은 alts에 보관 → 삭제할 때 함께 지움
          // 한 편=한 레코드(키: 근무일자+편명+도착시간+터미널+부착대). 예전 중복 줄이 있으면 기록이 많은 쪽 사용
       for(const r of fresh){const a=m.get(r.desk+'|'+r.flight+'|'+fmt(r.sch));
-        if(a){const L=r.sel||r.dirty?{...r}:{};r.seal=L.seal||a[ix('씰번호')];r.bag=L.bag||a[ix('수하물바코드')]||'';r.start=L.start||a[ix('작업시작')];r.end=L.end||a[ix('작업종료')];r.worker=L.worker||a[ix('작업자')]||r.worker||defWorker();r.memo=L.memo||a[ix('메모')]||'';r.author=a[ix('작성자')]||'';r.drv=true;r.dw=a[ix('작업자')]||'';r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
+        if(a){const L=r.sel||r.dirty?{...r}:{};r.seal=L.seal||a[ix('씰번호')];r.bag=L.bag||a[ix('수하물바코드')]||'';r.start=L.start||a[ix('작업시작')];r.end=L.end||a[ix('작업종료')];r.worker=L.worker||recWho(a)||r.worker||defWorker();r.memo=L.memo||a[ix('메모')]||'';r.author=a[ix('작성자')]||'';r.drv=true;r.dw=recWho(a);r.alt=(alts.get(r.desk+'|'+r.flight+'|'+fmt(r.sch))||[]).concat([a]);dn++;m.delete(r.desk+'|'+r.flight+'|'+fmt(r.sch))}}
       // 같은 편(부착대·편명·도착시간)의 중복 줄 정리: 기록이 가장 많은 줄 하나만 남기고, 내용 없는 줄·종료/씰 없이 시작만 있는 옛 줄은 삭제. 한 요청에서 '삭제 → 남길 줄 저장' 순서라 서버가 예전 방식(변경시간 키)이든 새 방식(도착시간 키)이든 남길 줄은 그대로 유지됨
       {const keepRows=[],delRows=[];
         for(const r of fresh){if(!r.alt||r.alt.length<2)continue;const main=r.alt[r.alt.length-1];
@@ -715,11 +718,11 @@ async function syncDrive(){
         if(r.drv&&!r.sel){if(String(r.key).startsWith('drv|'))gone.push(r);else{r.seal=r.bag=r.start=r.end=r.memo=r.author=r.dw='';r.worker='';r.drv=false;delete r.alt;n++}}
         return}
       const base=r.alt&&r.alt.length?r.alt[r.alt.length-1]:null;let diff=false;
-      for(const [k,h] of F){const v=String(a[ix(h)]||''),cur=String(r[k]||'');
+      for(const [k,h] of F){const v=String((k==='worker'?recWho(a):a[ix(h)])||''),cur=String(r[k]||'');
         if(v===cur||(k==='worker'&&!v))continue;
         if(r.sel&&!(base?cur===String(base[ix(h)]||''):!cur))continue;   // 체크한 줄에서 직접 고친 칸
         r[k]=v;diff=true}
-      r.alt=L;r.dw=a[ix('작업자')]||'';r.author=a[ix('작성자')]||'';
+      r.alt=L;r.dw=recWho(a);r.author=a[ix('작성자')]||'';
       if(diff||!r.drv){r.drv=true;n++}});
     if(gone.length&&!Object.keys(pend).length){rows=rows.filter(r=>!gone.includes(r));n+=gone.length}
     if(n){redrawKeep();save();msg(`드라이브 기록 ${n}편 갱신 ${hmNow()}`)}
