@@ -100,7 +100,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2000</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2030</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1561,9 +1561,10 @@ function autoPlan(inp){
 }
 // ---- 자료 모으기 ----
 const autoTermCode=()=>TERM_CODE[$('term').value];
-async function autoWorkersNow(){
+async function autoWorkersNow(pre){   // pre: 함께 읽고 있는 배정(부착대 변경 줄). 다 읽은 뒤에 만듦
   delete rosterDB[$('date').value];   // 연차·반차·근무현황 변경이 바로 반영되도록 매번 새로 읽음
-  await loadRoster($('date').value);
+  await loadRoster($('date').value);if(pre)await pre;return autoWorkersMake()}
+function autoWorkersMake(){   // 이미 읽은 명단으로 만들기(통신 없음)
   const t=autoTermCode(),st=autoShiftName(),def=SHIFT_DEF(),mv=new Map();
   planDB.forEach(p=>{if(String(p.flight||'').startsWith('@MOVE:')){const n=p.flight.slice(6),o=mv.get(n);if(!o||(p.at||'')>=(o.at||''))mv.set(n,p)}});
   if(moveCtxOk())autoMoves.forEach((desk,n)=>mv.set(n,{desk}));
@@ -1573,10 +1574,10 @@ async function autoWorkersNow(){
     return {name:r.name,team:r.team,duty:st==='야'&&isDuty(r),present:st2===''||part,part,io,kind:halfKind(r)||r.half||r.why||r.form,state:st2,desks:deskSet(spec),spec,moved:mv.has(r.name),staged:autoMoves.has(r.name),inMin:inM,outMin:outM,cap:r.totalH!==''&&!isNaN(+r.totalH)?+r.totalH*60:null}
   });
 }
-async function autoFlights(){
+async function autoFlights(pre){   // pre: 함께 읽고 있는 배정·휴게 설정(계산 전에 기다림)
   const term=$('term').value,desks=DESKS[term]||[];
-  const c=await collect(desks);
-  const dr=await dpost({action:'deskrows',term,date:$('date').value,desks});   // 이미 기록된 작업시작·작업자
+  const [c,dr]=await Promise.all([collect(desks),dpost({action:'deskrows',term,date:$('date').value,desks})]);   // 항공자료와 이미 기록된 작업시작·작업자를 동시에 읽음
+  if(pre)await pre;
   const rec=new Map();(dr.desks||[]).forEach(o=>o.rows.forEach(a=>rec.set(o.desk+'|'+a[0]+'|'+a[1],{est:a[2],start:a[3],end:a[4],worker:a[5],seal:a[7]||''})));
   const out=[];
   for(const [key,d] of c.found){
@@ -1601,7 +1602,16 @@ async function autoFlights(){
   }catch(e){}
   return out;
 }
-const loadAutoCtx=async()=>{await loadPlan();await brkSync(true).catch(()=>{});const [workers,flights]=await Promise.all([autoWorkersNow(),autoFlights()]);return {workers,flights}};
+// 배정 계산에 필요한 자료를 한꺼번에 읽음. 읽은 자료는 3분 동안 보관해 부착대 변경 때 다시 읽지 않고 바로 계산
+let autoCache=null;const AUTO_KEEP=180000;
+const flCopy=(L,src)=>{const o=L.map(f=>({...f}));o.staleDrive=src.staleDrive;return o};
+const autoCacheOk=()=>!!autoCache&&autoCache.ctx===viewCtx()&&Date.now()-autoCache.at<AUTO_KEEP&&autoCache.brk===brkTxt&&!!autoCache.roster&&autoCache.roster===rosterDB[$('date').value];
+const loadAutoCtx=async quick=>{
+  if(quick&&autoCacheOk())return {workers:autoWorkersMake(),flights:flCopy(autoCache.flights,autoCache.flights),quick:true};
+  autoCache=null;const ctx=viewCtx(),at=Date.now(),pre=Promise.all([loadPlan(),brkSync(true).catch(()=>{})]);
+  const [,workers,flights]=await Promise.all([pre,autoWorkersNow(pre),autoFlights(pre),durSync().catch(()=>{})]);
+  if(viewCtx()===ctx)autoCache={ctx,at,brk:brkTxt,roster:rosterDB[$('date').value],flights:flCopy(flights,flights)};
+  return {workers,flights}};
 // ---- 호기이동·변경 감지 ----
 function autoDirty(workers){
   const k='worklog.deskSnap.'+$('date').value+'.'+$('term').value+'.'+autoShiftName();let snap={};try{snap=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
@@ -1610,12 +1620,12 @@ function autoDirty(workers){
   return {dw,dd,commit:()=>{try{localStorage.setItem(k,JSON.stringify(now))}catch(e){}}};
 }
 // ---- 실행 ----
-async function autoRun(mode,apply,why){
+async function autoRun(mode,apply,why,quick){
   if(autoBusy)return null;autoBusy=true;if(apply)autoMoves.clear();
   try{
-    const {workers,flights:all}=await loadAutoCtx();let flights=all;
-    await durSync().catch(()=>{});durLearn(flights);
-    if(durDirty){durDirty=false;await durSync().catch(()=>{})}
+    const {workers,flights:all}=await loadAutoCtx(quick&&!apply);let flights=all;
+    durLearn(flights);
+    if(durDirty){durDirty=false;window.bgRun(durSync).catch(()=>{})}   // 새로 배운 작업시간은 뒤에서 올림
     const dirty=autoDirty(workers),def=SHIFT_DEF();
     if(apply||autoEditCtx!==viewCtx())autoEdits.clear();else flights.forEach(f=>{const e=autoEdits.get(f.key);if(e&&e.lock){f.lock=true;f.plan=e.worker}});
     flights=all.filter(f=>!f.other||f.started||f.actual||f.lock&&f.plan);flights.staleDrive=all.staleDrive;   // 겹치는 시간에 다른 근무조가 맡는 편은 배정하지 않음(이 근무조의 옛 배정은 orphan으로 정리)
@@ -1633,7 +1643,7 @@ async function autoRun(mode,apply,why){
 // 끝난 근무(주간 20:00, 야간 다음날 09:00 이후)는 배정을 저장하지 않음 — 지난 편까지 통째로 배정되는 것 방지
 const autoEnded=()=>{const d=$('date').value;return d&&Date.now()>=dayStart()+SHIFT_DEF().out*60000?`이미 끝난 근무입니다(${d.slice(5).replace('-','/')} ${$('shift').value==='day'?'주간':'야간'}) — 배정을 저장할 수 없습니다. 근무일자를 확인하세요`:''};
 async function autoApply(res,why){
-  {const m=autoEnded();if(m)throw new Error(m)}
+  {const m=autoEnded();if(m)throw new Error(m)}autoCache=null;
   const t=$('term').value,sh=autoShiftName(),date=$('date').value,at=hmNow(),rows=[],drop=[];
   res.items.forEach(it=>{
     if(it.keep&&it.f.plan===it.worker&&it.f.planEst===(it.f.est||it.f.sch))return;   // 바뀐 것만 저장
@@ -1646,14 +1656,13 @@ async function autoApply(res,why){
   if(why&&why.slot){rows.push([date,t,sh,'@RUN',why.slot,'','','',why.label||'정기','N','자동',at])}
   if(moveCtxOk()){const m=moveRows([...autoMoves]);rows.push(...m.rows);drop.push(...m.drop)}
   if(rows.length||drop.length)await dpost({action:'plan_put',rows,drop});
-  await autoDriveWrite(res.items);
-  if((res.staleDrive||[]).length){try{await dpost({head:HEAD,rows:[],del:res.staleDrive});autoMsgTxt=(autoMsgTxt?autoMsgTxt+' · ':'')+`항공자료에 없는 예상 줄 ${res.staleDrive.length}건 정리`}catch(e){}}
+  await autoDriveWrite(res.items,res.staleDrive||[]);
   await loadPlan();
 }
 // 배정된 편은 드라이브 근무일지에 줄을 미리 만들어 '예상 작업자'를 기록 (작업시작·종료·씰이 없는 예상 줄만 만들고 바꿈 — 실제 작업 기록이 있는 줄은 건드리지 않음)
 const autoDriveRow=(f,worker,estStr)=>{const w=autoWorkers.find(x=>x.name===worker);return [$('date').value,$('shift').value==='day'?'주간':'야간',(w&&w.team)||$('team').value,f.term,f.flight,fmt(f.sch),estStr,fmt(f.land),fmt(f.bagFirst),fmt(f.bagLast),'',f.car,f.desk,'','',worker]};
-async function autoDriveWrite(items){
-  const put=[],del=[];
+async function autoDriveWrite(items,stale){   // stale: 항공자료에 없는 예상 줄 → 같은 요청에서 함께 정리
+  const put=[],del=[...stale];
   items.forEach(it=>{
     const f=it.f;if(!f.term||f.started)return;
     if(f.exists&&!f.expOnly)return;   // 실제 기록이 있는 줄
@@ -1665,7 +1674,7 @@ async function autoDriveWrite(items){
   });
   if(!put.length&&!del.length)return;
   await dpost({head:HEAD,rows:put,del});
-  autoMsgTxt=(autoMsgTxt?autoMsgTxt+' · ':'')+`근무일지 예상 작업자 기록 ${put.length}편${del.length?` (정리 ${del.length})`:''}`;
+  autoMsgTxt=(autoMsgTxt?autoMsgTxt+' · ':'')+`근무일지 예상 작업자 기록 ${put.length}편${del.length>stale.length?` (정리 ${del.length-stale.length})`:''}${stale.length?` · 항공자료에 없는 예상 줄 ${stale.length}건 정리`:''}`;
 }
 async function loadPlan(){
   const c0=viewCtx();
@@ -1778,7 +1787,7 @@ async function mvClick(b){
     if(!w||w.name!==name)return;if(spec===fmtDeskSpec(all.filter(d=>w.desks.has(d)))){mvSel=null;autoMsgTxt='부착대가 그대로입니다';autoRender();return}
     if(!spec&&!confirm(name+' 근무자의 부착대를 모두 뺄까요?'))return;
     moveCtxOk();autoMoveCtx=viewCtx();const had=autoMoves.has(name),old=autoMoves.get(name);autoMoves.set(name,spec);mvSel=null;autoMsgTxt='다시 계산 중...';autoRender();
-    try{if(!await autoRun('full',false,{}))throw new Error('다른 계산이 진행 중입니다. 다시 적용하세요');autoMsgTxt=`${name} 부착대를 ${spec||'없음'}(으)로 바꿔 다시 계산했습니다. 아직 저장 전입니다 — "시스템 확정"을 눌러야 적용됩니다`}
+    try{if(!await autoRun('full',false,{},true))throw new Error('다른 계산이 진행 중입니다. 다시 적용하세요');autoMsgTxt=`${name} 부착대를 ${spec||'없음'}(으)로 바꿔 다시 계산했습니다. 아직 저장 전입니다 — "시스템 확정"을 눌러야 적용됩니다`}
     catch(e){const n=new Date(),td=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
       if($('date').value>td&&!autoBusy&&autoMoveCtx===viewCtx()){   // 앞날은 항공자료가 아직 없음 → 부착대만 바꿔 확정할 수 있게
         try{autoWorkers=await autoWorkersNow();if(!autoPreview||autoPreview.ctx!==viewCtx()||autoPreview.saved)autoPreview={res:{items:[],load:[],orphan:[],stale:[],staleDrive:[]},mode:'full',why:{},ctx:viewCtx()};
@@ -1812,7 +1821,7 @@ document.addEventListener('click',async e=>{
   const id=e.target.id;
   try{
     if(id==='autopre'){autoMsgTxt='계산 중...';autoRender();const r=await autoRun('full',false,{});autoNote(r,'미리보기 계산')}
-    else if(id==='autook'){if(!autoPreview){autoMsgTxt='⛔ 확정할 배정안이 없습니다 — "작업자 미리보기"를 먼저 누르세요';autoRender();alert('저장되지 않았습니다.\n확정할 배정안이 없습니다. "작업자 미리보기(편명별)"를 먼저 누른 뒤 시스템 확정을 누르세요.');return}const pv=autoPreview,c0=viewCtx();if(pv.ctx!==c0){autoDrop();autoMsgTxt='근무일자·근무조·터미널이 바뀌어 배정안을 지웠습니다. 다시 미리보기를 하세요';autoRender();return}if(pv.saved){autoMsgTxt='이미 저장된 배정입니다';autoRender();return}{const m=autoEnded();if(m){autoMsgTxt='⛔ '+m;autoRender();alert(m);return}}if(!(window.CONSOLE&&admPw)&&!await admAsk())return;if(autoPreview!==pv||viewCtx()!==c0){autoMsgTxt='그사이 배정안이 바뀌었습니다. 다시 확인하고 확정하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(pv.res,{});autoDrop();autoMsgTxt='배정 저장 완료 '+hmNow();autoWorkers=await autoWorkersNow().catch(()=>autoWorkers);autoRender()}
+    else if(id==='autook'){if(!autoPreview){autoMsgTxt='⛔ 확정할 배정안이 없습니다 — "작업자 미리보기"를 먼저 누르세요';autoRender();alert('저장되지 않았습니다.\n확정할 배정안이 없습니다. "작업자 미리보기(편명별)"를 먼저 누른 뒤 시스템 확정을 누르세요.');return}const pv=autoPreview,c0=viewCtx();if(pv.ctx!==c0){autoDrop();autoMsgTxt='근무일자·근무조·터미널이 바뀌어 배정안을 지웠습니다. 다시 미리보기를 하세요';autoRender();return}if(pv.saved){autoMsgTxt='이미 저장된 배정입니다';autoRender();return}{const m=autoEnded();if(m){autoMsgTxt='⛔ '+m;autoRender();alert(m);return}}if(!(window.CONSOLE&&admPw)&&!await admAsk())return;if(autoPreview!==pv||viewCtx()!==c0){autoMsgTxt='그사이 배정안이 바뀌었습니다. 다시 확인하고 확정하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(pv.res,{});autoDrop();autoMsgTxt=(/정리/.test(autoMsgTxt)?'배정 저장 완료 '+hmNow()+' · '+autoMsgTxt.replace(/^저장 중\.\.\. · /,''):'배정 저장 완료 '+hmNow());autoRender();autoWorkers=await autoWorkersNow().catch(()=>autoWorkers);autoRender()}
     else if(id==='durimp'){   // 편명별 작업시간 가져오기: 줄마다 "편명,분[,건수]" (FiDS 2026.1.1~5.15 집계값)
       const D=durGet();let n=0;$('durtxt').value.split(/\n/).forEach(l=>{const a=l.split(/[,\t]/).map(x=>x.trim());if(a[0]&&!isNaN(+a[1])&&+a[1]>0){D[a[0].toUpperCase()]={m:+a[1],n:Math.max(1,+a[2]||1)};n++}});
       durSet(D);const all=Object.entries(D).map(([k,v])=>[k,v.m,v.n]);for(let i=0;i<all.length;i+=400)await dpost({action:'dur_put',rows:all.slice(i,i+400)});
