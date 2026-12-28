@@ -99,7 +99,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1210</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-1230</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -1541,7 +1541,10 @@ async function autoRun(mode,apply,why){
     return autoPreview;
   }finally{autoBusy=false}
 }
+// 끝난 근무(주간 20:00, 야간 다음날 09:00 이후)는 배정을 저장하지 않음 — 지난 편까지 통째로 배정되는 것 방지
+const autoEnded=()=>{const d=$('date').value;return d&&Date.now()>=dayStart()+SHIFT_DEF().out*60000?`이미 끝난 근무입니다(${d.slice(5).replace('-','/')} ${$('shift').value==='day'?'주간':'야간'}) — 배정을 저장할 수 없습니다. 근무일자를 확인하세요`:''};
 async function autoApply(res,why){
+  {const m=autoEnded();if(m)throw new Error(m)}
   const t=$('term').value,sh=autoShiftName(),date=$('date').value,at=hmNow(),rows=[],drop=[];
   res.items.forEach(it=>{
     if(it.keep&&it.f.plan===it.worker&&it.f.planEst===(it.f.est||it.f.sch))return;   // 바뀐 것만 저장
@@ -1665,14 +1668,14 @@ document.addEventListener('click',async e=>{
   const id=e.target.id;
   try{
     if(id==='autopre'){autoMsgTxt='계산 중...';autoRender();const r=await autoRun('full',false,{});autoNote(r,'미리보기 계산')}
-    else if(id==='autook'){if(!autoPreview){autoMsgTxt='먼저 "작업자 미리보기"로 계산하세요';autoRender();return}const pv=autoPreview,c0=viewCtx();if(pv.ctx!==c0){autoPreview=null;autoEdits.clear();autoMsgTxt='근무일자·근무조·터미널이 바뀌어 배정안을 지웠습니다. 다시 미리보기를 하세요';autoRender();return}if(pv.saved){autoMsgTxt='이미 저장된 배정입니다';autoRender();return}if(!(window.CONSOLE&&admPw)&&!await admAsk())return;if(autoPreview!==pv||viewCtx()!==c0){autoMsgTxt='그사이 배정안이 바뀌었습니다. 다시 확인하고 확정하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(pv.res,{});autoPreview=null;autoEdits.clear();autoMsgTxt='배정 저장 완료 '+hmNow();autoRender()}
+    else if(id==='autook'){if(!autoPreview){autoMsgTxt='먼저 "작업자 미리보기"로 계산하세요';autoRender();return}const pv=autoPreview,c0=viewCtx();if(pv.ctx!==c0){autoPreview=null;autoEdits.clear();autoMsgTxt='근무일자·근무조·터미널이 바뀌어 배정안을 지웠습니다. 다시 미리보기를 하세요';autoRender();return}if(pv.saved){autoMsgTxt='이미 저장된 배정입니다';autoRender();return}{const m=autoEnded();if(m){autoMsgTxt='⛔ '+m;autoRender();alert(m);return}}if(!(window.CONSOLE&&admPw)&&!await admAsk())return;if(autoPreview!==pv||viewCtx()!==c0){autoMsgTxt='그사이 배정안이 바뀌었습니다. 다시 확인하고 확정하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(pv.res,{});autoPreview=null;autoEdits.clear();autoMsgTxt='배정 저장 완료 '+hmNow();autoRender()}
     else if(id==='durimp'){   // 편명별 작업시간 가져오기: 줄마다 "편명,분[,건수]" (FiDS 2026.1.1~5.15 집계값)
       const D=durGet();let n=0;$('durtxt').value.split(/\n/).forEach(l=>{const a=l.split(/[,\t]/).map(x=>x.trim());if(a[0]&&!isNaN(+a[1])&&+a[1]>0){D[a[0].toUpperCase()]={m:+a[1],n:Math.max(1,+a[2]||1)};n++}});
       durSet(D);const all=Object.entries(D).map(([k,v])=>[k,v.m,v.n]);for(let i=0;i<all.length;i+=400)await dpost({action:'dur_put',rows:all.slice(i,i+400)});
       autoMsgTxt=`편명별 작업시간 ${n}건 저장 — 드라이브에 올림 (총 ${Object.keys(D).length}편명)`;autoRender()}
     else if(id==='durexp'){$('durtxt').value=Object.entries(durGet()).map(([k,v])=>k+','+v.m+','+v.n).join('\n');autoMsgTxt='현재 저장된 편명별 작업시간을 아래에 표시했습니다'; autoRender()}
     else if(id==='autoload'){await loadPlan();autoPreview=null;autoEdits.clear();autoMsgTxt='';autoWorkers=await autoWorkersNow();autoRender()}
-    else if(id==='automvgo'){const n=$('automv').value,spec=$('automvd').value.trim();if(!n||!spec){autoMsgTxt='근무자와 새 부착대를 입력하세요';autoRender();return}
+    else if(id==='automvgo'){const n=$('automv').value,spec=$('automvd').value.trim();if(!n||!spec){autoMsgTxt='근무자와 새 부착대를 입력하세요';autoRender();return}{const m=autoEnded();if(m){autoMsgTxt='⛔ '+m;autoRender();alert(m);return}}
       if(!(window.CONSOLE&&admPw)&&!await admAsk('호기이동 적용'))return;
       const t=$('term').value,sh=autoShiftName(),date=$('date').value;
       await dpost({action:'plan_put',rows:[[date,t,sh,'@MOVE:'+n,'','',spec,'','호기이동','N','수동',hmNow()]]});
