@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <title>세관전자택 근무일지</title>
 <style>
 *{box-sizing:border-box}
@@ -100,7 +100,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2330</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1228-2345</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -152,7 +152,7 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&argument
 <details class="fd"><summary><b>📲 설치·설치 링크</b></summary>
 <button id="inst" type="button" hidden style="background:#15803d;color:#fff">📲 홈 화면에 설치</button>
 <p id="iosnote" hidden style="font-size:12px;color:#555;margin:4px 0">아이폰: 사파리 하단의 공유 버튼 → "홈 화면에 추가"를 누르세요.</p>
-<button id="share" type="button" style="background:#7c3aed;color:#fff">🔗 설치 링크 만들기·보내기</button>
+<button id="share" type="button" style="background:#7c3aed;color:#fff">🔗 설치 링크 만들기·보내기</button><div id="zinfo" style="font-size:11px;color:#888;margin-top:6px"></div>
 <p style="font-size:12px;color:#555;margin:4px 0">터미널·드라이브 연동 설정이 담긴 링크를 만듭니다. 받는 사람은 <b>사파리/크롬으로 열어</b> 설정이 들어왔는지 확인한 뒤 설치하면 됩니다. 근무자·팀은 개인별이라 링크에 들어가지 않습니다. 링크에 드라이브 비밀번호가 들어 있으니 근무자에게만 보내세요.</p></details>
 <p class="notpc" style="font-size:12px;color:#555">① ⚙️설정(터미널·팀·근무자) → ② 📍부착대 선택 → ③ 근무일자·근무조 확인 후 조회 → ④ 작업한 편을 체크하고 씰번호·시작·종료 입력 → ⑤ 🖨️출력 또는 💾저장(드라이브)</p>
 <div class="wmsg"></div>
@@ -780,13 +780,14 @@ document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.clos
 document.addEventListener('focusin',e=>{sealUse=!!(e.target.classList&&e.target.classList.contains('seal'))});
 function kbOpen(){const v=window.visualViewport;return !v||v.height*v.scale<vvMax-120}   // 화면 키보드가 떠 있는지(보이는 높이가 줄었는지)
 {const v=window.visualViewport,m=()=>{const h=v.height*v.scale;if(innerWidth!==vvW){vvW=innerWidth;vvMax=0}vvMax=Math.max(vvMax,h)};if(v){m();v.addEventListener('resize',m)}}
-// 입력칸을 누를 때 폰이 화면을 확대하면 원래 크기로 되돌림: '강제 확대 허용' 폰은 maximum-scale을 무시하므로, 시작 배율을 살짝 바꿔 브라우저가 배율을 다시 맞추게 함
-{const v=window.visualViewport,m=document.querySelector('meta[name=viewport]'),ed=n=>!!n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName);let at=0,tm=0,odd=false;
-  const mark=e=>{if(ed(e.target)){at=Date.now();plan()}},plan=()=>{clearTimeout(tm);tm=setTimeout(fix,120)};
-  const fix=()=>{if(v.scale<1.03||!ed(document.activeElement)||Date.now()-at>2500)return;   // 입력칸을 누른 직후의 확대만 되돌림(직접 벌려서 확대한 것은 그대로)
-    odd=!odd;m.content='width=device-width,initial-scale='+(odd?'1.0001':'1')+',maximum-scale=1';
-    setTimeout(()=>{const n=document.activeElement;if(ed(n)&&v.scale<1.03)n.scrollIntoView({block:'center',inline:'nearest'})},150)};
-  if(v&&m&&touchUI()){document.addEventListener('pointerdown',mark,true);document.addEventListener('focusin',mark,true);v.addEventListener('resize',plan)}}
+// 입력칸을 누를 때 폰이 화면을 확대하지 않게 함: 최소=최대 배율로 고정(위 viewport). 그래도 커지면 고정값을 살짝 바꿔 브라우저가 배율을 다시 맞추게 함(최대 6번)
+{const v=window.visualViewport,m=document.querySelector('meta[name=viewport]'),ed=n=>!!n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName);let at=0,tm=0,n=0,odd=false,top=1,cnt=0;
+  const info=()=>{const e=document.getElementById('zinfo');if(e)e.textContent=`화면 정보: 폭 ${innerWidth}/${screen.width} · 배율 ${v.scale.toFixed(2)} · 최대 ${top.toFixed(2)} · 되돌림 ${cnt}회 · ${devicePixelRatio.toFixed(2)}`};
+  const plan=()=>{clearTimeout(tm);tm=setTimeout(fix,100)},mark=e=>{if(ed(e.target)){at=Date.now();n=0;plan()}};
+  const fix=()=>{top=Math.max(top,v.scale);info();if(!ed(document.activeElement)||Date.now()-at>4000)return;   // 입력칸을 누른 직후의 확대만 되돌림
+    if(v.scale<1.03){if(n){n=0;document.activeElement.scrollIntoView({block:'center',inline:'nearest'})}return}
+    if(n++>=6)return;cnt++;odd=!odd;const x=odd?'1.001':'1';m.content=`width=device-width,initial-scale=${x},minimum-scale=${x},maximum-scale=${x},user-scalable=no`;tm=setTimeout(fix,250)};
+  if(v&&m&&touchUI()){document.addEventListener('pointerdown',mark,true);document.addEventListener('focusin',mark,true);v.addEventListener('resize',plan);setTimeout(info,1500)}}
 // 키보드를 닫아 둔 상태면 커서만 두고 키보드는 띄우지 않음(칸을 누르면 다시 뜸)
 function focusKeep(n,open){if(touchUI()&&!open)n.setAttribute('inputmode','none');n.focus()}
 function sealFocus(i){const n=seal(i);if(!n||(touchUI()&&!sealUse))return;focusKeep(n,kbOpen())}
