@@ -6,6 +6,13 @@
 // PC용 전용 주소(별도 앱으로 설치하기 위한 것). 화면 내용은 근무일지 ../index.html 을 그대로 불러와 PC 표 화면으로 엶 → 근무일지를 고치면 PC용도 함께 바뀜
 // 8초 안에 다 받지 못하면 기다리지 않고 ../?pc 로 바로 엶(같은 화면·같은 임시저장)
 (async()=>{const go=()=>location.replace('../?pc'+location.hash),ac=new AbortController(),tm=setTimeout(()=>{ac.abort();go()},8000);
-try{const r=await fetch('../index.html',{cache:'no-cache',signal:ac.signal});if(!r.ok)throw new Error(r.status);const h=await r.text();clearTimeout(tm);document.open();document.write(h);document.close()}
+try{
+// 이 PC에 보관된 본 화면이 있으면 인터넷을 기다리지 않고 바로 엶. 최신본은 열린 뒤 뒤에서 받아 둠(새 버전은 sw.js가 바뀌면 자동으로 새로고침)
+let r=null;try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)r=await caches.match(new URL('../index.html',location.href).href)}catch(e){}
+const kept=!!r;if(!r)r=await fetch('../index.html',{cache:'no-cache',signal:ac.signal});if(!r.ok)throw new Error(r.status);
+let h=await r.text();clearTimeout(tm);
+h=h.replace(/<script>!function\(t,e\)\{"object"==typeof exports[^\n]*\n/,m=>m.includes('ZXing')&&m.trimEnd().endsWith('<\/script>')?'\n':m);   // 휴대폰 카메라 스캔용 라이브러리는 PC에서 쓰지 않아 뺌
+if(kept)h=h.replace(/<\/body>\s*<\/html>\s*$/,"<script>setTimeout(()=>fetch('../index.html',{cache:'no-cache',quiet:true}).catch(()=>{}),8000)<\/script></body></html>");
+document.open();document.write(h);document.close()}
 catch(e){clearTimeout(tm);if(ac.signal.aborted)return;document.getElementById('m').textContent='근무일지를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요. ('+e.message+')'}})();
 </script></body></html>
