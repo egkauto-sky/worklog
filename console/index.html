@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>근무일지 관리자 콘솔</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../console-192.png"><meta name="theme-color" content="#991b1b"></head>
+<body><p id="m" style="font-family:sans-serif;text-align:center;margin-top:80px">여는 중…</p>
+<script>
+// 콘솔 전용 주소(별도 앱으로 설치하기 위한 것). 화면 내용은 근무일지 ../index.html 을 그대로 불러와 콘솔로 엶 → 근무일지를 고치면 콘솔도 함께 바뀜
+(async()=>{try{const r=await fetch('../index.html',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);const h=await r.text();document.open();document.write(h);document.close()}
+catch(e){document.getElementById('m').textContent='콘솔을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요. ('+e.message+')'}})();
+</script></body></html>
