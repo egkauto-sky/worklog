@@ -105,7 +105,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span><span class="pcwonly" style="font-size:13px;background:#0b6e25;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">PC용</span> <small style="font-size:11px;color:#888">v1231-2102</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span><span class="pcwonly" style="font-size:13px;background:#0b6e25;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">PC용</span> <small style="font-size:11px;color:#888">v1231-2107</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -183,9 +183,9 @@ window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&argument
 <div id="autosum" style="font-size:13px;color:#333;margin-bottom:6px"></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button type="button" id="autopre">작업자 미리보기(편명별)</button><button type="button" id="autook">시스템 확정 🔒</button><button type="button" id="autoload">작업자 불러오기</button></div>
 <div id="autotbl"></div><div id="autowk" style="margin:8px 0"></div>
-<details id="autoset"><summary><b>설정</b></summary>
+<details id="autoset"><summary><b>배정 계산 설정 (모든 기기 공통)</b></summary>
 <label style="display:block;margin:6px 0"><input type="checkbox" id="autorun" style="width:20px;height:20px;display:inline;vertical-align:middle"> 이 기기에서 자동 실행 (정기 재배정 + 변경·호기이동 감지, 앱이 켜져 있을 때)</label>
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px">첫 실행: 출근 <input id="auto_pre" type="number" min="0" style="width:60px"> 분 전 · 간격 <input id="auto_int" type="number" min="10" style="width:60px"> 분 · 편당 기본 작업시간 <input id="auto_dur" type="number" min="10" style="width:60px"> 분 · 편 사이 여유 <input id="auto_gap" type="number" min="0" style="width:50px"> 분 · <label><input type="checkbox" id="auto_cap" style="width:18px;height:18px;display:inline;vertical-align:middle"> 총근무시간 한도 적용</label></div></details>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px">첫 실행: 출근 <input id="auto_pre" type="number" min="0" style="width:60px"> 분 전 · 간격 <input id="auto_int" type="number" min="10" style="width:60px"> 분 · 편당 기본 작업시간 <input id="auto_dur" type="number" min="10" style="width:60px"> 분 · 편 사이 여유 <input id="auto_gap" type="number" min="0" style="width:50px"> 분 · <label><input type="checkbox" id="auto_cap" style="width:18px;height:18px;display:inline;vertical-align:middle"> 총근무시간 한도 적용</label></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px"><button type="button" id="calcsave" style="width:auto;margin:0;background:#2563eb;color:#fff">설정 저장 🔒</button><button type="button" id="calcundo" style="width:auto;margin:0">되돌리기</button><b id="calcmsg" style="color:#b91c1c"></b></div><div style="font-size:12px;color:#555;margin:4px 0">저장하면 모든 기기에 같은 값이 적용됩니다. 맨 위의 "이 기기에서 자동 실행"만 기기마다 따로 켜고 끕니다.</div></details>
 <details id="brkset" open><summary><b>휴게시간 · 당직시간 설정 (모든 기기 공통)</b></summary><div id="brkbox"></div></details>
 <details><summary><b>편명별 작업시간 (수하물 투입+20분, 이동평균 · 드라이브 공유)</b></summary><div style="font-size:12px;color:#555;margin:4px 0">줄마다 <b>편명,분,건수</b> (FiDS 집계값 붙여넣기). 이후 근무일지 작업이 끝난 편마다 이동평균으로 자동 갱신됩니다.</div><textarea id="durtxt" rows="4" style="width:100%" placeholder="KE123,52,40"></textarea><div style="display:flex;gap:6px;margin:4px 0"><button type="button" id="durimp">저장</button><button type="button" id="durexp">현재값 보기</button></div></details>
 <details><summary><b>호기이동 기록</b></summary><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select id="automv"></select><input id="automvd" placeholder="새 근무부착대 예: 14A/B" style="flex:1;min-width:140px"><button type="button" id="automvgo">적용 후 재배정</button></div></details>
@@ -1468,6 +1468,32 @@ async function openWorkerPick(target){
 const AUTO_DEF={on:false,pre:30,int:60,dur:40,gap:5,cap:true};
 let autoCfg={...AUTO_DEF};try{autoCfg={...AUTO_DEF,...JSON.parse(localStorage.getItem('worklog.auto')||'{}')}}catch(e){}
 const autoSaveCfg=()=>{try{localStorage.setItem('worklog.auto',JSON.stringify(autoCfg))}catch(e){}};
+// 계산 설정(첫 실행·간격·기본 작업시간·여유·한도)은 드라이브 '배정' 탭의 @CALC 줄에 저장해 모든 기기가 같이 씀. 자동 실행 켜기(on)만 기기별
+const CALC_KEY=['2099-12-31','ALL','설정','@CALC','배정계산','',''],CALC_LIM={pre:[0,180,'첫 실행'],int:[10,600,'간격'],dur:[10,240,'편당 기본 작업시간'],gap:[0,120,'편 사이 여유']};
+const calcTxt=c=>[c.pre,c.int,c.dur,c.gap,c.cap?'Y':'N'].join('|');
+function calcParse(t){   // 형식이 틀리면 오류를 던짐
+  const a=String(t||'').split('|');if(a.length!==5||!/^[YN]$/.test(a[4]))throw new Error('배정 계산 설정 형식 오류');const o={cap:a[4]==='Y'};
+  Object.entries(CALC_LIM).forEach(([k,[lo,hi,nm]],i)=>{if(!/^\d+$/.test(a[i])||+a[i]<lo||+a[i]>hi)throw new Error(`${nm}: ${lo}~${hi}분 사이의 숫자로 입력하세요`);o[k]=+a[i]});return o}
+let calcDraft=false,calcAt=0;
+function calcRender(m){   // 고치는 중이면 입력칸은 그대로 둠
+  if(!$('calcmsg'))return;if(!calcDraft){Object.keys(CALC_LIM).forEach(k=>{$('auto_'+k).value=autoCfg[k]});$('auto_cap').checked=!!autoCfg.cap}
+  $('calcmsg').textContent=m||(calcDraft?'고친 값은 아직 저장 전입니다':'')}
+const calcGet=async()=>{const j=await dpost({action:'plan_get',date:CALC_KEY[0],term:CALC_KEY[1],shift:CALC_KEY[2]}),a=(j.rows||[]).find(x=>x[0]===CALC_KEY[0]&&x[3]===CALC_KEY[3]);return a?String(a[7]||''):''};
+async function calcSync(force){   // 공통 설정을 받아옴. 저장된 적이 없으면 기본값
+  if(!force&&Date.now()-calcAt<300000||!$('gurl').value||!$('gtok').value)return;calcAt=Date.now();
+  const c=calcParse(await calcGet()||calcTxt(AUTO_DEF));if(calcTxt(c)===calcTxt(autoCfg))return;
+  Object.assign(autoCfg,c);autoSaveCfg();calcRender()}
+async function calcSave(){
+  const t=[...Object.keys(CALC_LIM).map(k=>$('auto_'+k).value.trim()),$('auto_cap').checked?'Y':'N'].join('|');let c;
+  try{c=calcParse(t)}catch(x){calcRender('⛔ '+x.message);return}
+  if(!(window.CONSOLE&&admPw)&&!await admAsk('배정 계산 설정 저장'))return;
+  if(autoBusy){calcRender('계산 중입니다. 잠시 뒤 다시 누르세요');return}
+  $('calcsave').disabled=true;calcRender('저장 중...');
+  try{await dpost({action:'plan_put',rows:[[...CALC_KEY,calcTxt(c),'배정 계산 설정','N','수동',hmNow()]]});
+    if(await calcGet()!==calcTxt(c))throw new Error('드라이브에 저장된 값이 다릅니다. 다시 저장하세요');
+    Object.assign(autoCfg,c);autoSaveCfg();calcAt=Date.now();calcDraft=false;autoDrop();autoMsgTxt='배정 계산 설정이 바뀌었습니다 — "작업자 미리보기" 후 "시스템 확정"을 눌러야 배정에 적용됩니다';calcRender('✅ 저장 완료 '+hmNow());autoRender()}
+  catch(x){calcRender('저장 실패: '+x.message)}
+  finally{$('calcsave').disabled=false}}
 let autoView=[],autoPreview=null,autoBusy=false,autoLastHash='',autoLastDesk='',autoWorkers=[],autoMsgTxt='';
 const autoMoves=new Map();   // 근무자 현황에서 바꾼 부착대(이름 → 부착대). 이 근무에만 적용되고 '시스템 확정' 때 저장
 let autoMoveCtx='',planMoves=[];   // planMoves: 드라이브에 저장된 호기이동 줄 전부
@@ -1652,7 +1678,7 @@ const flCopy=(L,src)=>{const o=L.map(f=>({...f}));o.staleDrive=src.staleDrive;re
 const autoCacheOk=()=>!!autoCache&&autoCache.ctx===viewCtx()&&Date.now()-autoCache.at<AUTO_KEEP&&autoCache.brk===brkTxt&&!!autoCache.roster&&autoCache.roster===rosterDB[$('date').value];
 const loadAutoCtx=async quick=>{
   if(quick&&autoCacheOk())return {workers:autoWorkersMake(),flights:flCopy(autoCache.flights,autoCache.flights),quick:true};
-  autoCache=null;const ctx=viewCtx(),at=Date.now(),pre=Promise.all([loadPlan(),brkSync(true).catch(()=>{})]);
+  autoCache=null;const ctx=viewCtx(),at=Date.now(),pre=Promise.all([loadPlan(),brkSync(true).catch(()=>{}),calcSync(true).catch(()=>{})]);
   const [,workers,flights]=await Promise.all([pre,autoWorkersNow(pre),autoFlights(pre),durSync().catch(()=>{})]);
   if(viewCtx()===ctx)autoCache={ctx,at,brk:brkTxt,roster:rosterDB[$('date').value],flights:flCopy(flights,flights)};
   return {workers,flights}};
@@ -1738,6 +1764,7 @@ async function autoTick(){
   const d=new Date(),today=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if($('date').value!==today)return;
   autoMoves.clear();
   try{
+    await calcSync().catch(()=>{});
     const nowMin=Math.round((Date.now()-dayStart())/60000),slots=autoSlots().filter(m=>m<=nowMin),cur=slots.length?slots[slots.length-1]:null;
     await loadPlan();
     let slotDue=false,slotId='';
@@ -1766,7 +1793,7 @@ function admAsk(title){return new Promise(ok=>{
   i.focus()})}
 // ---- 화면 ----
 let conAuto='';const conKeep=new Set();   // 배정 표에서 고른 근무자('-'=미배정, '!'=고정)
-async function openAuto(){brkDraft=null;brkRender();brkSync(true).catch(()=>{});conAuto='';mvSel=null;conKeep.clear();if(autoPreview&&(autoPreview.saved||autoPreview.ctx!==viewCtx())){const lost=!autoPreview.saved;autoDrop();autoMsgTxt=lost?'근무일자·근무조·터미널이 바뀌어 저장하지 않은 배정안을 지웠습니다 — 다시 "작업자 미리보기"를 누르세요':''}else if(!autoPreview&&/^미리보기 계산/.test(autoMsgTxt))autoMsgTxt='';autoRender();try{await loadPlan();autoWorkers=await autoWorkersNow();autoRender()}catch(e){$('autosum').textContent='불러오기 실패: '+e.message}}
+async function openAuto(){brkDraft=null;brkRender();brkSync(true).catch(()=>{});calcDraft=false;calcRender();calcSync(true).catch(()=>{});conAuto='';mvSel=null;conKeep.clear();if(autoPreview&&(autoPreview.saved||autoPreview.ctx!==viewCtx())){const lost=!autoPreview.saved;autoDrop();autoMsgTxt=lost?'근무일자·근무조·터미널이 바뀌어 저장하지 않은 배정안을 지웠습니다 — 다시 "작업자 미리보기"를 누르세요':''}else if(!autoPreview&&/^미리보기 계산/.test(autoMsgTxt))autoMsgTxt='';autoRender();try{await loadPlan();autoWorkers=await autoWorkersNow();autoRender()}catch(e){$('autosum').textContent='불러오기 실패: '+e.message}}
 function autoRender(){
   const el=$('autoset');if(!el)return;
   $('autosum').innerHTML=`${esc($('date').value)} ${$('shift').value==='day'?'주간':'야간'} · ${esc($('term').value||'터미널 미선택')} · 근무자 ${autoWorkers.filter(w=>w.present).length}명(출근 가능) / 전체 ${autoWorkers.length}명`+(autoMsgTxt?`<br><b>${esc(autoMsgTxt)}</b>`:'');
@@ -1856,7 +1883,7 @@ document.addEventListener('change',async e=>{
   try{
     if(s){const i=+s.dataset.ap;await autoManual(i,s.value,true,true)}
     else if(c){const i=+c.dataset.al,it=(window.__autoItems||[])[i];if(it)await autoManual(i,it.worker,c.checked)}
-    else if(e.target.id&&e.target.id.startsWith('auto_')){const k=e.target.id.slice(5);autoCfg[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;autoSaveCfg()}
+    else if(e.target.id&&e.target.id.startsWith('auto_')){calcDraft=true;calcRender()}
     else if(e.target.id==='autorun'){if(e.target.checked&&!(window.CONSOLE&&admPw)&&!await admAsk('자동 실행 켜기')){e.target.checked=false;return}autoCfg.on=e.target.checked;autoSaveCfg();autoLastHash='';autoMsgTxt=autoCfg.on?'이 기기에서 자동 실행 켜짐 (1분마다 확인)':'자동 실행 꺼짐';autoRender()}
   }catch(err){autoMsgTxt='반영 실패: '+err.message;autoRender()}
 });
@@ -1866,6 +1893,8 @@ document.addEventListener('click',async e=>{
     if(id==='autopre'&&autoEnded()){autoMsgTxt='저장된 배정 불러오는 중...';autoRender();await loadPlan();autoDrop();autoWorkers=await autoWorkersNow();autoMsgTxt='이미 끝난 근무라 새로 계산하지 않고 저장된 배정을 보여줍니다';autoRender()}   // 지난 편은 배정 대상이 아니라 계산하면 0편이 되어 저장된 배정이 화면에서 사라짐
     else if(id==='autopre'){autoMsgTxt='계산 중...';autoRender();const r=await autoRun('full',false,{});autoNote(r,'미리보기 계산')}
     else if(id==='autook'){if(!autoPreview){autoMsgTxt='⛔ 확정할 배정안이 없습니다 — "작업자 미리보기"를 먼저 누르세요';autoRender();alert('저장되지 않았습니다.\n확정할 배정안이 없습니다. "작업자 미리보기(편명별)"를 먼저 누른 뒤 시스템 확정을 누르세요.');return}const pv=autoPreview,c0=viewCtx();if(pv.ctx!==c0){autoDrop();autoMsgTxt='근무일자·근무조·터미널이 바뀌어 배정안을 지웠습니다. 다시 미리보기를 하세요';autoRender();return}if(pv.saved){autoMsgTxt='이미 저장된 배정입니다';autoRender();return}{const m=autoEnded();if(m){autoMsgTxt='⛔ '+m;autoRender();alert(m);return}}if(!(window.CONSOLE&&admPw)&&!await admAsk())return;if(autoPreview!==pv||viewCtx()!==c0){autoMsgTxt='그사이 배정안이 바뀌었습니다. 다시 확인하고 확정하세요';autoRender();return}autoMsgTxt='저장 중...';autoRender();await autoApply(pv.res,{});autoDrop();autoMsgTxt=(/정리/.test(autoMsgTxt)?'배정 저장 완료 '+hmNow()+' · '+autoMsgTxt.replace(/^저장 중\.\.\. · /,''):'배정 저장 완료 '+hmNow());autoRender();autoWorkers=await autoWorkersNow().catch(()=>autoWorkers);autoRender()}
+    else if(id==='calcsave')await calcSave();
+    else if(id==='calcundo'){calcDraft=false;calcRender()}
     else if(id==='durimp'){   // 편명별 작업시간 가져오기: 줄마다 "편명,분[,건수]" (FiDS 2026.1.1~5.15 집계값)
       const D=durGet();let n=0;$('durtxt').value.split(/\n/).forEach(l=>{const a=l.split(/[,\t]/).map(x=>x.trim());if(a[0]&&!isNaN(+a[1])&&+a[1]>0){D[a[0].toUpperCase()]={m:+a[1],n:Math.max(1,+a[2]||1)};n++}});
       durSet(D);const all=Object.entries(D).map(([k,v])=>[k,v.m,v.n]);for(let i=0;i<all.length;i+=400)await dpost({action:'dur_put',rows:all.slice(i,i+400)});
@@ -1880,8 +1909,7 @@ document.addEventListener('click',async e=>{
 });
 
 // 설정값을 화면에 채움
-['pre','int','dur','gap'].forEach(k=>{const e=$('auto_'+k);if(e)e.value=autoCfg[k]});
-if($('auto_cap'))$('auto_cap').checked=!!autoCfg.cap;if($('autorun'))$('autorun').checked=!!autoCfg.on;
+calcRender();if($('autorun'))$('autorun').checked=!!autoCfg.on;
 
 let dqJ=null,dqOnly=null,dqSig='',dqAir=null,dqAirErr='';
 const dqDesks=()=>dqOnly&&deskList().includes(dqOnly)?[dqOnly]:deskList();
