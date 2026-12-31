@@ -23,6 +23,7 @@ button{background:#e8eefc;font-weight:bold;margin-top:6px}
 .card.on{border-color:#e0a800;background:#fff9e0}
 .card.work{border-color:#e0a800;background:#ffe14d}
 .card.late{border-color:#dc2626;background:#fecaca}
+.pre .card.late{border-color:#ccc;background:#fff}
 .card .top{display:flex;align-items:center;gap:10px}
 .card .top b{font-size:20px}
 .card .top input{width:28px;height:28px;padding:0}
@@ -101,7 +102,7 @@ window.busyReset=()=>{live.clear();man.length=0;hide()};   // 조회가 끝나�
 let quiet=0;window.busyQuiet=ms=>{quiet=Date.now()+ms};   // 조회 직후 잠깐은 이어서 나가는 정리·동기화 통신을 표시하지 않음
 window.bgRun=async fn=>{bg++;try{return await fn()}finally{bg--}};   // 자동 갱신 등 뒤에서 도는 통신은 '작업 중' 표시를 띄우지 않음
 window.fetch=function(){const k=(bg>0||Date.now()<quiet||(arguments[1]&&arguments[1].quiet))?0:begin();let p;try{p=f.apply(null,arguments)}catch(e){if(k)end(k);throw e}return p.finally(()=>{if(k)end(k)})}})();</script>
-<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1231-1020</small></h1>
+<h1>세관전자택 근무일지 <span class="pconly" style="font-size:13px;background:#1e3a8a;color:#fff;border-radius:6px;padding:2px 8px;vertical-align:middle">관리자 콘솔</span> <small style="font-size:11px;color:#888">v1231-1045</small></h1>
 <div class="tb"><button type="button" class="ib" data-win="win-set" title="설정"><span>⚙️</span><small>설정</small></button><button type="button" class="ib" data-win="win-seal" title="씰관리"><span>🏷️</span><small>씰관리</small></button><button type="button" class="ib" data-win="win-desk" title="부착대 선택"><span>📍</span><small>부착대</small></button><button type="button" class="ib" data-win="win-att" title="근태"><span>🗓️</span><small>근태</small></button><button type="button" class="ib" data-win="win-auto" title="AI배정"><span>🤖</span><small>AI배정</small></button><button type="button" class="ib" data-win="win-out" title="출력"><span>🖨️</span><small>출력</small></button><button type="button" class="ib" data-win="win-save" title="드라이브 저장"><span>💾</span><small>저장</small></button></div>
 <fieldset>
 <div class="r1"><label>근무일자 <input type="date" id="date"></label>
@@ -577,6 +578,8 @@ async function doLoad(){
     fresh.push(p&&(p.sel||p.dirty)?{...p,...base}:{...base,sel:false,worker:'',start:'',end:'',seal:''});
     if(p&&p.dirty)from.set(fresh[fresh.length-1],p);
   }
+  // 앱을 처음 열 때: 작업 기록을 기다리는 동안 비행편부터 보여줌(입력은 잠금, 기록 전이라 지연 색은 끔). 콘솔·작업자별 조회는 기록이 있어야 맞는 화면이라 제외
+  if(window.booting&&!window.CONSOLE&&!wm&&fresh.length&&$('bootnote').hidden){rows=fresh.slice().sort(rowCmp);$('body').classList.add('pre');bootLock(true);$('bootnote').textContent='작업 기록 불러오는 중 (입력 잠금)';draw();window.busyReset&&window.busyReset()}
   let dn=0,dmsg='';
   try{const dr=await drP;
     if(viewCtx()!==c0)return;
@@ -2512,7 +2515,7 @@ async function freshShift(curShift){
   }catch(e){return fail('근무자현황 조회 실패 — 주간/야간을 확인하세요')}
 }
 // ---- 앱을 시작할 때: 같은 근무의 이전 자료는 흐리게 먼저 보여주고(입력 잠금), 뒤에서 최신 자료로 바꿈 ----
-function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opacity=on?'0.45':'';e.hidden=!on}
+function bootLock(on){const b=$('body'),e=$('bootnote');b.inert=on;b.style.opacity=on?'0.45':'';e.hidden=!on;if(!on){b.classList.remove('pre');e.textContent='이전 자료 · 갱신 중 (입력 잠금)'}}
 // ---- 근무일자를 직접 바꿨을 때: 그 날짜의 근무자현황으로 주간/야간을 맞추고 다시 조회 ----
 // 순서: ① 이 기기에 보관한 근무자현황이 있으면 기다리지 않고 바로 조회(최신 여부는 뒤에서 확인) → ② 없으면 서버의 근무자현황 → ③ 월간 근무편성(근태 달력의 주/야/비)
 (()=>{
